@@ -1,0 +1,50 @@
+# BodaManager on a single Contabo VPS.
+#   caddy: HTTPS (automatic Let's Encrypt) + serves the three front-ends + proxies /api to the API
+#   api:   NestJS API (deploy/api.Dockerfile); uploads persist in /srv/bodamanager/storage on the host
+# The database is Neon (managed Postgres), configured in deploy/contabo/.env.
+# Run from deploy/contabo:  docker compose up -d --build
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: deploy/api.Dockerfile
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      COOKIE_SECURE: "true"
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_DIR: /data/storage
+    volumes:
+      # Receipts, photos and documents. Owned by uid 10001 (the API's non-root user); back it up.
+      - /srv/bodamanager/storage:/data/storage
+    # No "ports:": the API is reachable only through Caddy on the compose network.
+    # Keep ONE api container: background jobs (obligations, subscription expiry, reminders) run
+    # inside it. Never "docker compose up --scale api=2" without JOBS_ENABLED=false on the extras.
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  caddy:
+    image: caddy:2
+    depends_on:
+      api:
+        condition: service_healthy   # uses the HEALTHCHECK in deploy/api.Dockerfile
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    env_file: .env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../../apps/owner/.output/public:/srv/owner:ro
+      - ../../apps/rider/.output/public:/srv/rider:ro
+      - ../../apps/admin/.output/public:/srv/admin:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
