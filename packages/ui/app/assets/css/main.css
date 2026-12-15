@@ -28,6 +28,12 @@
     @apply bg-canvas text-ink font-sans text-body;
     font-feature-settings: 'cv11', 'ss01';
   }
+  /* Sign-in screens: the page behind the green hero is green too, so the phone status bar area
+     (iOS Safari tints it from the page background; Android uses theme-color) has no white strip. */
+  html.bm-auth-page,
+  html.bm-auth-page body {
+    background-color: var(--color-brand-900);
+  }
   h1, h2, h3, h4 {
     @apply text-ink;
     letter-spacing: -0.01em;

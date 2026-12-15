@@ -24,6 +24,9 @@ const text = computed(
     ({ rider: 'Your daily target, simple and clear.', console: 'Run the platform, safely.', brand: 'Your fleet, every shilling accounted for.' })[props.tone],
 );
 const year = new Date().getFullYear();
+
+// Paint the status-bar area green on phones; removed again when the sign-in screen unmounts.
+useHead({ htmlAttrs: { class: 'bm-auth-page' }, meta: [{ name: 'theme-color', content: '#24360d', key: 'theme-color' }] });
 </script>
 
 <template>
