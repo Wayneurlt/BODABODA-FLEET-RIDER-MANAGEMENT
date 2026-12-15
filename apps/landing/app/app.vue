@@ -3,7 +3,7 @@
  * endeshapay.com: the public landing page. Product-led: the hero and the "money loop" show real
  * screens of the owner and rider apps (public/shots, captured from the demo fleet).
  * Mobile-first (360px up). Prerendered, so everything must render without the browser; the only
- * client-side behaviour is the sign-in menu and the monthly/yearly price switch.
+ * client-side behaviour is the sign-in menu.
  */
 import {
   ArrowRight,
@@ -37,7 +37,7 @@ const year = new Date().getFullYear();
 
 const title = 'EndeshaPay: bodaboda fleet management, every shilling accounted for';
 const description =
-  'Track daily remittances, approve M-Pesa payments and manage riders, motorbikes, leave and maintenance in one place. Built for Kenyan bodaboda owners. 14 days free.';
+  'Track daily remittances, approve M-Pesa payments and manage riders, motorbikes, leave and maintenance in one place. Built for Kenyan bodaboda owners.';
 useHead({
   title,
   link: [
@@ -124,20 +124,9 @@ const riderPoints = [
   { icon: Bell, text: 'Announcements from the owner' },
 ];
 
-// Prices match the platform's subscription plans; yearly = 10 months (2 months free).
-const billing = ref<'monthly' | 'yearly'>('monthly');
-const plans = [
-  { name: 'Starter', bikes: 'Up to 10 motorbikes', monthly: 1500, highlight: false },
-  { name: 'Growth', bikes: 'Up to 30 motorbikes', monthly: 3500, highlight: true },
-  { name: 'Fleet', bikes: 'Unlimited motorbikes', monthly: 7500, highlight: false },
-];
-const planIncludes = ['Unlimited riders', 'Rider app for every rider', 'Payments, leave and maintenance', 'Reports and CSV export', 'Managers with their own login'];
-const kes = (n: number) => n.toLocaleString('en-KE');
-
 const faqs = [
   { q: 'Do my riders need a smartphone?', a: 'Riders with a smartphone use the rider app in their browser and can add it to their home screen. For riders without one, you record their payments yourself.' },
   { q: 'Does it connect to M-Pesa?', a: 'Riders enter the M-Pesa transaction code when they report a payment. You compare it with your M-Pesa messages and approve it. EndeshaPay never moves money.' },
-  { q: 'What happens after the 14 days?', a: 'Choose a plan to keep going. If a subscription ends, adding riders and motorbikes is paused until you renew. Your records stay safe.' },
   { q: 'Can a manager help me run it?', a: 'Yes. Add managers with their own login, and remove them or reset their password at any time.' },
   { q: 'Who can see my fleet’s data?', a: 'Only you and the people you add. Every fleet’s data is kept separate, and riders see only their own records.' },
 ];
@@ -155,7 +144,6 @@ const faqs = [
         <nav class="hidden items-center gap-1 text-small font-semibold text-ink-muted md:flex" aria-label="Sections">
           <a href="#how" class="rounded-control px-3 py-2 hover:bg-hover hover:text-ink">How it works</a>
           <a href="#features" class="rounded-control px-3 py-2 hover:bg-hover hover:text-ink">Features</a>
-          <a href="#pricing" class="rounded-control px-3 py-2 hover:bg-hover hover:text-ink">Pricing</a>
           <a href="#faq" class="rounded-control px-3 py-2 hover:bg-hover hover:text-ink">FAQ</a>
         </nav>
 
@@ -183,7 +171,7 @@ const faqs = [
               </a>
             </div>
           </details>
-          <a :href="registerUrl" class="lp-btn lp-btn-primary hidden min-h-10 px-4 text-small sm:inline-flex">Start free</a>
+          <a :href="registerUrl" class="lp-btn lp-btn-primary hidden min-h-10 px-4 text-small sm:inline-flex">Get started</a>
         </div>
       </div>
     </header>
@@ -193,11 +181,7 @@ const faqs = [
       <section class="lp-hero relative overflow-hidden">
         <div class="lp-container relative pt-10 sm:pt-16 lg:pt-20">
           <div class="mx-auto max-w-3xl text-center">
-            <p class="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-surface px-3 py-1 text-caption font-bold text-brand-700 shadow-card">
-              <span class="relative flex size-2"><span class="absolute inline-flex size-full animate-ping rounded-full bg-brand-400 opacity-60" /><span class="relative inline-flex size-2 rounded-full bg-brand-500" /></span>
-              Built for bodaboda fleets in Kenya
-            </p>
-            <h1 class="mt-5 text-[2.375rem] font-extrabold leading-[1.04] tracking-[-0.035em] sm:text-[3.25rem] lg:text-[4.25rem]">
+            <h1 class="text-[2.375rem] font-extrabold leading-[1.04] tracking-[-0.035em] sm:text-[3.25rem] lg:text-[4.25rem]">
               Every shilling your riders owe,
               <span class="bg-gradient-to-r from-brand-700 to-brand-500 bg-clip-text text-transparent">accounted for.</span>
             </h1>
@@ -206,7 +190,7 @@ const faqs = [
             </p>
             <div class="mx-auto mt-8 flex max-w-md flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
               <a :href="registerUrl" class="lp-btn lp-btn-primary min-h-13 w-full px-6 sm:w-auto">
-                Start your 14-day free trial
+                Get started
                 <ArrowRight class="size-4.5" aria-hidden="true" />
               </a>
               <a :href="riderLogin" class="lp-btn min-h-13 w-full border border-line bg-surface px-6 text-ink shadow-card hover:bg-hover sm:w-auto">
@@ -214,7 +198,6 @@ const faqs = [
                 I’m a rider
               </a>
             </div>
-            <p class="mt-4 text-small text-ink-faint">14 days free · Prices in KES · Riders never pay</p>
           </div>
 
           <!-- Product composition: owner reports on a laptop, rider app on a phone -->
@@ -346,7 +329,7 @@ const faqs = [
                   {{ p }}
                 </li>
               </ul>
-              <a :href="registerUrl" class="lp-btn lp-btn-lime mt-7 w-full sm:w-auto">Start free trial <ArrowRight class="size-4.5" aria-hidden="true" /></a>
+              <a :href="registerUrl" class="lp-btn lp-btn-lime mt-7 w-full sm:w-auto">Get started <ArrowRight class="size-4.5" aria-hidden="true" /></a>
             </div>
 
             <div class="relative overflow-hidden rounded-hero bg-[#141a2e] p-6 text-white sm:p-9">
@@ -363,67 +346,6 @@ const faqs = [
                 Rider sign in <ArrowRight class="size-4.5" aria-hidden="true" />
               </a>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── Pricing ────────────────────────────────────────── -->
-      <section id="pricing" class="border-t border-line bg-surface py-16 sm:py-24">
-        <div class="lp-container">
-          <div class="mx-auto max-w-2xl text-center">
-            <p class="lp-eyebrow">Pricing</p>
-            <h2 class="mt-3 text-[1.875rem] font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-[2.75rem]">Pay for the bikes you run</h2>
-            <p class="mt-4 text-body-lg text-ink-muted">Every plan starts with 14 days free. Riders never pay.</p>
-            <div class="mt-7 inline-flex rounded-full bg-field p-1" role="radiogroup" aria-label="Billing period">
-              <button
-                v-for="b in (['monthly', 'yearly'] as const)"
-                :key="b"
-                type="button"
-                role="radio"
-                :aria-checked="billing === b"
-                class="min-h-10 rounded-full px-5 text-small font-bold transition-colors"
-                :class="billing === b ? 'bg-surface text-ink shadow-card' : 'text-ink-muted hover:text-ink'"
-                @click="billing = b"
-              >
-                {{ b === 'monthly' ? 'Monthly' : 'Yearly' }}
-                <span v-if="b === 'yearly'" class="ml-1 rounded-full bg-brand-100 px-1.5 py-0.5 text-[11px] text-brand-700">2 months free</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="mx-auto mt-10 grid max-w-5xl gap-4 md:grid-cols-3 md:items-stretch">
-            <article
-              v-for="p in plans"
-              :key="p.name"
-              class="relative flex flex-col rounded-card p-6 sm:p-7"
-              :class="p.highlight ? 'bg-brand-950 text-white shadow-[0_30px_60px_-20px_rgb(21_30_10/0.6)] md:-my-3 md:py-10' : 'border border-line bg-canvas'"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <h3 class="text-h2 font-extrabold" :class="p.highlight ? 'text-white' : ''">{{ p.name }}</h3>
-                <span v-if="p.highlight" class="rounded-full bg-lime px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-brand-950">Growing fleets</span>
-              </div>
-              <p class="mt-1 text-small font-semibold" :class="p.highlight ? 'text-white/65' : 'text-ink-muted'">{{ p.bikes }}</p>
-              <p class="mt-6 flex items-baseline gap-1.5">
-                <span class="text-small font-bold" :class="p.highlight ? 'text-white/70' : 'text-ink-muted'">KES</span>
-                <span class="text-[2.5rem] font-extrabold leading-none tracking-tight [font-variant-numeric:tabular-nums]">
-                  {{ kes(billing === 'monthly' ? p.monthly : p.monthly * 10) }}
-                </span>
-                <span class="text-small" :class="p.highlight ? 'text-white/60' : 'text-ink-muted'">/ {{ billing === 'monthly' ? 'month' : 'year' }}</span>
-              </p>
-              <ul class="mt-6 grid gap-2.5 border-t pt-6 text-body" :class="p.highlight ? 'border-white/10' : 'border-line'">
-                <li v-for="item in planIncludes" :key="item" class="flex items-start gap-2.5">
-                  <Check class="mt-0.5 size-4.5 shrink-0" :class="p.highlight ? 'text-lime' : 'text-brand-600'" stroke-width="2.5" aria-hidden="true" />
-                  <span :class="p.highlight ? 'text-white/90' : ''">{{ item }}</span>
-                </li>
-              </ul>
-              <a
-                :href="registerUrl"
-                class="lp-btn mt-8 w-full"
-                :class="p.highlight ? 'lp-btn-lime' : 'border border-line bg-surface text-ink hover:bg-hover'"
-              >
-                Start free trial
-              </a>
-            </article>
           </div>
         </div>
       </section>
@@ -457,7 +379,7 @@ const faqs = [
             <h2 class="relative mx-auto max-w-2xl text-[1.875rem] font-extrabold leading-[1.1] tracking-[-0.03em] text-white sm:text-[3rem]">
               Know where every shilling went. <span class="text-lime">Today.</span>
             </h2>
-            <p class="relative mx-auto mt-4 max-w-lg text-body-lg text-white/70">Set up your fleet in an afternoon and try everything free for 14 days.</p>
+            <p class="relative mx-auto mt-4 max-w-lg text-body-lg text-white/70">Set up your fleet in an afternoon.</p>
             <div class="relative mx-auto mt-8 flex max-w-md flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
               <a :href="registerUrl" class="lp-btn lp-btn-lime min-h-13 w-full px-6 sm:w-auto">
                 Create your account
@@ -484,7 +406,6 @@ const faqs = [
           <ul class="mt-3 grid gap-1 text-small font-semibold text-ink-muted">
             <li><a href="#how" class="inline-flex min-h-8 items-center hover:text-ink">How it works</a></li>
             <li><a href="#features" class="inline-flex min-h-8 items-center hover:text-ink">Features</a></li>
-            <li><a href="#pricing" class="inline-flex min-h-8 items-center hover:text-ink">Pricing</a></li>
           </ul>
         </nav>
         <nav aria-label="Accounts">
