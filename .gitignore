@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.output/
+.nuxt/
+.nitro/
+.cache/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+storage/
+.DS_Store
+*.tsbuildinfo
+.preview-*.log
+.dev-db/

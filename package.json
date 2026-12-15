@@ -1,0 +1,36 @@
+{
+  "name": "bodamanager",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-tenant bodaboda fleet & rider management SaaS",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "build:packages": "npm run build -w @bodamanager/shared -w @bodamanager/validation",
+    "postinstall": "npm run build:packages && npm run db:generate",
+    "db:generate": "npm run generate -w @bodamanager/database",
+    "db:migrate": "npm run migrate:dev -w @bodamanager/database",
+    "db:deploy": "npm run migrate:deploy -w @bodamanager/database",
+    "db:seed": "npm run seed -w @bodamanager/api",
+    "db:studio": "npm run studio -w @bodamanager/database",
+    "dev": "concurrently -k -n api,owner,rider,admin -c green,cyan,yellow,magenta \"npm:dev:api\" \"npm:dev:owner\" \"npm:dev:rider\" \"npm:dev:admin\"",
+    "dev:api": "npm run dev -w @bodamanager/api",
+    "dev:owner": "npm run dev -w @bodamanager/owner",
+    "dev:rider": "npm run dev -w @bodamanager/rider",
+    "dev:admin": "npm run dev -w @bodamanager/admin",
+    "build": "npm run build:packages && npm run build -w @bodamanager/api -w @bodamanager/owner -w @bodamanager/rider -w @bodamanager/admin",
+    "test": "npm run test -w @bodamanager/shared -w @bodamanager/validation -w @bodamanager/api",
+    "test:e2e": "npm run test:e2e -w @bodamanager/api",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0",
+    "typescript": "~5.9.3"
+  }
+}
