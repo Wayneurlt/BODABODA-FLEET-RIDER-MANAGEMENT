@@ -102,7 +102,17 @@ main() {
   nice -n 15 docker build -q -f deploy/api.Dockerfile -t bodamanager-api:latest -t "bodamanager-api:${sha:0:7}" . > /dev/null
 
   log "  migrate"
-  (set -a; . "$ROOT/.env"; set +a; npm run db:deploy > "$STATE/migrate.log" 2>&1) || { tail -30 "$STATE/migrate.log"; false; }
+  # Neon's free tier suspends the database when idle and the first connection can time out while
+  # it wakes up (P1001), so allow a long connect timeout and a few attempts.
+  local ok=0
+  for attempt in 1 2 3 4; do
+    if (set -a; . "$ROOT/.env"; set +a
+        sep='?'; case $DIRECT_URL in *\?*) sep='&' ;; esac
+        DIRECT_URL="${DIRECT_URL}${sep}connect_timeout=30" npm run db:deploy > "$STATE/migrate.log" 2>&1); then ok=1; break; fi
+    log "    database not reachable (attempt $attempt), retrying"
+    sleep 15
+  done
+  [ "$ok" = 1 ] || { tail -30 "$STATE/migrate.log"; false; }
 
   install -m 644 deploy/endeshapay/docker-compose.yml "$ROOT/docker-compose.yml"
   local caddy_changed=0
