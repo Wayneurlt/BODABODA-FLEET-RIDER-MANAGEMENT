@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { SubscriptionSummary } from '@bodamanager/shared';
+import type { SubscriptionSummary } from '@endeshapay/shared';
 import { AppException } from '../common/errors';
 import { iso, isoOrNull, money } from '../common/format';
 import { ClockService, type Db } from '../common/prisma.service';

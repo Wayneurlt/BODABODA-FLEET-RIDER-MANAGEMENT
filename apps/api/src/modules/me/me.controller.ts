@@ -14,7 +14,7 @@ import {
   sickOffListQuery,
   sickOffResponseSchema,
   updateOwnProfileSchema,
-} from '@bodamanager/validation';
+} from '@endeshapay/validation';
 import { Rider, type RiderContext } from '../../common/context';
 import { ZBody, ZQuery } from '../../common/zod';
 import { receiptPdf } from '../../services/documents';

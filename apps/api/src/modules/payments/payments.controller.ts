@@ -12,7 +12,7 @@ import {
   rejectPaymentSchema,
   reversePaymentSchema,
   upholdRejectionSchema,
-} from '@bodamanager/validation';
+} from '@endeshapay/validation';
 import { RequirePermission, Tenant, type TenantContext } from '../../common/context';
 import { ZBody, ZQuery } from '../../common/zod';
 import { receiptPdf } from '../../services/documents';

@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { addDays, orgToday, zonedDateTimeToInstant, type DateOnly } from '@bodamanager/shared';
+import { addDays, orgToday, zonedDateTimeToInstant, type DateOnly } from '@endeshapay/shared';
 import { createApp } from '../src/bootstrap';
 import { ClockService, PrismaService } from '../src/common/prisma.service';
 import { hashPassword } from '../src/services/org-factory.service';

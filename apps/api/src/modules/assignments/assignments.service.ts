@@ -1,8 +1,8 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { Prisma } from '@bodamanager/database';
-import { ASSIGNABLE_MOTORBIKE_STATUSES, type AssignmentDto, type Paginated } from '@bodamanager/shared';
+import { Prisma } from '@endeshapay/database';
+import { ASSIGNABLE_MOTORBIKE_STATUSES, type AssignmentDto, type Paginated } from '@endeshapay/shared';
 import type { z } from 'zod';
-import type { assignmentListQuery, createAssignmentSchema, endAssignmentSchema } from '@bodamanager/validation';
+import type { assignmentListQuery, createAssignmentSchema, endAssignmentSchema } from '@endeshapay/validation';
 import { AppException, conflict, notFound } from '../../common/errors';
 import type { TenantContext } from '../../common/context';
 import { pageArgs, paged } from '../../common/format';

@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { Prisma } from '@bodamanager/database';
+import type { Prisma } from '@endeshapay/database';
 import {
   addDays,
   dateToDateOnly,
@@ -12,9 +12,9 @@ import {
   type LeaveRequestDto,
   type Paginated,
   type SickOffDto,
-} from '@bodamanager/shared';
+} from '@endeshapay/shared';
 import type { z } from 'zod';
-import type { applyLeaveSchema, leaveListQuery, reportSickOffSchema, sickOffListQuery } from '@bodamanager/validation';
+import type { applyLeaveSchema, leaveListQuery, reportSickOffSchema, sickOffListQuery } from '@endeshapay/validation';
 import { AppException, conflict, fieldError, notFound } from '../../common/errors';
 import type { ActorContext, RiderContext, TenantContext } from '../../common/context';
 import { pageArgs, paged, toDbDate } from '../../common/format';

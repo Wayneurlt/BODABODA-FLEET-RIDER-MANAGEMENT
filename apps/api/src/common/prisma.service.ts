@@ -1,5 +1,5 @@
 import { Global, Injectable, Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { Prisma, PrismaClient } from '@bodamanager/database';
+import { Prisma, PrismaClient } from '@endeshapay/database';
 
 export type Tx = Prisma.TransactionClient;
 /** Either the root client or a transaction client. */

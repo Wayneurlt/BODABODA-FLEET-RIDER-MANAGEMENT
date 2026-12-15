@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { Prisma } from '@bodamanager/database';
+import { Prisma } from '@endeshapay/database';
 import {
   dailyRateCents,
   dateToDateOnly,
@@ -17,9 +17,9 @@ import {
   type PaymentStatus,
   type PaymentSuggestionsDto,
   type PaymentSummary,
-} from '@bodamanager/shared';
+} from '@endeshapay/shared';
 import type { z } from 'zod';
-import type { declarePaymentSchema, paymentListQuery, recordPaymentSchema } from '@bodamanager/validation';
+import type { declarePaymentSchema, paymentListQuery, recordPaymentSchema } from '@endeshapay/validation';
 import { AppException, conflict, fieldError, notFound, unprocessable } from '../../common/errors';
 import type { ActorContext, RiderContext, TenantContext } from '../../common/context';
 import { cents, dateOnly, iso, isoOrNull, money, orderBy, pageArgs, paged, toDbDate } from '../../common/format';

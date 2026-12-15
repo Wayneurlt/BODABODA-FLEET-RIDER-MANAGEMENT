@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { NotificationChannel } from '@bodamanager/database';
+import type { NotificationChannel } from '@endeshapay/database';
 import { isoOrNull, iso, pageArgs, paged } from '../common/format';
 import { ClockService, PrismaService, type Db } from '../common/prisma.service';
-import type { NotificationDto, NotificationList } from '@bodamanager/shared';
+import type { NotificationDto, NotificationList } from '@endeshapay/shared';
 
 export interface NotifyInput {
   organizationId: string | null;

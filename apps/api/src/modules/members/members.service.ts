@@ -1,8 +1,8 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { Prisma } from '@bodamanager/database';
-import type { AddMemberResponse, MemberDto } from '@bodamanager/shared';
+import type { Prisma } from '@endeshapay/database';
+import type { AddMemberResponse, MemberDto } from '@endeshapay/shared';
 import type { z } from 'zod';
-import type { addMemberSchema } from '@bodamanager/validation';
+import type { addMemberSchema } from '@endeshapay/validation';
 import type { TenantContext } from '../../common/context';
 import { AppException, forbidden, invalidTransition, notFound } from '../../common/errors';
 import { iso, isoOrNull } from '../../common/format';

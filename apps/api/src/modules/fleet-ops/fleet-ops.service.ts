@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { Prisma } from '@bodamanager/database';
+import type { Prisma } from '@endeshapay/database';
 import {
   addDays,
   fromCents,
@@ -11,7 +11,7 @@ import {
   type MaintenanceRecordDto,
   type MaintenanceScheduleDto,
   type Paginated,
-} from '@bodamanager/shared';
+} from '@endeshapay/shared';
 import type { z } from 'zod';
 import type {
   expenseListQuery,
@@ -22,7 +22,7 @@ import type {
   maintenanceScheduleSchema,
   updateIncidentSchema,
   updateMaintenanceRecordSchema,
-} from '@bodamanager/validation';
+} from '@endeshapay/validation';
 import { AppException, conflict, notFound } from '../../common/errors';
 import type { TenantContext } from '../../common/context';
 import {

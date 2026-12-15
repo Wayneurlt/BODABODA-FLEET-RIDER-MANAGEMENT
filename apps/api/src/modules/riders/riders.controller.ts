@@ -1,6 +1,6 @@
 import { Controller, Get, HttpCode, Param, Patch, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { hasPermission } from '@bodamanager/shared';
+import { hasPermission } from '@endeshapay/shared';
 import type { z } from 'zod';
 import {
   attendanceSummaryQuery,
@@ -17,7 +17,7 @@ import {
   riderStatusSchema,
   sickOffListQuery,
   updateRiderSchema,
-} from '@bodamanager/validation';
+} from '@endeshapay/validation';
 import { RequirePermission, Tenant, type TenantContext } from '../../common/context';
 import { ZBody, ZQuery } from '../../common/zod';
 import { MAX_UPLOAD_BYTES, type IncomingFile } from '../../services/files.service';

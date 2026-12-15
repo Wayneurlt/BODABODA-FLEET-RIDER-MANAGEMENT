@@ -15,7 +15,7 @@ import {
   pagination,
   paymentListQuery,
   updateMotorbikeSchema,
-} from '@bodamanager/validation';
+} from '@endeshapay/validation';
 import { RequirePermission, Tenant, type TenantContext } from '../../common/context';
 import { ZBody, ZQuery } from '../../common/zod';
 import { MAX_UPLOAD_BYTES, type IncomingFile } from '../../services/files.service';

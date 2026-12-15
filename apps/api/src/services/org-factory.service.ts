@@ -1,8 +1,8 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { randomBytes, randomInt } from 'node:crypto';
 import { hash, verify } from '@node-rs/argon2';
-import type { BillingCycle, SubscriptionPlan } from '@bodamanager/database';
-import { slugify } from '@bodamanager/shared';
+import type { BillingCycle, SubscriptionPlan } from '@endeshapay/database';
+import { slugify } from '@endeshapay/shared';
 import { AppException, conflict } from '../common/errors';
 import { ClockService, type Tx } from '../common/prisma.service';
 

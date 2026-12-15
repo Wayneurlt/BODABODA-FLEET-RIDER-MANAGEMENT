@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { Organization, Prisma } from '@bodamanager/database';
+import type { Organization, Prisma } from '@endeshapay/database';
 import {
   addDays,
   fromCents,
@@ -20,7 +20,7 @@ import {
   type Paginated,
   type PlanDto,
   type SubscriptionPaymentDto,
-} from '@bodamanager/shared';
+} from '@endeshapay/shared';
 import type { z } from 'zod';
 import type {
   adminCreateOrganizationSchema,
@@ -36,7 +36,7 @@ import type {
   subscriptionListQuery,
   subscriptionPaymentSchema,
   updatePlanSchema,
-} from '@bodamanager/validation';
+} from '@endeshapay/validation';
 import type { PlatformContext } from '../../common/context';
 import { AppException, conflict, forbidden, invalidTransition, notFound } from '../../common/errors';
 import { cents, iso, isoOrNull, money, pageArgs, paged } from '../../common/format';

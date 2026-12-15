@@ -6,8 +6,8 @@ import type {
   leaveTypeSchema,
   updateOrganizationSchema,
   updateOrgSettingsSchema,
-} from '@bodamanager/validation';
-import type { AnnouncementDto, AuditLogDto, LeaveTypeDto, OrganizationDto, Paginated } from '@bodamanager/shared';
+} from '@endeshapay/validation';
+import type { AnnouncementDto, AuditLogDto, LeaveTypeDto, OrganizationDto, Paginated } from '@endeshapay/shared';
 import type { RiderContext, TenantContext } from '../../common/context';
 import { notFound } from '../../common/errors';
 import { iso, isoOrNull, pageArgs, paged } from '../../common/format';

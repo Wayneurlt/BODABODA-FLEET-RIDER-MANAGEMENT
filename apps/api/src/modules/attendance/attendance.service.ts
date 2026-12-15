@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { AttendanceSource, Prisma } from '@bodamanager/database';
+import type { AttendanceSource, Prisma } from '@endeshapay/database';
 import {
   addDays,
   ATTENDANCE_STATUSES,
@@ -11,9 +11,9 @@ import {
   type AttendanceSummary,
   type DateOnly,
   type Paginated,
-} from '@bodamanager/shared';
+} from '@endeshapay/shared';
 import type { z } from 'zod';
-import type { attendanceUpsertSchema } from '@bodamanager/validation';
+import type { attendanceUpsertSchema } from '@endeshapay/validation';
 import { fieldError, notFound } from '../../common/errors';
 import type { ActorContext, TenantContext } from '../../common/context';
 import { dateOnly, isoOrNull, MOTORBIKE_REF_SELECT, motorbikeRef, pageArgs, paged, rate, riderRef, toDbDate } from '../../common/format';

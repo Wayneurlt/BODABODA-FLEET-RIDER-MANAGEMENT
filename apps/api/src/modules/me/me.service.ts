@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { maskNationalId, type RiderProfileDto } from '@bodamanager/shared';
+import { maskNationalId, type RiderProfileDto } from '@endeshapay/shared';
 import type { z } from 'zod';
-import type { updateOwnProfileSchema } from '@bodamanager/validation';
+import type { updateOwnProfileSchema } from '@endeshapay/validation';
 import type { RiderContext } from '../../common/context';
 import { conflict, notFound } from '../../common/errors';
 import { dateOnly, dateOnlyOrNull, motorbikeRef, MOTORBIKE_REF_SELECT } from '../../common/format';

@@ -1,5 +1,5 @@
 import { createParamDecorator, ExecutionContext, SetMetadata } from '@nestjs/common';
-import type { OrgRoleName, Permission, PlatformRoleName } from '@bodamanager/shared';
+import type { OrgRoleName, Permission, PlatformRoleName } from '@endeshapay/shared';
 import type { Request } from 'express';
 
 export interface RequestMeta {

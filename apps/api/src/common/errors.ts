@@ -1,5 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import type { ErrorCode } from '@bodamanager/shared';
+import type { ErrorCode } from '@endeshapay/shared';
 
 /** The single exception type domain code throws. The global filter renders it as `{ error: {...} }`. */
 export class AppException extends Error {

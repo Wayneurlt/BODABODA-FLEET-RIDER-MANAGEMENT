@@ -1,6 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
-import { Prisma } from '@bodamanager/database';
-import type { ErrorCode } from '@bodamanager/shared';
+import { Prisma } from '@endeshapay/database';
+import type { ErrorCode } from '@endeshapay/shared';
 import type { Request, Response } from 'express';
 import { AppException } from './errors';
 

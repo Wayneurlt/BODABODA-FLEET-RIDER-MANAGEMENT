@@ -1,5 +1,5 @@
 import { Controller, Get, HttpException, HttpStatus } from '@nestjs/common';
-import type { PublicStatus } from '@bodamanager/shared';
+import type { PublicStatus } from '@endeshapay/shared';
 import { Public } from '../../common/context';
 import { PlatformSettingsCache } from '../../common/platform-settings.cache';
 import { PrismaService } from '../../common/prisma.service';

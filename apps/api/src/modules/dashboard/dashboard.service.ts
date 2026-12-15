@@ -12,8 +12,8 @@ import {
   type ExpiryAlert,
   type OwnerDashboard,
   type RiderDashboard,
-} from '@bodamanager/shared';
-import { leaveListQuery, paymentListQuery, sickOffListQuery } from '@bodamanager/validation';
+} from '@endeshapay/shared';
+import { leaveListQuery, paymentListQuery, sickOffListQuery } from '@endeshapay/validation';
 import type { RiderContext, TenantContext } from '../../common/context';
 import { cents, dateOnly, iso, isoOrNull, money, motorbikeRef, MOTORBIKE_REF_SELECT, rate, toDbDate } from '../../common/format';
 import { ClockService, PrismaService } from '../../common/prisma.service';

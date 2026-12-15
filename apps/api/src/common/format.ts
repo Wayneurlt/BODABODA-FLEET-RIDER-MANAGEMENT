@@ -1,6 +1,6 @@
-/** Mapping helpers from Prisma rows to the wire contracts in @bodamanager/shared/api-types. */
-import { dateOnlyToDate, dateToDateOnly, fromCents, toCents, type DateOnly } from '@bodamanager/shared';
-import type { MotorbikeRef, Paginated, RiderRef } from '@bodamanager/shared';
+/** Mapping helpers from Prisma rows to the wire contracts in @endeshapay/shared/api-types. */
+import { dateOnlyToDate, dateToDateOnly, fromCents, toCents, type DateOnly } from '@endeshapay/shared';
+import type { MotorbikeRef, Paginated, RiderRef } from '@endeshapay/shared';
 
 type DecimalLike = { toString(): string } | string | number;
 

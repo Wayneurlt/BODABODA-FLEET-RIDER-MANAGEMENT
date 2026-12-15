@@ -1,10 +1,10 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import type { AuthEventType, User } from '@bodamanager/database';
-import { normalisePhone, type AuthResponse, type MeResponse, type SessionUser } from '@bodamanager/shared';
+import type { AuthEventType, User } from '@endeshapay/database';
+import { normalisePhone, type AuthResponse, type MeResponse, type SessionUser } from '@endeshapay/shared';
 import type { z } from 'zod';
-import type { changePasswordSchema, loginSchema, registerOwnerSchema, resetPasswordSchema } from '@bodamanager/validation';
+import type { changePasswordSchema, loginSchema, registerOwnerSchema, resetPasswordSchema } from '@endeshapay/validation';
 import { env } from '../../config/env';
 import { AppException, unauthenticated } from '../../common/errors';
 import type { AuthUser, RequestMeta } from '../../common/context';

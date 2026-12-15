@@ -20,9 +20,9 @@ export default async function globalSetup(): Promise<void> {
     const pg = createEmbeddedPg({ databaseDir: dir, user: 'postgres', password: 'postgres', port: PORT, persistent: false, initdbFlags: ['--encoding=UTF8', '--locale=C'], onLog: () => undefined });
     await pg.initialise();
     await pg.start();
-    await pg.createDatabase('bodamanager_e2e');
+    await pg.createDatabase('endeshapay_e2e');
     (globalThis as { __BM_PG__?: EmbeddedPg }).__BM_PG__ = pg;
-    url = `postgresql://postgres:postgres@localhost:${PORT}/bodamanager_e2e`;
+    url = `postgresql://postgres:postgres@localhost:${PORT}/endeshapay_e2e`;
   }
 
   const root = resolve(__dirname, '../../../..');

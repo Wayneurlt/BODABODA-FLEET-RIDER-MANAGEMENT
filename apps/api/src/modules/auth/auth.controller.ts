@@ -9,8 +9,8 @@ import {
   refreshSchema,
   registerOwnerSchema,
   resetPasswordSchema,
-} from '@bodamanager/validation';
-import type { AuthResponse, MeResponse } from '@bodamanager/shared';
+} from '@endeshapay/validation';
+import type { AuthResponse, MeResponse } from '@endeshapay/shared';
 import { env } from '../../config/env';
 import { Auth, Meta, Public, type AppRequest, type AuthUser, type RequestMeta } from '../../common/context';
 import { ZBody } from '../../common/zod';

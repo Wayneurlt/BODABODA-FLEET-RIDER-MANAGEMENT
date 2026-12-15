@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@bodamanager/database';
+import { Prisma } from '@endeshapay/database';
 import {
   diffDays,
   eachDay,
@@ -18,9 +18,9 @@ import {
   type ProfitabilityReport,
   type ReconciliationReport,
   type RiderPerformanceReport,
-} from '@bodamanager/shared';
+} from '@endeshapay/shared';
 import type { z } from 'zod';
-import type { reportQuery } from '@bodamanager/validation';
+import type { reportQuery } from '@endeshapay/validation';
 import type { TenantContext } from '../../common/context';
 import { fieldError } from '../../common/errors';
 import { cents, dateOnly, motorbikeRef, MOTORBIKE_REF_SELECT, rate, RIDER_REF_SELECT, riderRef, toDbDate } from '../../common/format';

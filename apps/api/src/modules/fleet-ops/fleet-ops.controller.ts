@@ -11,7 +11,7 @@ import {
   updateIncidentSchema,
   updateMaintenanceRecordSchema,
   voidExpenseSchema,
-} from '@bodamanager/validation';
+} from '@endeshapay/validation';
 import { RequirePermission, Tenant, type TenantContext } from '../../common/context';
 import { ZBody, ZQuery } from '../../common/zod';
 import { FleetOpsService } from './fleet-ops.service';

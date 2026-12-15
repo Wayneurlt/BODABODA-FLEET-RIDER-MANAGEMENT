@@ -101,7 +101,7 @@ describe('permissions', () => {
 
   it('platform routes need a platform role; admin sees counts, not tenant records', async () => {
     await owner.get('/admin/dashboard').expect(403);
-    const email = `admin-${Date.now()}@bodamanager.local`;
+    const email = `admin-${Date.now()}@endeshapay.local`;
     await t.prisma.user.create({ data: { email, fullName: 'Admin', passwordHash: await hashPassword('Admin2026pass'), platformRole: 'SUPER_ADMIN' } });
     const token = await login(t, email, 'Admin2026pass', 'admin');
     const auth = { Authorization: `Bearer ${token}` };
@@ -142,8 +142,8 @@ describe('permissions', () => {
   it('maintenance mode blocks tenants with 503 but not platform staff or auth', async () => {
     await t.prisma.platformSetting.upsert({
       where: { key: 'platform' },
-      create: { key: 'platform', value: { platformName: 'BodaManager', defaultCurrency: 'KES', defaultCountry: 'KE', defaultTimezone: 'Africa/Nairobi', maintenanceMode: true, maintenanceMessage: 'Back soon', notifications: { ownerNewDeclaration: true, riderDecision: true, expiryReminders: true } } },
-      update: { value: { platformName: 'BodaManager', defaultCurrency: 'KES', defaultCountry: 'KE', defaultTimezone: 'Africa/Nairobi', maintenanceMode: true, maintenanceMessage: 'Back soon', notifications: { ownerNewDeclaration: true, riderDecision: true, expiryReminders: true } } },
+      create: { key: 'platform', value: { platformName: 'EndeshaPay', defaultCurrency: 'KES', defaultCountry: 'KE', defaultTimezone: 'Africa/Nairobi', maintenanceMode: true, maintenanceMessage: 'Back soon', notifications: { ownerNewDeclaration: true, riderDecision: true, expiryReminders: true } } },
+      update: { value: { platformName: 'EndeshaPay', defaultCurrency: 'KES', defaultCountry: 'KE', defaultTimezone: 'Africa/Nairobi', maintenanceMode: true, maintenanceMessage: 'Back soon', notifications: { ownerNewDeclaration: true, riderDecision: true, expiryReminders: true } } },
     });
     await new Promise((r) => setTimeout(r, 5_200)); // settings cache TTL
     try {

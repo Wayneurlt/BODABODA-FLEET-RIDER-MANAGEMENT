@@ -5,11 +5,11 @@
  * the same code paths production uses. Refuses to run in production. Idempotent: an existing
  * seeded organisation is left untouched.
  *
- *   npm run seed -w @bodamanager/api
+ *   npm run seed -w @endeshapay/api
  */
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
-import { addDays, orgToday, zonedDateTimeToInstant, type DateOnly } from '@bodamanager/shared';
+import { addDays, orgToday, zonedDateTimeToInstant, type DateOnly } from '@endeshapay/shared';
 import {
   applyLeaveSchema,
   attendanceUpsertSchema,
@@ -24,7 +24,7 @@ import {
   maintenanceScheduleSchema,
   recordPaymentSchema,
   reportSickOffSchema,
-} from '@bodamanager/validation';
+} from '@endeshapay/validation';
 import { AppModule } from '../app.module';
 import { SYSTEM_META, type RiderContext, type TenantContext } from '../common/context';
 import { ClockService, PrismaService } from '../common/prisma.service';

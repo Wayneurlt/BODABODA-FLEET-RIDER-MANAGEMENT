@@ -1,4 +1,4 @@
-import { addDays, zonedDateTimeToInstant } from '@bodamanager/shared';
+import { addDays, zonedDateTimeToInstant } from '@endeshapay/shared';
 import { bootApp, declare, registerOwner, riderWithSchedule, TZ, type Owner, type TestApp } from './helpers';
 
 describe('leave and sick-off', () => {

@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { platformSettingsSchema, type PlatformSettings } from '@bodamanager/validation';
+import { platformSettingsSchema, type PlatformSettings } from '@endeshapay/validation';
 import { PrismaService } from './prisma.service';
 
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
-  platformName: 'BodaManager',
+  platformName: 'EndeshaPay',
   defaultCurrency: 'KES',
   defaultCountry: 'KE',
   defaultTimezone: 'Africa/Nairobi',

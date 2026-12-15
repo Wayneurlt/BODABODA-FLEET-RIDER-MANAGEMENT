@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { MotorbikeDocumentType, Prisma } from '@bodamanager/database';
+import type { MotorbikeDocumentType, Prisma } from '@endeshapay/database';
 import {
   addDays,
   eachDay,
@@ -13,9 +13,9 @@ import {
   type MotorbikeListItem,
   type MotorbikePerformance,
   type Paginated,
-} from '@bodamanager/shared';
+} from '@endeshapay/shared';
 import type { z } from 'zod';
-import type { createMotorbikeSchema, motorbikeDocumentSchema, motorbikeListQuery, motorbikeStatusSchema, updateMotorbikeSchema } from '@bodamanager/validation';
+import type { createMotorbikeSchema, motorbikeDocumentSchema, motorbikeListQuery, motorbikeStatusSchema, updateMotorbikeSchema } from '@endeshapay/validation';
 import { AppException, notFound } from '../../common/errors';
 import type { TenantContext } from '../../common/context';
 import { cents, dateOnly, dateOnlyOrNull, iso, money, moneyOrNull, orderBy, pageArgs, paged, RIDER_REF_SELECT, riderRef, toDbDate, toDbDateOrNull } from '../../common/format';

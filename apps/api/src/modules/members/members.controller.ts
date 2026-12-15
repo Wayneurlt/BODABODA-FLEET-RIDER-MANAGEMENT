@@ -1,6 +1,6 @@
 import { Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import type { z } from 'zod';
-import { addMemberSchema } from '@bodamanager/validation';
+import { addMemberSchema } from '@endeshapay/validation';
 import { RequirePermission, Tenant, type TenantContext } from '../../common/context';
 import { ZBody } from '../../common/zod';
 import { MembersService } from './members.service';

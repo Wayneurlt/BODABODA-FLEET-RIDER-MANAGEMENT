@@ -1,6 +1,6 @@
 /** Prisma row → contract DTO mappers shared across modules. Includes are declared next to each mapper. */
-import type { Prisma } from '@bodamanager/database';
-import { toCents, fromCents } from '@bodamanager/shared';
+import type { Prisma } from '@endeshapay/database';
+import { toCents, fromCents } from '@endeshapay/shared';
 import type {
   AssignmentDto,
   AttachmentDto,
@@ -10,7 +10,7 @@ import type {
   PaymentListItem,
   ScheduleDto,
   SickOffDto,
-} from '@bodamanager/shared';
+} from '@endeshapay/shared';
 import {
   dateOnly,
   dateOnlyOrNull,

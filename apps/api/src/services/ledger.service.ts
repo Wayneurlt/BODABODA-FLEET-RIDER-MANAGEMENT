@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { Prisma } from '@bodamanager/database';
+import type { Prisma } from '@endeshapay/database';
 import {
   addDays,
   allocateFifo,
@@ -21,7 +21,7 @@ import {
   type DateOnly,
   type ObligationStatusValue,
   type RiderStatus,
-} from '@bodamanager/shared';
+} from '@endeshapay/shared';
 import { actorUserId, SYSTEM_META, type ActorContext, type SystemContext } from '../common/context';
 import { cents, toDbDate } from '../common/format';
 import { ClockService, PrismaService, type Db, type Tx } from '../common/prisma.service';

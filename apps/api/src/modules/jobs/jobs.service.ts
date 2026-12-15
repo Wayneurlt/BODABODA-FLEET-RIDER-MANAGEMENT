@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { addDays } from '@bodamanager/shared';
+import { addDays } from '@endeshapay/shared';
 import { env } from '../../config/env';
 import { toDbDate } from '../../common/format';
 import { PlatformSettingsCache } from '../../common/platform-settings.cache';

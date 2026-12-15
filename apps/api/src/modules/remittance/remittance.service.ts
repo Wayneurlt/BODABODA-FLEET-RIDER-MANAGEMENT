@@ -1,8 +1,8 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { Prisma } from '@bodamanager/database';
-import { addDays, dateToDateOnly, fromCents, toCents, zonedDayRange, type AdjustmentDto, type ObligationDto, type Paginated, type ScheduleDto } from '@bodamanager/shared';
+import type { Prisma } from '@endeshapay/database';
+import { addDays, dateToDateOnly, fromCents, toCents, zonedDayRange, type AdjustmentDto, type ObligationDto, type Paginated, type ScheduleDto } from '@endeshapay/shared';
 import type { z } from 'zod';
-import type { adjustmentSchema, createScheduleSchema, obligationListQuery } from '@bodamanager/validation';
+import type { adjustmentSchema, createScheduleSchema, obligationListQuery } from '@endeshapay/validation';
 import { AppException, fieldError, notFound } from '../../common/errors';
 import type { RiderContext, TenantContext } from '../../common/context';
 import { cents, iso, money, pageArgs, paged, toDbDate } from '../../common/format';

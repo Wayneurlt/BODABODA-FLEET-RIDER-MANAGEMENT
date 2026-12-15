@@ -24,7 +24,7 @@ const envSchema = z.object({
     .default('true')
     .transform((v) => v === 'true'),
   REDIS_URL: z.string().optional(),
-  SEED_ADMIN_EMAIL: z.string().default('admin@bodamanager.local'),
+  SEED_ADMIN_EMAIL: z.string().default('admin@endeshapay.local'),
   SEED_DEFAULT_PASSWORD: z.string().default('Boda2026!'),
 });
 

@@ -17,7 +17,7 @@ import {
   subscriptionPaymentSchema,
   updatePlanSchema,
   type PlatformSettings,
-} from '@bodamanager/validation';
+} from '@endeshapay/validation';
 import { Platform, RequirePermission, type PlatformContext } from '../../common/context';
 import { ZBody, ZQuery } from '../../common/zod';
 import { AdminService } from './admin.service';

@@ -1,8 +1,8 @@
 import { Controller, Get, Param, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { hasPermission } from '@bodamanager/shared';
-import { dateOnly, reportQuery } from '@bodamanager/validation';
+import { hasPermission } from '@endeshapay/shared';
+import { dateOnly, reportQuery } from '@endeshapay/validation';
 import { RequirePermission, Tenant, type TenantContext } from '../../common/context';
 import { forbidden, notFound } from '../../common/errors';
 import { PrismaService } from '../../common/prisma.service';

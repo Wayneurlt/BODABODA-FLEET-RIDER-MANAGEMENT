@@ -9,8 +9,8 @@ import {
   pagination,
   updateOrganizationSchema,
   updateOrgSettingsSchema,
-} from '@bodamanager/validation';
-import { hasPermission } from '@bodamanager/shared';
+} from '@endeshapay/validation';
+import { hasPermission } from '@endeshapay/shared';
 import { Public, RequirePermission, Tenant, type TenantContext } from '../../common/context';
 import { forbidden } from '../../common/errors';
 import { ZBody, ZQuery } from '../../common/zod';

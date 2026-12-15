@@ -1,4 +1,4 @@
-import { addDays, zonedDateTimeToInstant, type DateOnly } from '@bodamanager/shared';
+import { addDays, zonedDateTimeToInstant, type DateOnly } from '@endeshapay/shared';
 import { bootApp, declare, registerOwner, riderWithSchedule, TZ, type Owner, type TestApp } from './helpers';
 
 const dow = (d: DateOnly) => new Date(`${d}T12:00:00Z`).getUTCDay();

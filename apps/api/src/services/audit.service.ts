@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@bodamanager/database';
+import type { Prisma } from '@endeshapay/database';
 import { actorRole, actorUserId, type ActorContext } from '../common/context';
 import { snapshot } from '../common/format';
 import { PrismaService, type Db } from '../common/prisma.service';

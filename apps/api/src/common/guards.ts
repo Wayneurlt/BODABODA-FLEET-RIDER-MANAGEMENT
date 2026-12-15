@@ -1,7 +1,7 @@
 import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
-import { hasPermission, type Permission, type PlatformRoleName } from '@bodamanager/shared';
+import { hasPermission, type Permission, type PlatformRoleName } from '@endeshapay/shared';
 import { AppException, forbidden, unauthenticated } from './errors';
 import { IS_PUBLIC, PERMISSION, requestMeta, type AppRequest } from './context';
 import { ClockService, PrismaService } from './prisma.service';
@@ -114,7 +114,7 @@ export class JwtAuthGuard implements CanActivate {
       if (platform.maintenanceMode) {
         throw new AppException(
           'MAINTENANCE_MODE',
-          platform.maintenanceMessage ?? 'BodaManager is undergoing maintenance. Please try again shortly.',
+          platform.maintenanceMessage ?? 'EndeshaPay is undergoing maintenance. Please try again shortly.',
           HttpStatus.SERVICE_UNAVAILABLE,
         );
       }

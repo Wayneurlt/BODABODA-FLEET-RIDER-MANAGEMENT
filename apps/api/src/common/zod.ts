@@ -1,6 +1,6 @@
 import { createParamDecorator, ExecutionContext, HttpStatus } from '@nestjs/common';
 import type { z } from 'zod';
-import { fieldErrors } from '@bodamanager/validation';
+import { fieldErrors } from '@endeshapay/validation';
 import { AppException } from './errors';
 
 export function parseOrThrow<S extends z.ZodTypeAny>(schema: S, value: unknown): z.output<S> {
