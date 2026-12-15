@@ -23,7 +23,7 @@ admin.bodamanager.co.ke/*      → admin static bucket
 ## Release steps
 
 1. Build and push the API image (CI).
-2. Run `npx prisma migrate deploy` with production `DATABASE_URL` (one-off job using the same image).
+2. Apply migrations from a checkout of the release commit (CI job): `npm ci && npm run db:deploy` with the production `DATABASE_URL` and `DIRECT_URL` (the non-pooled host; Prisma Migrate can hang on a pooler). The API image cannot do this: it ships without the Prisma CLI or the root `package.json`.
 3. Roll out the API.
 4. Upload the static front-ends, then invalidate the CDN (`index.html`, `sw.js`, `manifest.webmanifest`).
 

@@ -26,5 +26,5 @@ USER app
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=3s CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 ENTRYPOINT ["/usr/bin/tini", "--"]
-# Run `npx prisma migrate deploy` as a separate release step (job/task) before rolling out.
+# Migrations are a separate release step before rolling out: `npm run db:deploy` from a checkout (see deploy/README.md).
 CMD ["node", "apps/api/dist/main.js"]
