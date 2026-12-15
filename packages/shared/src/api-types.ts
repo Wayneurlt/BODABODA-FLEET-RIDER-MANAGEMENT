@@ -862,3 +862,26 @@ export interface PublicStatus {
   maintenanceMode: boolean;
   maintenanceMessage: string | null;
 }
+
+// ── Team (owners & managers) ───────────────────────────
+
+export interface MemberDto {
+  /** Membership id. */
+  id: string;
+  userId: string;
+  fullName: string;
+  phone: string | null;
+  email: string | null;
+  role: OrgRole;
+  status: 'ACTIVE' | 'REVOKED';
+  lastLoginAt: Instant | null;
+  createdAt: Instant;
+  /** The owner can reset this person's password (their only workplace is this organisation). */
+  canResetPassword: boolean;
+}
+
+export interface AddMemberResponse {
+  member: MemberDto;
+  /** Set only when a new account was created: shown once, like rider credentials. */
+  credentials: { phone: string; temporaryPassword: string } | null;
+}

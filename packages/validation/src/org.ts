@@ -150,3 +150,12 @@ export const auditQuery = pagination.extend({
 });
 
 export type PlatformSettings = z.infer<typeof platformSettingsSchema>;
+
+/** An owner adds a manager by phone; an existing owner/manager account elsewhere is linked, not duplicated. */
+export const addMemberSchema = z.object({
+  fullName: requiredText(120, 'Full name'),
+  phone,
+  email: optionalEmail,
+});
+
+export type AddMemberInput = z.input<typeof addMemberSchema>;
