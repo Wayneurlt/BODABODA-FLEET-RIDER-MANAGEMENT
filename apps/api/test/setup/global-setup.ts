@@ -28,7 +28,8 @@ export default async function globalSetup(): Promise<void> {
   const root = resolve(__dirname, '../../../..');
   const prismaBin = join(root, 'node_modules', 'prisma', 'build', 'index.js');
   execFileSync(process.execPath, [prismaBin, 'migrate', 'deploy', '--schema', join(root, 'packages/database/prisma/schema.prisma')], {
-    env: { ...process.env, DATABASE_URL: url },
+    // --schema skips packages/database/prisma.config.ts, so DIRECT_URL is set here too.
+    env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url },
     stdio: 'pipe',
   });
 
