@@ -1,4 +1,4 @@
-import type { MotorbikeListItem, Paginated, RiderListItem, LeaveTypeDto } from '@bodamanager/shared';
+import type { MotorbikeListItem, Paginated, RiderListItem, LeaveTypeDto } from '@endeshapay/shared';
 
 /** Option lists for pickers (riders, motorbikes). Cached; call refresh() after creating one. */
 export function useLookups() {

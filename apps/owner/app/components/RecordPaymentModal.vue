@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { PaymentDetail } from '@bodamanager/shared';
-import { recordPaymentSchema } from '@bodamanager/validation';
+import type { PaymentDetail } from '@endeshapay/shared';
+import { recordPaymentSchema } from '@endeshapay/validation';
 
 const props = defineProps<{ riderId?: string }>();
 const emit = defineEmits<{ saved: [payment: PaymentDetail] }>();

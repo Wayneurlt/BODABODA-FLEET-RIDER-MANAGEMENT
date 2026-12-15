@@ -12,7 +12,7 @@ import {
   PAYMENT_STATUSES,
   RIDER_DOCUMENT_TYPES,
   RIDER_STATUSES,
-} from '@bodamanager/shared';
+} from '@endeshapay/shared';
 
 export const humanise = (v: string) => v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, ' ');
 const opts = (values: readonly string[], labels: Record<string, string> = {}) => values.map((v) => ({ value: v, label: labels[v] ?? humanise(v) }));

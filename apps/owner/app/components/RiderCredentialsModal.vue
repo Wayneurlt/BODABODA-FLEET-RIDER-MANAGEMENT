@@ -7,7 +7,7 @@ const emit = defineEmits<{ done: [] }>();
 const open = defineModel<boolean>('open', { default: false });
 const copied = ref(false);
 
-const text = computed(() => `BodaManager Rider app\nPhone: ${props.phone}\nTemporary password: ${props.password}\nYou'll be asked to choose a new password when you sign in.`);
+const text = computed(() => `EndeshaPay Rider app\nPhone: ${props.phone}\nTemporary password: ${props.password}\nYou'll be asked to choose a new password when you sign in.`);
 
 async function copy() {
   try {

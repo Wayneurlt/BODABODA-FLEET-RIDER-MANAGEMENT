@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, MailCheck, Phone } from 'lucide-vue-next';
-import { forgotPasswordSchema } from '@bodamanager/validation';
+import { forgotPasswordSchema } from '@endeshapay/validation';
 
 definePageMeta({ layout: false, public: true, authPage: true });
 useHead({ title: 'Reset your password' });

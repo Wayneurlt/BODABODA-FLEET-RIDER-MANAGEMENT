@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { MotorbikeDetail } from '@bodamanager/shared';
-import { createMotorbikeSchema } from '@bodamanager/validation';
+import type { MotorbikeDetail } from '@endeshapay/shared';
+import { createMotorbikeSchema } from '@endeshapay/validation';
 
 useHead({ title: 'Add motorbike' });
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { ExpenseDto } from '@bodamanager/shared';
-import { expenseSchema } from '@bodamanager/validation';
+import type { ExpenseDto } from '@endeshapay/shared';
+import { expenseSchema } from '@endeshapay/validation';
 
 const props = defineProps<{ motorbikeId?: string }>();
 const emit = defineEmits<{ saved: [expense: ExpenseDto] }>();

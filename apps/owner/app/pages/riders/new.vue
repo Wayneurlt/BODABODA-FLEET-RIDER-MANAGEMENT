@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { RiderCredentials, RiderDetail } from '@bodamanager/shared';
-import { createRiderSchema } from '@bodamanager/validation';
+import type { RiderCredentials, RiderDetail } from '@endeshapay/shared';
+import { createRiderSchema } from '@endeshapay/validation';
 
 useHead({ title: 'Add rider' });
 

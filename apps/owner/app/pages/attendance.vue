@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CalendarCheck, CheckCheck, ChevronLeft, ChevronRight, CircleCheck, CircleX, Clock, HeartPulse, CirclePause, TriangleAlert, Users } from 'lucide-vue-next';
-import type { AttendanceRegister, AttendanceRegisterRow, AttendanceStatus } from '@bodamanager/shared';
+import type { AttendanceRegister, AttendanceRegisterRow, AttendanceStatus } from '@endeshapay/shared';
 
 useHead({ title: 'Attendance' });
 

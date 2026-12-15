@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { KeyRound, Lock } from 'lucide-vue-next';
-import { changePasswordSchema } from '@bodamanager/validation';
+import { changePasswordSchema } from '@endeshapay/validation';
 
 definePageMeta({ layout: false });
 useHead({ title: 'Change password' });

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { MapPin, Plus, ShieldAlert, TriangleAlert } from 'lucide-vue-next';
-import { INCIDENT_STATUSES, type IncidentDto, type Paginated } from '@bodamanager/shared';
-import { updateIncidentSchema } from '@bodamanager/validation';
+import { INCIDENT_STATUSES, type IncidentDto, type Paginated } from '@endeshapay/shared';
+import { updateIncidentSchema } from '@endeshapay/validation';
 
 useHead({ title: 'Incidents' });
 

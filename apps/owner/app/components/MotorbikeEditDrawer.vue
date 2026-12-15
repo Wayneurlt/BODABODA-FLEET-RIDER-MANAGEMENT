@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { MotorbikeDetail } from '@bodamanager/shared';
-import { updateMotorbikeSchema } from '@bodamanager/validation';
+import type { MotorbikeDetail } from '@endeshapay/shared';
+import { updateMotorbikeSchema } from '@endeshapay/validation';
 
 const props = defineProps<{ motorbike: MotorbikeDetail }>();
 const emit = defineEmits<{ saved: [m: MotorbikeDetail] }>();

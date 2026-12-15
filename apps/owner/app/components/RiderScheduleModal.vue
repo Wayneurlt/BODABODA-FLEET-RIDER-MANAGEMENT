@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { ScheduleDto } from '@bodamanager/shared';
-import { createScheduleSchema } from '@bodamanager/validation';
+import type { ScheduleDto } from '@endeshapay/shared';
+import { createScheduleSchema } from '@endeshapay/validation';
 
 /** Set or change a rider's remittance target. A new schedule ends the current one the day before it starts. */
 const props = defineProps<{ riderId: string; riderName: string; current?: ScheduleDto | null }>();

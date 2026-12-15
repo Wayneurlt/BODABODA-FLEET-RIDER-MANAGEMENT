@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Plus, TriangleAlert, Users } from 'lucide-vue-next';
-import { toCents, type Paginated, type RiderListItem } from '@bodamanager/shared';
+import { toCents, type Paginated, type RiderListItem } from '@endeshapay/shared';
 
 useHead({ title: 'Riders' });
 

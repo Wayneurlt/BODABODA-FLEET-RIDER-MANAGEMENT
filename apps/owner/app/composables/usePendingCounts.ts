@@ -1,4 +1,4 @@
-import type { Paginated } from '@bodamanager/shared';
+import type { Paginated } from '@endeshapay/shared';
 
 type Counts = { payments: number; requests: number };
 

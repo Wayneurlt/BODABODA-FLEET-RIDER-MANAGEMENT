@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Megaphone, Send, TriangleAlert } from 'lucide-vue-next';
-import type { AnnouncementDto, Paginated } from '@bodamanager/shared';
-import { announcementSchema } from '@bodamanager/validation';
+import type { AnnouncementDto, Paginated } from '@endeshapay/shared';
+import { announcementSchema } from '@endeshapay/validation';
 
 useHead({ title: 'Announcements' });
 
@@ -61,7 +61,7 @@ async function publish() {
           <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300"><Megaphone :size="18" /></span>
           <div class="min-w-0 flex-1">
             <h2 class="text-h3 font-bold text-ink">{{ a.title }}</h2>
-            <p class="text-small text-ink-faint">{{ a.createdByName ?? 'BodaManager' }} · <BmDate :value="a.publishedAt" format="relative" /></p>
+            <p class="text-small text-ink-faint">{{ a.createdByName ?? 'EndeshaPay' }} · <BmDate :value="a.publishedAt" format="relative" /></p>
             <p class="mt-3 whitespace-pre-line break-words text-body text-ink-muted">{{ a.body }}</p>
           </div>
         </div>

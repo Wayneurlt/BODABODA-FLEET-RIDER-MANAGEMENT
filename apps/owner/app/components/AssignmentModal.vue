@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { TriangleAlert } from 'lucide-vue-next';
-import { ASSIGNABLE_MOTORBIKE_STATUSES, type AssignmentDto } from '@bodamanager/shared';
-import { createAssignmentSchema } from '@bodamanager/validation';
+import { ASSIGNABLE_MOTORBIKE_STATUSES, type AssignmentDto } from '@endeshapay/shared';
+import { createAssignmentSchema } from '@endeshapay/validation';
 
 /** Assign a motorbike to a rider. When the rider already has one, offer to replace it in one step. */
 const props = defineProps<{ riderId?: string; motorbikeId?: string }>();

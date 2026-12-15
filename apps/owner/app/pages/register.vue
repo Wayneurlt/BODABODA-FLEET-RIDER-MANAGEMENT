@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Building2, Lock, Mail, Phone, UserRound } from 'lucide-vue-next';
-import type { AuthResponse } from '@bodamanager/shared';
-import { registerOwnerSchema } from '@bodamanager/validation';
+import type { AuthResponse } from '@endeshapay/shared';
+import { registerOwnerSchema } from '@endeshapay/validation';
 
 definePageMeta({ layout: false, public: true, authPage: true });
 useHead({ title: 'Create your account' });
@@ -15,7 +15,7 @@ async function onSubmit() {
     async (data) => {
       await api.post<AuthResponse>('/auth/register-owner', data);
       await auth.login(data.phone, data.password, true);
-      useToast().success('Welcome to BodaManager', 'Your 14-day free trial has started.');
+      useToast().success('Welcome to EndeshaPay', 'Your 14-day free trial has started.');
       await navigateTo('/');
     },
     { toastOnError: false },

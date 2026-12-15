@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Plus, Trash2 } from 'lucide-vue-next';
-import { toCents, type MaintenanceRecordDto } from '@bodamanager/shared';
-import { maintenanceRecordSchema } from '@bodamanager/validation';
+import { toCents, type MaintenanceRecordDto } from '@endeshapay/shared';
+import { maintenanceRecordSchema } from '@endeshapay/validation';
 
 const props = defineProps<{ motorbikeId?: string; scheduleId?: string | null; title?: string }>();
 const emit = defineEmits<{ saved: [record: MaintenanceRecordDto] }>();

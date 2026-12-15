@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Banknote, Check, CheckCheck, Clock, Download, Inbox, MessageCircle, TriangleAlert, X } from 'lucide-vue-next';
-import type { BulkApproveResult, Paginated, PaymentListItem, PaymentSummary } from '@bodamanager/shared';
+import type { BulkApproveResult, Paginated, PaymentListItem, PaymentSummary } from '@endeshapay/shared';
 
 useHead({ title: 'Payments' });
 

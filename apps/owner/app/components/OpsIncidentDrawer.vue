@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { IncidentDto } from '@bodamanager/shared';
-import { incidentSchema } from '@bodamanager/validation';
+import type { IncidentDto } from '@endeshapay/shared';
+import { incidentSchema } from '@endeshapay/validation';
 
 const props = defineProps<{ riderId?: string; motorbikeId?: string }>();
 const emit = defineEmits<{ saved: [incident: IncidentDto] }>();

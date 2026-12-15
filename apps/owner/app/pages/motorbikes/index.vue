@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Motorbike, Plus, TriangleAlert } from 'lucide-vue-next';
-import type { MotorbikeListItem, Paginated } from '@bodamanager/shared';
+import type { MotorbikeListItem, Paginated } from '@endeshapay/shared';
 
 useHead({ title: 'Motorbikes' });
 

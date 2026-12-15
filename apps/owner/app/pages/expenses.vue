@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Ban, Plus, Receipt, TriangleAlert } from 'lucide-vue-next';
-import type { ExpenseDto, ExpenseReport, Paginated } from '@bodamanager/shared';
+import type { ExpenseDto, ExpenseReport, Paginated } from '@endeshapay/shared';
 
 useHead({ title: 'Expenses' });
 

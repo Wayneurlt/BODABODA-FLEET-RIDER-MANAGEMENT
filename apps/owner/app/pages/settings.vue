@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Building2, CalendarClock, KeyRound, LogOut, Monitor, Moon, Sun, TriangleAlert } from 'lucide-vue-next';
 import type { Component } from 'vue';
-import type { LeaveTypeDto, OrganizationDto } from '@bodamanager/shared';
-import { updateOrganizationSchema, updateOrgSettingsSchema } from '@bodamanager/validation';
+import type { LeaveTypeDto, OrganizationDto } from '@endeshapay/shared';
+import { updateOrganizationSchema, updateOrgSettingsSchema } from '@endeshapay/validation';
 
 useHead({ title: 'Settings' });
 
@@ -172,7 +172,7 @@ const timezones = ['Africa/Nairobi', 'Africa/Kampala', 'Africa/Dar_es_Salaam', '
                 <BmProgress v-if="usage.maxRiders" :value="pctOf(usage.riders, usage.maxRiders)" label="Rider limit used" />
               </div>
             </div>
-            <p class="mt-5 text-small text-ink-faint">To change plan, contact BodaManager support.</p>
+            <p class="mt-5 text-small text-ink-faint">To change plan, contact EndeshaPay support.</p>
           </template>
         </BmCard>
 

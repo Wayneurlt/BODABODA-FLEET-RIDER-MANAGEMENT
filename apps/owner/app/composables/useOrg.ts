@@ -1,4 +1,4 @@
-import type { OrganizationDto } from '@bodamanager/shared';
+import type { OrganizationDto } from '@endeshapay/shared';
 
 /**
  * Current organisation profile, settings and plan usage. The last copy is shown instantly from

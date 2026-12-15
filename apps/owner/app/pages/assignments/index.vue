@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowRightLeft, Motorbike, Plus, TriangleAlert, Unlink } from 'lucide-vue-next';
-import type { AssignmentDto, Paginated } from '@bodamanager/shared';
+import type { AssignmentDto, Paginated } from '@endeshapay/shared';
 
 useHead({ title: 'Assignments' });
 

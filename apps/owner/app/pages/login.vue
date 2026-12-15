@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Lock, Phone } from 'lucide-vue-next';
-import { loginSchema } from '@bodamanager/validation';
+import { loginSchema } from '@endeshapay/validation';
 
 definePageMeta({ layout: false, public: true, authPage: true });
 useHead({ title: 'Sign in' });
@@ -57,7 +57,7 @@ async function onSubmit() {
     </form>
 
     <p class="mt-8 text-center text-body text-ink-muted">
-      New to BodaManager?
+      New to EndeshaPay?
       <NuxtLink to="/register" class="font-bold text-brand-700 hover:text-brand-900 dark:text-brand-300">Create your business account</NuxtLink>
     </p>
   </BmAuthLayout>

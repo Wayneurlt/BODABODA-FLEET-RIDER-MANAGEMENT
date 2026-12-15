@@ -15,7 +15,7 @@ import {
   HandCoins,
   PiggyBank,
 } from 'lucide-vue-next';
-import { toCents, type OwnerDashboard } from '@bodamanager/shared';
+import { toCents, type OwnerDashboard } from '@endeshapay/shared';
 
 useHead({ title: 'Overview' });
 

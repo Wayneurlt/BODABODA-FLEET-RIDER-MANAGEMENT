@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Download, RotateCcw, TriangleAlert, Check, X } from 'lucide-vue-next';
-import type { PaymentDetail } from '@bodamanager/shared';
+import type { PaymentDetail } from '@endeshapay/shared';
 
 const props = defineProps<{ paymentId: string | null }>();
 const emit = defineEmits<{ changed: [] }>();

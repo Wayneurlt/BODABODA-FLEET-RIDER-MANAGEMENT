@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { RiderDetail } from '@bodamanager/shared';
-import { updateRiderSchema } from '@bodamanager/validation';
+import type { RiderDetail } from '@endeshapay/shared';
+import { updateRiderSchema } from '@endeshapay/validation';
 
 const props = defineProps<{ rider: RiderDetail }>();
 const emit = defineEmits<{ saved: [rider: RiderDetail] }>();

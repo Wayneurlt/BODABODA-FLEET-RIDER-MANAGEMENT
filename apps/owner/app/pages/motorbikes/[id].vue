@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowRightLeft, EllipsisVertical, FileText, Pencil, Receipt, RefreshCw, TriangleAlert, Wrench, Motorbike } from 'lucide-vue-next';
-import type { AssignmentDto, ExpenseDto, MaintenanceRecordDto, MotorbikeDetail, Paginated, PaymentListItem } from '@bodamanager/shared';
-import { motorbikeStatusSchema } from '@bodamanager/validation';
+import type { AssignmentDto, ExpenseDto, MaintenanceRecordDto, MotorbikeDetail, Paginated, PaymentListItem } from '@endeshapay/shared';
+import { motorbikeStatusSchema } from '@endeshapay/validation';
 
 const route = useRoute();
 const router = useRouter();

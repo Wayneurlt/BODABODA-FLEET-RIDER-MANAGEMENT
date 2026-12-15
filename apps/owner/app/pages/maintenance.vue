@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CircleCheck, Plus, TriangleAlert, Wrench } from 'lucide-vue-next';
-import type { MaintenanceAlert, MaintenanceRecordDto, Paginated } from '@bodamanager/shared';
+import type { MaintenanceAlert, MaintenanceRecordDto, Paginated } from '@endeshapay/shared';
 
 useHead({ title: 'Maintenance' });
 

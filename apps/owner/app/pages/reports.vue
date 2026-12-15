@@ -7,7 +7,7 @@ import type {
   OutstandingReport,
   ProfitabilityReport,
   RiderPerformanceReport,
-} from '@bodamanager/shared';
+} from '@endeshapay/shared';
 type BmColumn = { key: string; label: string; align?: 'left' | 'right' | 'center'; hideBelow?: 'sm' | 'md' | 'lg' };
 
 useHead({ title: 'Reports' });

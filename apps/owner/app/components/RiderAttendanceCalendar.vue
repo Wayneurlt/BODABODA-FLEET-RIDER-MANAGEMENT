@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
-import type { AttendanceRecordDto, AttendanceStatus, Paginated } from '@bodamanager/shared';
+import type { AttendanceRecordDto, AttendanceStatus, Paginated } from '@endeshapay/shared';
 
 /**
  * One rider's attendance as a compact month calendar. Colour alone marks the status

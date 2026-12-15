@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CalendarClock, Check, CheckCheck, HeartPulse, MessageCircleQuestion, Paperclip, TriangleAlert, Undo2, X } from 'lucide-vue-next';
-import { LEAVE_STATUSES, SICK_OFF_STATUSES, type AttachmentDto, type FileUrl, type LeaveRequestDto, type Paginated, type SickOffDto } from '@bodamanager/shared';
+import { LEAVE_STATUSES, SICK_OFF_STATUSES, type AttachmentDto, type FileUrl, type LeaveRequestDto, type Paginated, type SickOffDto } from '@endeshapay/shared';
 
 useHead({ title: 'Leave & sick-off' });
 

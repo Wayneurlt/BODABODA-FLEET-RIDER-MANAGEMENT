@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Bell, CheckCheck, TriangleAlert } from 'lucide-vue-next';
-import type { NotificationDto, NotificationList } from '@bodamanager/shared';
+import type { NotificationDto, NotificationList } from '@endeshapay/shared';
 
 useHead({ title: 'Notifications' });
 

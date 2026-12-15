@@ -17,7 +17,7 @@ import {
   Search as SearchIcon,
 } from 'lucide-vue-next';
 import type { Component } from 'vue';
-import type { NotificationDto } from '@bodamanager/shared';
+import type { NotificationDto } from '@endeshapay/shared';
 
 const auth = useAuthStore();
 const route = useRoute();
@@ -207,7 +207,7 @@ onBeforeUnmount(() => {
     </header>
 
     <div v-if="org && (org.status === 'SUSPENDED' || org.status === 'DEACTIVATED')" class="border-b border-danger/30 bg-danger-bg px-4 py-2.5 text-center text-small font-semibold text-danger sm:px-8">
-      This organisation is {{ org.status.toLowerCase() }}. Records are read-only — contact BodaManager support.
+      This organisation is {{ org.status.toLowerCase() }}. Records are read-only — contact EndeshaPay support.
     </div>
 
     <main class="mx-auto w-full max-w-[1600px] px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-8 lg:px-8 lg:pb-8">

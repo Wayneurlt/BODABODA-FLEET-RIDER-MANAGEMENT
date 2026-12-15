@@ -13,8 +13,8 @@ import {
   TriangleAlert,
   UserCog,
 } from 'lucide-vue-next';
-import { toCents, type ObligationDto, type Paginated, type PaymentListItem, type RiderDetail } from '@bodamanager/shared';
-import { riderStatusSchema } from '@bodamanager/validation';
+import { toCents, type ObligationDto, type Paginated, type PaymentListItem, type RiderDetail } from '@endeshapay/shared';
+import { riderStatusSchema } from '@endeshapay/validation';
 
 const route = useRoute();
 const router = useRouter();

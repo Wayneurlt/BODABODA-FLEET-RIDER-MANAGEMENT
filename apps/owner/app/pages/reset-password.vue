@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CircleCheck, Lock } from 'lucide-vue-next';
-import { resetPasswordSchema } from '@bodamanager/validation';
+import { resetPasswordSchema } from '@endeshapay/validation';
 
 definePageMeta({ layout: false, public: true });
 useHead({ title: 'Choose a new password' });
