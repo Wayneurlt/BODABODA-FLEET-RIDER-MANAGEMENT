@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Phone, UserRoundCheck } from 'lucide-vue-next';
-import { forgotPasswordSchema, fieldErrors } from '@bodamanager/validation';
+import { forgotPasswordSchema, fieldErrors } from '@endeshapay/validation';
 
 definePageMeta({ layout: 'auth', public: true, authPage: true });
-useHead({ title: 'Forgot password · BodaManager Rider' });
+useHead({ title: 'Forgot password · EndeshaPay Rider' });
 
 const api = useApi();
 const identifier = ref('');

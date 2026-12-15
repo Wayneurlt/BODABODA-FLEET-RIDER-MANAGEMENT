@@ -1,4 +1,4 @@
-/* BodaManager Rider service worker.
+/* EndeshaPay Rider service worker.
  * - Static assets: cache-first (app shell works offline).
  * - API: network-first; only GET /api/v1/me/dashboard is kept so the home screen
  *   can show "your last update" while offline. Nothing else from the API is cached,

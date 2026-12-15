@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ShieldCheck } from 'lucide-vue-next';
-import { addDays, type UploadedFile } from '@bodamanager/shared';
-import { fieldErrors, reportSickOffSchema } from '@bodamanager/validation';
+import { addDays, type UploadedFile } from '@endeshapay/shared';
+import { fieldErrors, reportSickOffSchema } from '@endeshapay/validation';
 
 definePageMeta({ title: 'Report sickness', back: '/sick-off', width: 'form' });
-useHead({ title: 'Report sickness · BodaManager Rider' });
+useHead({ title: 'Report sickness · EndeshaPay Rider' });
 
 const api = useApi();
 const toast = useToast();

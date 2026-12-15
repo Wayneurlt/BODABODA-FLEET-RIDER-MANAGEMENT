@@ -1,5 +1,5 @@
 {
-  "name": "@bodamanager/rider",
+  "name": "@endeshapay/rider",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,9 +11,9 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@bodamanager/shared": "*",
-    "@bodamanager/ui": "*",
-    "@bodamanager/validation": "*",
+    "@endeshapay/shared": "*",
+    "@endeshapay/ui": "*",
+    "@endeshapay/validation": "*",
     "nuxt": "^4.1.0",
     "vue": "^3.5.0",
     "vue-router": "^4.5.0"

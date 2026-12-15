@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Bell, Bike, ChevronRight, FileText, KeyRound, LogOut, Megaphone, Pencil, Phone, ShieldAlert } from 'lucide-vue-next';
-import { initials, type RiderProfileDto } from '@bodamanager/shared';
-import { fieldErrors, updateOwnProfileSchema } from '@bodamanager/validation';
+import { initials, type RiderProfileDto } from '@endeshapay/shared';
+import { fieldErrors, updateOwnProfileSchema } from '@endeshapay/validation';
 
-useHead({ title: 'Profile · BodaManager Rider' });
+useHead({ title: 'Profile · EndeshaPay Rider' });
 
 const api = useApi();
 const auth = useAuthStore();

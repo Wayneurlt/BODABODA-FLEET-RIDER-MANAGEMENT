@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Clock3 } from 'lucide-vue-next';
-import type { PaymentListItem } from '@bodamanager/shared';
+import type { PaymentListItem } from '@endeshapay/shared';
 
 /** A declaration awaiting the owner. Always amber, always says "waiting"; never looks confirmed. */
 defineProps<{ payment: PaymentListItem }>();

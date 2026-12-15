@@ -1,6 +1,6 @@
 {
-  "name": "BodaManager Rider",
-  "short_name": "Boda Rider",
+  "name": "EndeshaPay Rider",
+  "short_name": "EndeshaPay",
   "description": "Your daily target, payments and leave in one simple app.",
   "start_url": "/",
   "scope": "/",

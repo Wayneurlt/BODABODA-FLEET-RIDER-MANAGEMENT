@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Banknote, Building2, Check, CheckCircle2, Clock3, MoreHorizontal, Smartphone } from 'lucide-vue-next';
-import { toCents, type PaymentListItem, type PaymentMethod, type PaymentSuggestionsDto } from '@bodamanager/shared';
-import { declarePaymentSchema, fieldErrors } from '@bodamanager/validation';
+import { toCents, type PaymentListItem, type PaymentMethod, type PaymentSuggestionsDto } from '@endeshapay/shared';
+import { declarePaymentSchema, fieldErrors } from '@endeshapay/validation';
 
 definePageMeta({ title: "I've paid", back: '/', width: 'form' });
-useHead({ title: "I've paid · BodaManager Rider" });
+useHead({ title: "I've paid · EndeshaPay Rider" });
 
 const api = useApi();
 const fmt = useFormat();

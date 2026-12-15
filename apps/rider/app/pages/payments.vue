@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ReceiptText } from 'lucide-vue-next';
-import type { Paginated, PaymentListItem, PaymentStatus } from '@bodamanager/shared';
-import { disputePaymentSchema, fieldErrors } from '@bodamanager/validation';
+import type { Paginated, PaymentListItem, PaymentStatus } from '@endeshapay/shared';
+import { disputePaymentSchema, fieldErrors } from '@endeshapay/validation';
 
-useHead({ title: 'My payments · BodaManager Rider' });
+useHead({ title: 'My payments · EndeshaPay Rider' });
 
 const api = useApi();
 const fmt = useFormat();

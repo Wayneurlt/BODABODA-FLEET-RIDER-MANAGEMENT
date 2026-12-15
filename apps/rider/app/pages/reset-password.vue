@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { resetPasswordSchema, fieldErrors } from '@bodamanager/validation';
+import { resetPasswordSchema, fieldErrors } from '@endeshapay/validation';
 
 definePageMeta({ layout: 'auth', public: true });
-useHead({ title: 'Reset password · BodaManager Rider' });
+useHead({ title: 'Reset password · EndeshaPay Rider' });
 
 const route = useRoute();
 const api = useApi();

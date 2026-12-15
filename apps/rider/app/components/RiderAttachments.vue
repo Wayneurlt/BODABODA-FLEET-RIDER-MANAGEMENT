@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Paperclip, X } from 'lucide-vue-next';
-import type { UploadedFile } from '@bodamanager/shared';
+import type { UploadedFile } from '@endeshapay/shared';
 
 /** Upload up to `max` supporting documents via /me/files; v-model is the list of uploaded files. */
 const model = defineModel<UploadedFile[]>({ default: () => [] });

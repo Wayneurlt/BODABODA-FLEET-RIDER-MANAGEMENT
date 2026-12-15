@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { LockKeyhole, Phone } from 'lucide-vue-next';
-import { loginSchema, fieldErrors } from '@bodamanager/validation';
+import { loginSchema, fieldErrors } from '@endeshapay/validation';
 
 definePageMeta({ layout: 'auth', public: true, authPage: true });
-useHead({ title: 'Sign in · BodaManager Rider' });
+useHead({ title: 'Sign in · EndeshaPay Rider' });
 
 const auth = useAuthStore();
 const route = useRoute();

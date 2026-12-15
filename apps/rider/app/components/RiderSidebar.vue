@@ -14,7 +14,7 @@ const name = computed(() => auth.user?.fullName ?? dash.value?.rider.fullName ??
     <BmSidebar :groups="groups">
       <template #brand>
         <NuxtLink to="/" aria-label="Home" class="text-[22px] leading-none font-extrabold tracking-[-0.03em] text-white">
-          Boda<span class="text-brand-400">Rider</span><span class="text-brand-400">.</span>
+          Endesha<span class="text-brand-400">Pay</span><span class="text-brand-400">.</span>
         </NuxtLink>
       </template>
       <template #identity>

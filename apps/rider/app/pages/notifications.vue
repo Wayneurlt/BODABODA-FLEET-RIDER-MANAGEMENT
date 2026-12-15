@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { BellOff, CheckCheck } from 'lucide-vue-next';
-import type { NotificationDto, NotificationList } from '@bodamanager/shared';
+import type { NotificationDto, NotificationList } from '@endeshapay/shared';
 
 definePageMeta({ title: 'Notifications', back: true });
-useHead({ title: 'Notifications · BodaManager Rider' });
+useHead({ title: 'Notifications · EndeshaPay Rider' });
 
 const api = useApi();
 const fmt = useFormat();

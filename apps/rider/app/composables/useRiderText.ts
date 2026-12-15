@@ -1,4 +1,4 @@
-import type { PaymentMethod, RemittanceFrequency } from '@bodamanager/shared';
+import type { PaymentMethod, RemittanceFrequency } from '@endeshapay/shared';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ShieldCheck } from 'lucide-vue-next';
-import { changePasswordSchema, fieldErrors } from '@bodamanager/validation';
+import { changePasswordSchema, fieldErrors } from '@endeshapay/validation';
 
 definePageMeta({ layout: 'auth' });
-useHead({ title: 'Set your password · BodaManager Rider' });
+useHead({ title: 'Set your password · EndeshaPay Rider' });
 
 const auth = useAuthStore();
 const toast = useToast();

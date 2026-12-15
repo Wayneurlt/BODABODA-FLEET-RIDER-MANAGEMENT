@@ -1,4 +1,4 @@
-import type { RiderDashboard } from '@bodamanager/shared';
+import type { RiderDashboard } from '@endeshapay/shared';
 
 /**
  * One shared copy of GET /me/dashboard for the header, sidebar (greeting, unread count, bike)

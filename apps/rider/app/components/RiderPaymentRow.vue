@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown, Download, MessageSquareWarning } from 'lucide-vue-next';
-import type { PaymentListItem } from '@bodamanager/shared';
+import type { PaymentListItem } from '@endeshapay/shared';
 
 const props = defineProps<{ payment: PaymentListItem; canAct: boolean }>();
 const emit = defineEmits<{ dispute: [payment: PaymentListItem] }>();

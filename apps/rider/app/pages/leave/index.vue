@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { CalendarDays, CalendarPlus, Thermometer } from 'lucide-vue-next';
-import type { LeaveRequestDto, Paginated } from '@bodamanager/shared';
+import type { LeaveRequestDto, Paginated } from '@endeshapay/shared';
 
-useHead({ title: 'Leave · BodaManager Rider' });
+useHead({ title: 'Leave · EndeshaPay Rider' });
 
 const api = useApi();
 const fmt = useFormat();

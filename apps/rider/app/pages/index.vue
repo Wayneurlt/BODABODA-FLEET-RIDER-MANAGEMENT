@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { AlertCircle, Bike, CalendarClock, CheckCircle2, Clock3, Megaphone, PartyPopper, ReceiptText } from 'lucide-vue-next';
-import { fromCents, toCents } from '@bodamanager/shared';
+import { fromCents, toCents } from '@endeshapay/shared';
 
-useHead({ title: 'Home · BodaManager Rider' });
+useHead({ title: 'Home · EndeshaPay Rider' });
 definePageMeta({ width: 'wide' });
 
 const { data, loading, error, refresh } = useRiderDashboard();

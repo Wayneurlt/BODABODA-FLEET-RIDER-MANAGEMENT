@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Check } from 'lucide-vue-next';
-import { addDays, diffDays, type LeaveTypeDto, type UploadedFile } from '@bodamanager/shared';
-import { applyLeaveSchema, fieldErrors } from '@bodamanager/validation';
+import { addDays, diffDays, type LeaveTypeDto, type UploadedFile } from '@endeshapay/shared';
+import { applyLeaveSchema, fieldErrors } from '@endeshapay/validation';
 
 definePageMeta({ title: 'Ask for leave', back: '/leave', width: 'form' });
-useHead({ title: 'Ask for leave · BodaManager Rider' });
+useHead({ title: 'Ask for leave · EndeshaPay Rider' });
 
 const api = useApi();
 const toast = useToast();

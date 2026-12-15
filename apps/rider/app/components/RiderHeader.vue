@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Bell, ChevronLeft } from 'lucide-vue-next';
-import { initials } from '@bodamanager/shared';
+import { initials } from '@endeshapay/shared';
 
 /**
  * Brand-gradient header. Large greeting on top-level screens, collapsing to a

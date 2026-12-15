@@ -1,6 +1,6 @@
 // Rider app: mobile-first SPA + installable PWA (docs/DESIGN_SYSTEM.md §7).
 export default defineNuxtConfig({
-  extends: ['@bodamanager/ui'],
+  extends: ['@endeshapay/ui'],
   compatibilityDate: '2025-07-15',
   ssr: false,
   devServer: { port: 3002 },
@@ -9,12 +9,12 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       appKind: 'rider',
-      appName: 'BodaManager Rider',
+      appName: 'EndeshaPay Rider',
     },
   },
   app: {
     head: {
-      title: 'BodaManager Rider',
+      title: 'EndeshaPay Rider',
       htmlAttrs: { lang: 'en' },
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
