@@ -1,0 +1,862 @@
+/**
+ * Response contracts for /api/v1. Request contracts are the Zod schemas in @bodamanager/validation.
+ * Conventions: money = decimal string ("1500.00"); business dates = "YYYY-MM-DD";
+ * instants = ISO-8601 UTC strings. Lists are `Paginated<T>` (see errors.ts) unless noted.
+ */
+import type {
+  AdjustmentType,
+  AssignmentType,
+  AttendanceSource,
+  AttendanceStatus,
+  BillingCycle,
+  DisputeStatus,
+  ExpenseCategory,
+  IncidentSeverity,
+  IncidentStatus,
+  IncidentType,
+  LeaveStatus,
+  MaintenanceStatus,
+  MaintenanceType,
+  MotorbikeCondition,
+  MotorbikeDocumentType,
+  MotorbikeStatus,
+  ObligationStatus,
+  OrganizationStatus,
+  OrgRole,
+  PaymentMethod,
+  PaymentSource,
+  PaymentStatus,
+  PlatformRole,
+  RemittanceFrequency,
+  RiderDocumentType,
+  RiderStatus,
+  SickOffStatus,
+  SubscriptionStatus,
+  UserStatus,
+} from './enums';
+import type { Paginated } from './errors';
+
+type Money = string;
+type DateOnly = string;
+type Instant = string;
+
+export interface Ref {
+  id: string;
+  name: string;
+}
+export interface RiderRef {
+  id: string;
+  fullName: string;
+  riderCode: string;
+  photoUrl?: string | null;
+}
+export interface MotorbikeRef {
+  id: string;
+  registrationNumber: string;
+  make: string;
+  model: string;
+}
+
+// ── Auth ────────────────────────────────────────────────
+
+export interface SessionUser {
+  id: string;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  platformRole: PlatformRole | null;
+  mustChangePassword: boolean;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  expiresIn: number; // seconds
+  refreshToken?: string; // only for X-Client: mobile
+  user: SessionUser;
+  mustChangePassword: boolean;
+  /** Same body as GET /auth/me, so clients can skip that extra round trip after login/refresh. */
+  me?: MeResponse;
+}
+
+export interface MembershipSummary {
+  organization: {
+    id: string;
+    name: string;
+    slug: string;
+    status: OrganizationStatus;
+    timezone: string;
+    currency: string;
+  };
+  role: OrgRole;
+}
+
+export interface MeResponse {
+  user: SessionUser;
+  memberships: MembershipSummary[];
+  rider: { id: string; organizationId: string; organizationName: string; timezone: string; status: RiderStatus } | null;
+  platformRole: PlatformRole | null;
+}
+
+// ── Organisation ────────────────────────────────────────
+
+export interface OrganizationSettingsDto {
+  waiveOnApprovedLeave: boolean;
+  waiveOnApprovedSickOff: boolean;
+  allowCustomAmounts: boolean;
+  defaultDueTime: string;
+  defaultRestDays: number[];
+  receiptPrefix: string;
+  expiryReminderDays: number;
+}
+
+export interface OrganizationDto {
+  id: string;
+  name: string;
+  slug: string;
+  status: OrganizationStatus;
+  country: string;
+  currency: string;
+  timezone: string;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  trialEndsAt: Instant | null;
+  settings: OrganizationSettingsDto;
+  subscription: SubscriptionSummary | null;
+  usage: { motorbikes: number; riders: number; maxMotorbikes: number | null; maxRiders: number | null };
+}
+
+export interface LeaveTypeDto {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  waivesRemittance: boolean;
+  maxDaysPerYear: number | null;
+  requiresDocument: boolean;
+  isActive: boolean;
+}
+
+// ── Owner dashboard ─────────────────────────────────────
+
+export interface TrendPoint {
+  date: DateOnly;
+  expected: Money;
+  collected: Money;
+}
+
+export interface ActivityItem {
+  id: string;
+  at: Instant;
+  action: string; // e.g. payment.approve
+  summary: string; // human readable
+  actorName: string | null;
+  entityType: string;
+  entityId: string | null;
+}
+
+export interface ExpiryAlert {
+  kind: 'INSURANCE' | 'INSPECTION' | 'LICENCE' | 'RIDER_DOCUMENT' | 'MOTORBIKE_DOCUMENT';
+  entityType: 'Motorbike' | 'Rider';
+  entityId: string;
+  label: string; // "KMEA 123B insurance"
+  expiresOn: DateOnly;
+  daysLeft: number; // negative = expired
+}
+
+export interface MaintenanceAlert {
+  scheduleId: string;
+  motorbike: MotorbikeRef;
+  title: string;
+  nextDueOn: DateOnly | null;
+  nextDueKm: number | null;
+  overdue: boolean;
+}
+
+export interface OwnerDashboard {
+  date: DateOnly;
+  motorbikes: { total: number; active: number; inactive: number; underMaintenance: number; unassigned: number };
+  riders: { total: number; active: number; onLeave: number; sickOff: number; suspended: number };
+  today: {
+    expected: Money;
+    collected: Money; // approved, reviewed today
+    pendingCount: number;
+    pendingAmount: Money;
+    completionRate: number; // 0–1: settled obligations / due obligations today
+  };
+  outstanding: Money; // all riders, all time, net of nothing (gross outstanding)
+  month: { collected: Money; expenses: Money; netIncome: Money; expected: Money };
+  trend: TrendPoint[]; // last 14 days
+  recentPayments: PaymentListItem[];
+  recentActivity: ActivityItem[];
+  pendingLeave: LeaveRequestDto[];
+  pendingSickOffs: SickOffDto[];
+  maintenanceAlerts: MaintenanceAlert[];
+  expiringDocuments: ExpiryAlert[];
+  onboarding: { hasMotorbike: boolean; hasRider: boolean; hasAssignment: boolean; hasSchedule: boolean; hasApprovedPayment: boolean };
+}
+
+// ── Riders ──────────────────────────────────────────────
+
+export interface RiderListItem {
+  id: string;
+  riderCode: string;
+  fullName: string;
+  phone: string;
+  status: RiderStatus;
+  photoUrl: string | null;
+  motorbike: MotorbikeRef | null;
+  schedule: { frequency: RemittanceFrequency; amount: Money } | null;
+  balance: Money; // net: positive owes, negative credit
+  pendingCount: number;
+  employedOn: DateOnly;
+  hasLogin: boolean;
+}
+
+export interface RiderDetail extends RiderListItem {
+  email: string | null;
+  nationalId: string; // masked for managers
+  dateOfBirth: DateOnly | null;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+  emergencyContactRelation: string | null;
+  residentialArea: string | null;
+  licenceNumber: string | null;
+  licenceClass: string | null;
+  licenceExpiry: DateOnly | null;
+  notes: string | null;
+  terminatedOn: DateOnly | null;
+  terminationReason: string | null;
+  createdAt: Instant;
+  currentAssignment: AssignmentDto | null;
+  activeSchedule: ScheduleDto | null;
+  stats: {
+    outstanding: Money;
+    credit: Money;
+    collectedThisMonth: Money;
+    expectedThisMonth: Money;
+    attendanceRate30d: number | null; // 0–1
+    leaveDaysThisYear: number;
+    openIncidents: number;
+  };
+}
+
+export interface RiderCredentials {
+  phone: string;
+  temporaryPassword: string;
+}
+
+export interface DocumentDto {
+  id: string;
+  type: RiderDocumentType | MotorbikeDocumentType;
+  title: string;
+  expiresOn: DateOnly | null;
+  fileId: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: Instant;
+}
+
+// ── Motorbikes ──────────────────────────────────────────
+
+export interface MotorbikeListItem {
+  id: string;
+  registrationNumber: string;
+  make: string;
+  model: string;
+  year: number | null;
+  status: MotorbikeStatus;
+  condition: MotorbikeCondition;
+  riders: RiderRef[]; // active assignments
+  insuranceExpiry: DateOnly | null;
+  inspectionExpiry: DateOnly | null;
+  collectedThisMonth: Money;
+}
+
+export interface MotorbikeDetail extends MotorbikeListItem {
+  colour: string | null;
+  chassisNumber: string | null;
+  engineNumber: string | null;
+  purchaseDate: DateOnly | null;
+  purchasePrice: Money | null;
+  insuranceProvider: string | null;
+  insurancePolicyNumber: string | null;
+  odometerKm: number | null;
+  branch: Ref | null;
+  notes: string | null;
+  createdAt: Instant;
+  activeAssignments: AssignmentDto[];
+  stats: { collectedAllTime: Money; expensesAllTime: Money; netAllTime: Money; collectedThisMonth: Money; expensesThisMonth: Money; openIncidents: number };
+}
+
+export interface MotorbikePerformance {
+  from: DateOnly;
+  to: DateOnly;
+  expected: Money;
+  collected: Money;
+  expenses: Money;
+  net: Money;
+  series: Array<{ date: DateOnly; collected: Money; expenses: Money }>;
+}
+
+// ── Assignments ─────────────────────────────────────────
+
+export interface AssignmentDto {
+  id: string;
+  rider: RiderRef;
+  motorbike: MotorbikeRef;
+  type: AssignmentType;
+  startsAt: Instant;
+  endsAt: Instant | null;
+  plannedEndAt: Instant | null;
+  endedReason: string | null;
+  notes: string | null;
+  createdByName: string | null;
+  active: boolean;
+}
+
+// ── Remittance ──────────────────────────────────────────
+
+export interface ScheduleDto {
+  id: string;
+  frequency: RemittanceFrequency;
+  amount: Money;
+  restDays: number[];
+  weeklyDueDay: number | null;
+  customIntervalDays: number | null;
+  dueTime: string;
+  effectiveFrom: DateOnly;
+  effectiveTo: DateOnly | null;
+  notes: string | null;
+  active: boolean;
+  createdAt: Instant;
+}
+
+export interface ObligationDto {
+  id: string;
+  rider: RiderRef;
+  motorbike: MotorbikeRef | null;
+  periodStart: DateOnly;
+  periodEnd: DateOnly;
+  dueAt: Instant;
+  amountDue: Money;
+  amountAdjusted: Money;
+  amountSettled: Money;
+  outstanding: Money;
+  status: ObligationStatus;
+  waivedReason: string | null;
+  overdue: boolean;
+}
+
+export interface AdjustmentDto {
+  id: string;
+  type: AdjustmentType;
+  amount: Money; // signed
+  reason: string;
+  obligationId: string | null;
+  paymentId: string | null;
+  createdByName: string | null;
+  createdAt: Instant;
+}
+
+// ── Payments ────────────────────────────────────────────
+
+export interface PaymentListItem {
+  id: string;
+  rider: RiderRef;
+  motorbike: MotorbikeRef | null;
+  amount: Money;
+  method: PaymentMethod;
+  transactionReference: string | null;
+  note: string | null;
+  paidOn: DateOnly;
+  status: PaymentStatus;
+  source: PaymentSource;
+  submittedAt: Instant;
+  reviewedAt: Instant | null;
+  reviewedByName: string | null;
+  rejectionReason: string | null;
+  receiptNumber: string | null;
+  unallocatedAmount: Money;
+  /** Another payment in this org uses the same reference (pending or approved). */
+  duplicateReference: boolean;
+}
+
+export interface AllocationDto {
+  id: string;
+  obligationId: string;
+  periodStart: DateOnly;
+  periodEnd: DateOnly;
+  amount: Money;
+  createdAt: Instant;
+  reversedAt: Instant | null;
+}
+
+export interface DisputeDto {
+  id: string;
+  reason: string;
+  status: DisputeStatus;
+  resolution: string | null;
+  createdAt: Instant;
+  resolvedAt: Instant | null;
+}
+
+export interface PaymentDetail extends PaymentListItem {
+  submittedByName: string | null;
+  reversedAt: Instant | null;
+  reversedByName: string | null;
+  reversalReason: string | null;
+  allocations: AllocationDto[];
+  adjustments: AdjustmentDto[];
+  disputes: DisputeDto[];
+  history: ActivityItem[];
+  riderBalance: Money; // rider's current net balance, for context when approving
+}
+
+export interface PaymentSummary {
+  from: DateOnly;
+  to: DateOnly;
+  byStatus: Record<PaymentStatus, { count: number; amount: Money }>;
+}
+
+export interface BulkApproveResult {
+  results: Array<{ id: string; ok: boolean; code?: string; message?: string }>;
+}
+
+// ── Attendance ──────────────────────────────────────────
+
+export interface AttendanceRegisterRow {
+  rider: RiderRef;
+  riderStatus: RiderStatus;
+  motorbike: MotorbikeRef | null;
+  status: AttendanceStatus | null; // stored value
+  suggested: AttendanceStatus | null; // from rest day / leave / sick-off / suspension when nothing stored
+  source: AttendanceSource | null;
+  note: string | null;
+  updatedAt: Instant | null;
+}
+
+export interface AttendanceRegister {
+  date: DateOnly;
+  rows: AttendanceRegisterRow[];
+  counts: Record<AttendanceStatus | 'UNMARKED', number>;
+}
+
+export interface AttendanceSummary {
+  from: DateOnly;
+  to: DateOnly;
+  rows: Array<{ rider: RiderRef; present: number; absent: number; leave: number; sickOff: number; restDays: number; suspended: number; rate: number | null }>;
+}
+
+export interface AttendanceRecordDto {
+  id: string;
+  date: DateOnly;
+  status: AttendanceStatus;
+  source: AttendanceSource;
+  note: string | null;
+}
+
+// ── Leave & sick-off ────────────────────────────────────
+
+export interface AttachmentDto {
+  id: string;
+  fileId: string;
+  fileName: string;
+  mimeType: string;
+}
+
+export interface LeaveRequestDto {
+  id: string;
+  rider: RiderRef;
+  leaveType: { id: string; name: string; code: string };
+  startDate: DateOnly;
+  endDate: DateOnly;
+  days: number;
+  reason: string;
+  status: LeaveStatus;
+  decidedByName: string | null;
+  decidedAt: Instant | null;
+  decisionNote: string | null;
+  createdAt: Instant;
+  attachments: AttachmentDto[];
+}
+
+export interface SickOffDto {
+  id: string;
+  rider: RiderRef;
+  startDate: DateOnly;
+  expectedReturnDate: DateOnly;
+  actualReturnDate: DateOnly | null;
+  description: string | null;
+  status: SickOffStatus;
+  clarificationNote: string | null;
+  decidedByName: string | null;
+  decidedAt: Instant | null;
+  decisionNote: string | null;
+  createdAt: Instant;
+  /** Empty unless the viewer may see medical files. */
+  attachments: AttachmentDto[];
+  attachmentCount: number;
+}
+
+// ── Fleet ops ───────────────────────────────────────────
+
+export interface MaintenanceScheduleDto {
+  id: string;
+  motorbike: MotorbikeRef;
+  title: string;
+  intervalKm: number | null;
+  intervalDays: number | null;
+  lastServiceOn: DateOnly | null;
+  lastServiceKm: number | null;
+  nextDueOn: DateOnly | null;
+  nextDueKm: number | null;
+  isActive: boolean;
+  overdue: boolean;
+}
+
+export interface MaintenanceRecordDto {
+  id: string;
+  motorbike: MotorbikeRef;
+  scheduleId: string | null;
+  type: MaintenanceType;
+  status: MaintenanceStatus;
+  title: string;
+  description: string | null;
+  serviceDate: DateOnly;
+  odometerKm: number | null;
+  mechanicName: string | null;
+  mechanicPhone: string | null;
+  garage: string | null;
+  labourCost: Money;
+  partsCost: Money;
+  totalCost: Money;
+  parts: Array<{ id: string; name: string; quantity: number; unitCost: Money }>;
+  downtimeStart: Instant | null;
+  downtimeEnd: Instant | null;
+  expenseId: string | null;
+  recordedByName: string | null;
+  createdAt: Instant;
+}
+
+export interface ExpenseDto {
+  id: string;
+  motorbike: MotorbikeRef | null;
+  category: ExpenseCategory;
+  description: string;
+  amount: Money;
+  expenseDate: DateOnly;
+  receiptFileId: string | null;
+  recordedByName: string | null;
+  voidedAt: Instant | null;
+  voidReason: string | null;
+  createdAt: Instant;
+}
+
+export interface IncidentDto {
+  id: string;
+  rider: RiderRef | null;
+  motorbike: MotorbikeRef | null;
+  type: IncidentType;
+  severity: IncidentSeverity;
+  status: IncidentStatus;
+  occurredAt: Instant;
+  location: string | null;
+  description: string;
+  actionTaken: string | null;
+  costAmount: Money | null;
+  reportedByName: string | null;
+  resolvedAt: Instant | null;
+  createdAt: Instant;
+}
+
+// ── Communication ───────────────────────────────────────
+
+export interface NotificationDto {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  entityType: string | null;
+  entityId: string | null;
+  readAt: Instant | null;
+  createdAt: Instant;
+}
+
+export interface NotificationList extends Paginated<NotificationDto> {
+  unread: number;
+}
+
+export interface AnnouncementDto {
+  id: string;
+  title: string;
+  body: string;
+  publishedAt: Instant;
+  createdByName: string | null;
+}
+
+export interface AuditLogDto {
+  id: string;
+  createdAt: Instant;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  actorName: string | null;
+  actorRole: string | null;
+  organizationName?: string | null;
+  before: unknown;
+  after: unknown;
+  ip: string | null;
+}
+
+export interface FileUrl {
+  url: string;
+  expiresAt: Instant;
+}
+
+export interface UploadedFile {
+  id: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
+// ── Reports ─────────────────────────────────────────────
+
+export interface CollectionsReport {
+  from: DateOnly;
+  to: DateOnly;
+  groupBy: 'day' | 'week' | 'month';
+  rows: Array<{ period: DateOnly; expected: Money; collected: Money; pending: Money; rejected: Money; completionRate: number | null }>;
+  totals: { expected: Money; collected: Money; pending: Money; rejected: Money; completionRate: number | null };
+}
+
+export interface RiderPerformanceReport {
+  from: DateOnly;
+  to: DateOnly;
+  rows: Array<{
+    rider: RiderRef;
+    motorbike: MotorbikeRef | null;
+    expected: Money;
+    collected: Money;
+    outstanding: Money;
+    completionRate: number | null;
+    onTimeRate: number | null;
+    rejectedCount: number;
+  }>;
+}
+
+export interface OutstandingReport {
+  asOf: DateOnly;
+  rows: Array<{ rider: RiderRef; motorbike: MotorbikeRef | null; outstanding: Money; credit: Money; net: Money; oldestDue: DateOnly | null; daysOverdue: number }>;
+  totals: { outstanding: Money; credit: Money; net: Money };
+}
+
+export interface ExpenseReport {
+  from: DateOnly;
+  to: DateOnly;
+  groupBy: 'category' | 'motorbike';
+  rows: Array<{ key: string; label: string; amount: Money; count: number }>;
+  total: Money;
+}
+
+export interface ProfitabilityReport {
+  from: DateOnly;
+  to: DateOnly;
+  rows: Array<{ motorbike: MotorbikeRef; expected: Money; collected: Money; expenses: Money; net: Money; margin: number | null }>;
+  totals: { expected: Money; collected: Money; expenses: Money; net: Money };
+}
+
+export interface NetIncomeReport {
+  from: DateOnly;
+  to: DateOnly;
+  rows: Array<{ period: DateOnly; collected: Money; expenses: Money; net: Money }>;
+  totals: { collected: Money; expenses: Money; net: Money };
+}
+
+/** Payment approvals/rejections report (additive, Fork A). Rows filtered by paidOn within the range. */
+export interface PaymentsReport {
+  from: DateOnly;
+  to: DateOnly;
+  rows: PaymentListItem[];
+  totals: { count: number; amount: Money; byStatus: Array<{ status: PaymentStatus; count: number; amount: Money }> };
+  truncated: boolean;
+}
+
+export interface ReconciliationReport {
+  checkedObligations: number;
+  mismatches: Array<{ obligationId: string; cachedSettled: Money; allocated: Money; cachedAdjusted: Money; adjusted: Money }>;
+}
+
+// ── Rider self-service ──────────────────────────────────
+
+export interface RiderDashboard {
+  rider: { id: string; fullName: string; riderCode: string; status: RiderStatus; photoUrl: string | null; canAct: boolean };
+  organization: { name: string; timezone: string; currency: string; ownerName: string | null };
+  motorbike: MotorbikeRef | null;
+  schedule: { frequency: RemittanceFrequency; amount: Money; restDays: number[]; dueTime: string } | null;
+  today: { date: DateOnly; due: Money; approved: Money; pending: Money; isRestDay: boolean; status: ObligationStatus | null };
+  outstanding: Money;
+  credit: Money;
+  net: Money;
+  nextDeadline: Instant | null;
+  pendingDeclarations: PaymentListItem[];
+  recentActivity: Array<{ id: string; at: Instant; kind: 'payment' | 'leave' | 'sickoff' | 'announcement'; title: string; status: string; amount?: Money }>;
+  unreadNotifications: number;
+  latestAnnouncement: AnnouncementDto | null;
+}
+
+export interface PaymentSuggestionsDto {
+  chips: Array<{ key: string; label: string; amount: Money }>;
+  min: Money;
+  max: Money;
+  allowCustom: boolean;
+  outstanding: Money;
+  pending: Money;
+}
+
+export interface RiderProfileDto {
+  id: string;
+  riderCode: string;
+  fullName: string;
+  phone: string;
+  email: string | null;
+  nationalIdMasked: string;
+  dateOfBirth: DateOnly | null;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+  emergencyContactRelation: string | null;
+  residentialArea: string | null;
+  employedOn: DateOnly;
+  status: RiderStatus;
+  licenceNumber: string | null;
+  licenceExpiry: DateOnly | null;
+  motorbike: MotorbikeRef | null;
+  schedule: ScheduleDto | null;
+  organizationName: string;
+  documents: DocumentDto[];
+}
+
+// ── Platform admin ──────────────────────────────────────
+
+export interface SubscriptionSummary {
+  id: string;
+  plan: { id: string; code: string; name: string };
+  status: SubscriptionStatus;
+  billingCycle: BillingCycle;
+  amount: Money;
+  currentPeriodStart: Instant;
+  currentPeriodEnd: Instant;
+  trialEndsAt: Instant | null;
+}
+
+export interface AdminDashboard {
+  organizations: { total: number; trial: number; active: number; suspended: number; deactivated: number };
+  owners: number;
+  riders: number;
+  motorbikes: number;
+  newRegistrations: Array<{ date: DateOnly; count: number }>; // last 30 days
+  revenue: { thisMonth: Money; lastMonth: Money; mrr: Money; arr: Money };
+  subscriptions: { trialing: number; active: number; pastDue: number; expired: number; renewalsDue14d: number };
+  recentOrganizations: AdminOrganizationListItem[];
+  recentAuthAlerts: Array<{ id: string; type: string; identifier: string | null; ip: string | null; at: Instant }>;
+}
+
+export interface AdminOrganizationListItem {
+  id: string;
+  name: string;
+  slug: string;
+  status: OrganizationStatus;
+  owner: { id: string; fullName: string; phone: string | null; email: string | null } | null;
+  motorbikeCount: number;
+  riderCount: number;
+  subscription: SubscriptionSummary | null;
+  createdAt: Instant;
+  lastActivityAt: Instant | null;
+}
+
+export interface AdminOrganizationDetail extends AdminOrganizationListItem {
+  country: string;
+  currency: string;
+  timezone: string;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  suspendedAt: Instant | null;
+  suspendedReason: string | null;
+  owners: Array<{ id: string; fullName: string; phone: string | null; email: string | null; role: OrgRole; lastLoginAt: Instant | null }>;
+  subscriptionHistory: Array<SubscriptionSummary & { createdAt: Instant; payments: SubscriptionPaymentDto[] }>;
+  activity: { paymentsLast30d: number; activeRiders: number; lastLoginAt: Instant | null };
+}
+
+export interface AdminCreatedOrganization {
+  organization: AdminOrganizationListItem;
+  ownerCredentials: { identifier: string; temporaryPassword: string };
+}
+
+export interface SubscriptionPaymentDto {
+  id: string;
+  amount: Money;
+  method: PaymentMethod;
+  reference: string | null;
+  paidAt: Instant;
+  periodStart: Instant;
+  periodEnd: Instant;
+}
+
+export interface AdminSubscriptionListItem extends SubscriptionSummary {
+  organization: { id: string; name: string; status: OrganizationStatus };
+  createdAt: Instant;
+}
+
+export interface PlanDto {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  monthlyPrice: Money;
+  annualPrice: Money;
+  currency: string;
+  maxMotorbikes: number | null;
+  maxRiders: number | null;
+  trialDays: number;
+  isActive: boolean;
+  sortOrder: number;
+  activeSubscriptions: number;
+}
+
+export interface AdminUserListItem {
+  id: string;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  status: UserStatus;
+  type: 'owner' | 'rider' | 'platform';
+  platformRole: PlatformRole | null;
+  organizations: Array<{ id: string; name: string; role: OrgRole | 'RIDER' }>;
+  lastLoginAt: Instant | null;
+  createdAt: Instant;
+}
+
+export interface AdminUserDetail extends AdminUserListItem {
+  authEvents: Array<{ id: string; type: string; ip: string | null; userAgent: string | null; at: Instant }>;
+  activeSessions: number;
+}
+
+export interface AuthEventDto {
+  id: string;
+  type: string;
+  identifier: string | null;
+  userId: string | null;
+  userName: string | null;
+  ip: string | null;
+  userAgent: string | null;
+  at: Instant;
+}
+
+export interface PublicStatus {
+  platformName: string;
+  maintenanceMode: boolean;
+  maintenanceMessage: string | null;
+}
