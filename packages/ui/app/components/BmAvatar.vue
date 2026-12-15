@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { initials } from '@bodamanager/shared';
+import { initials } from '@endeshapay/shared';
 
 const props = withDefaults(defineProps<{ name: string; src?: string | null; size?: 'xs' | 'sm' | 'md' | 'lg' }>(), { size: 'md' });
 const text = computed(() => initials(props.name || '?'));

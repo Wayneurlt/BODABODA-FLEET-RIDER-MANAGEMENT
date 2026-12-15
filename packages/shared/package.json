@@ -1,5 +1,5 @@
 {
-  "name": "@bodamanager/shared",
+  "name": "@endeshapay/shared",
   "version": "0.1.0",
   "private": true,
   "description": "Domain enums, money, dates, allocation engine and permission matrix shared by API and clients",
@@ -21,7 +21,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@bodamanager/config": "*",
+    "@endeshapay/config": "*",
     "@types/node": "^22.10.0",
     "tsup": "^8.5.0",
     "vitest": "^3.2.4"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { FileText, LoaderCircle, Upload } from 'lucide-vue-next';
-import type { UploadedFile } from '@bodamanager/shared';
+import type { UploadedFile } from '@endeshapay/shared';
 import { ApiError } from '../utils/api-error';
 
 const props = withDefaults(

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
-import { hasPermission, type AuthResponse, type MeResponse, type Permission, type SessionUser } from '@bodamanager/shared';
+import { hasPermission, type AuthResponse, type MeResponse, type Permission, type SessionUser } from '@endeshapay/shared';
 import { ApiError } from '../utils/api-error';
 
 type RoleName = 'OWNER' | 'MANAGER' | 'RIDER' | 'SUPER_ADMIN' | 'SUPPORT';

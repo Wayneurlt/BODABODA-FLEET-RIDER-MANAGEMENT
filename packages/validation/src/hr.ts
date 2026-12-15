@@ -9,7 +9,7 @@ import {
   MAINTENANCE_STATUSES,
   MAINTENANCE_TYPES,
   SICK_OFF_STATUSES,
-} from '@bodamanager/shared';
+} from '@endeshapay/shared';
 import {
   dateOnly,
   id,

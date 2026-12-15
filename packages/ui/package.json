@@ -1,13 +1,16 @@
 {
-  "name": "@bodamanager/ui",
+  "name": "@endeshapay/ui",
   "version": "0.1.0",
   "private": true,
-  "description": "BodaManager design system as a Nuxt layer: tokens, components, API client, auth store",
+  "description": "EndeshaPay design system as a Nuxt layer: tokens, components, API client, auth store",
   "type": "module",
   "main": "./nuxt.config.ts",
+  "scripts": {
+    "postinstall": "nuxt prepare"
+  },
   "dependencies": {
-    "@bodamanager/shared": "*",
-    "@bodamanager/validation": "*",
+    "@endeshapay/shared": "*",
+    "@endeshapay/validation": "*",
     "@fontsource-variable/plus-jakarta-sans": "^5.2.0",
     "@pinia/nuxt": "^0.11.2",
     "@tailwindcss/vite": "^4.1.0",

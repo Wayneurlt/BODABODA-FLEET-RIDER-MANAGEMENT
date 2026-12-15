@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Bell, CheckCheck } from 'lucide-vue-next';
-import type { NotificationDto, NotificationList } from '@bodamanager/shared';
+import type { NotificationDto, NotificationList } from '@endeshapay/shared';
 
 const props = withDefaults(defineProps<{ endpoint: '/org/notifications' | '/me/notifications'; allHref?: string; tone?: 'default' | 'onDark' }>(), { tone: 'default' });
 const emit = defineEmits<{ open: [n: NotificationDto] }>();

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BILLING_CYCLES, ORGANIZATION_STATUSES, PAYMENT_METHODS, USER_STATUSES } from '@bodamanager/shared';
+import { BILLING_CYCLES, ORGANIZATION_STATUSES, PAYMENT_METHODS, USER_STATUSES } from '@endeshapay/shared';
 import {
   id,
   isoInstant,

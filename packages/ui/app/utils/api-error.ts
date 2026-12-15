@@ -1,4 +1,4 @@
-import type { ErrorCode } from '@bodamanager/shared';
+import type { ErrorCode } from '@endeshapay/shared';
 
 /** Typed error thrown by useApi(). Switch on `code`, never on `message`. */
 export class ApiError extends Error {

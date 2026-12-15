@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { fromCents, isDateOnly, normalisePhone, normaliseReference, toCents } from '@bodamanager/shared';
+import { fromCents, isDateOnly, normalisePhone, normaliseReference, toCents } from '@endeshapay/shared';
 
 export const id = z.string().trim().min(1, 'Required').max(64);
 

@@ -7,7 +7,7 @@ import {
   RIDER_DOCUMENT_TYPES,
   RIDER_STATUSES,
   normaliseRegistration,
-} from '@bodamanager/shared';
+} from '@endeshapay/shared';
 import {
   dateOnly,
   id,

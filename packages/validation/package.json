@@ -1,5 +1,5 @@
 {
-  "name": "@bodamanager/validation",
+  "name": "@endeshapay/validation",
   "version": "0.1.0",
   "private": true,
   "description": "Zod schemas: the API request contract, shared with front-end forms",
@@ -21,11 +21,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@bodamanager/shared": "*",
+    "@endeshapay/shared": "*",
     "zod": "^4.1.0"
   },
   "devDependencies": {
-    "@bodamanager/config": "*",
+    "@endeshapay/config": "*",
     "@types/node": "^22.10.0",
     "tsup": "^8.5.0",
     "vitest": "^3.2.4"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { toCents } from '@bodamanager/shared';
+import { toCents } from '@endeshapay/shared';
 
 const props = defineProps<{ value: string | number | null | undefined; compact?: boolean; signed?: boolean; tone?: 'auto' | 'none' }>();
 const f = useFormat();

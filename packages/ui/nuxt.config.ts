@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 
 /**
- * BodaManager design-system layer. Apps extend it with `extends: ['@bodamanager/ui']`
+ * EndeshaPay design-system layer. Apps extend it with `extends: ['@endeshapay/ui']`
  * and set `runtimeConfig.public.appKind` ('owner' | 'rider' | 'admin').
  */
 export default defineNuxtConfig({
@@ -19,7 +19,7 @@ export default defineNuxtConfig({
   vite: {
     plugins: [tailwindcss() as never],
     optimizeDeps: {
-      include: ['lucide-vue-next', 'zod', '@bodamanager/shared', '@bodamanager/validation'],
+      include: ['lucide-vue-next', 'zod', '@endeshapay/shared', '@endeshapay/validation'],
     },
   },
   routeRules: {

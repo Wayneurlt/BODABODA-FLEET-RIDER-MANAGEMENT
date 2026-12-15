@@ -1,4 +1,4 @@
-import { formatMoney } from '@bodamanager/shared';
+import { formatMoney } from '@endeshapay/shared';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 

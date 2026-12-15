@@ -1,5 +1,5 @@
 /**
- * Response contracts for /api/v1. Request contracts are the Zod schemas in @bodamanager/validation.
+ * Response contracts for /api/v1. Request contracts are the Zod schemas in @endeshapay/validation.
  * Conventions: money = decimal string ("1500.00"); business dates = "YYYY-MM-DD";
  * instants = ISO-8601 UTC strings. Lists are `Paginated<T>` (see errors.ts) unless noted.
  */

@@ -5,7 +5,7 @@ import {
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
   REMITTANCE_FREQUENCIES,
-} from '@bodamanager/shared';
+} from '@endeshapay/shared';
 import { dateOnly, dateRange, id, optionalText, pagination, positiveMoney, reason, reference, timeOfDay, weekday } from './common';
 
 // ── Remittance schedules ────────────────────────────────
