@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ShieldAlert, UserCheck, UserX } from 'lucide-vue-next';
-import type { AdminUserDetail } from '@endeshapay/shared';
+import { Check, Copy, KeyRound, ShieldAlert, UserCheck, UserX } from 'lucide-vue-next';
+import type { AdminPasswordReset, AdminUserDetail } from '@endeshapay/shared';
 
 const route = useRoute();
 const api = useApi();
@@ -30,6 +30,30 @@ async function setStatus(reason?: string) {
   }
 }
 
+// Password reset: a one-time password the person must replace at their next sign in.
+const confirmingReset = ref(false);
+const resetting = ref(false);
+const reset = ref<AdminPasswordReset | null>(null);
+const copied = ref(false);
+async function resetPassword() {
+  resetting.value = true;
+  try {
+    reset.value = await api.post<AdminPasswordReset>(`/admin/users/${id.value}/reset-password`, {});
+    confirmingReset.value = false;
+    refresh();
+  } catch (e: any) {
+    toast.error(e?.message ?? 'Could not reset the password');
+  } finally {
+    resetting.value = false;
+  }
+}
+async function copyReset() {
+  if (!reset.value) return;
+  await navigator.clipboard.writeText(`EndeshaPay sign in\nLogin: ${reset.value.login}\nTemporary password: ${reset.value.temporaryPassword}`);
+  copied.value = true;
+  setTimeout(() => (copied.value = false), 2000);
+}
+
 const isSelf = computed(() => user.value?.id === auth.user?.id);
 const columns = [
   { key: 'type', label: 'Event' },
@@ -45,7 +69,11 @@ const columns = [
       <template #meta>
         <BmStatusBadge v-if="user" kind="user" :status="user.status" />
       </template>
-      <template v-if="user && t.canWrite.value && !isSelf" #actions>
+      <template v-if="user && t.canWrite.value && isSelf" #actions>
+        <BmButton variant="outline" size="sm" :icon="KeyRound" to="/change-password">Change my password</BmButton>
+      </template>
+      <template v-else-if="user && t.canWrite.value" #actions>
+        <BmButton v-if="!user.masked" variant="outline" size="sm" :icon="KeyRound" @click="confirmingReset = true">Reset password</BmButton>
         <BmButton v-if="user.status !== 'DISABLED'" variant="outline" size="sm" :icon="UserX" @click="confirming = 'DISABLED'">Deactivate</BmButton>
         <BmButton v-else size="sm" :icon="UserCheck" @click="confirming = 'ACTIVE'">Activate</BmButton>
       </template>
@@ -103,6 +131,29 @@ const columns = [
         </BmTable>
       </BmCard>
     </template>
+
+    <BmConfirmDialog
+      :open="confirmingReset"
+      title="Reset this password?"
+      message="They get a one-time password, are signed out everywhere and must choose a new password at their next sign in."
+      confirm-label="Reset password"
+      :loading="resetting"
+      @update:open="(v) => (confirmingReset = v)"
+      @confirm="resetPassword"
+    />
+
+    <BmModal :open="!!reset" title="New one-time password" size="sm" @update:open="(v) => { if (!v) reset = null; }">
+      <p class="text-body">Share these with {{ user?.fullName ?? 'them' }} over a trusted channel. They will choose their own password when they sign in.</p>
+      <div class="mt-4 rounded-control border border-line bg-field p-4 font-mono text-body break-all">
+        <p>Login: {{ reset?.login }}</p>
+        <p class="mt-1 flex items-center gap-2"><KeyRound class="size-4 shrink-0" aria-hidden="true" /> {{ reset?.temporaryPassword }}</p>
+      </div>
+      <p class="mt-2 text-small text-warning">This password is shown only once.</p>
+      <template #footer>
+        <BmButton variant="secondary" :icon="copied ? Check : Copy" @click="copyReset">{{ copied ? 'Copied' : 'Copy' }}</BmButton>
+        <BmButton @click="reset = null">Done</BmButton>
+      </template>
+    </BmModal>
 
     <BmConfirmDialog
       :open="!!confirming"
