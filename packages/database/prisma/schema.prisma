@@ -17,6 +17,9 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  // Prisma Migrate needs a direct connection (Neon's -pooler host can hang migrations).
+  // prisma.config.ts falls back to DATABASE_URL when DIRECT_URL is not set.
+  directUrl = env("DIRECT_URL")
 }
 
 // ───────────────────────────── Enums ─────────────────────────────
