@@ -1,0 +1,15 @@
+{
+  "name": "BodaManager Rider",
+  "short_name": "Boda Rider",
+  "description": "Your daily target, payments and leave in one simple app.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#24360d",
+  "background_color": "#f2f4ee",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

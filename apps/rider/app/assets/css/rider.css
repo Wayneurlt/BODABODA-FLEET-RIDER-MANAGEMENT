@@ -1,0 +1,69 @@
+/*
+ * Rider app identity: "night ride". Deep navy chrome, a bright boda-orange accent and a
+ * warm cream canvas, so riders never confuse their app with the owner dashboard
+ * (olive + lime) or the platform console (charcoal).
+ *
+ * Scoped to html.rider-app, which only the signed-in layout (layouts/default.vue) sets.
+ * Sign-in screens (layout 'auth') keep the shared brand green so all three apps' sign-ins
+ * match. Unlayered CSS on html.rider-app beats the layer's :root tokens and Tailwind's
+ * @layer theme variables, and it also reaches teleported modals and toasts.
+ * Status colours (success/warning/danger/info) are deliberately left alone: "Confirmed"
+ * stays green and "Waiting" stays amber across all three apps.
+ */
+html.rider-app {
+  /* Accent ramp: boda orange */
+  --color-brand-50: #fff6ed;
+  --color-brand-100: #ffead5;
+  --color-brand-200: #fed1aa;
+  --color-brand-300: #fdad74;
+  --color-brand-400: #fb8a3c;
+  --color-brand-500: #f26b1d;
+  --color-brand-600: #d65113;
+  --color-brand-700: #b23c12;
+  --color-brand-800: #8e3216;
+  --color-brand-900: #5a2412;
+  --color-brand-950: #2e1208;
+  --color-lime: #fb8a3c;
+
+  /* Night-ride navy, used for the header, hero card and primary buttons */
+  --rider-night: #141a2e;
+  --rider-night-2: #1f2847;
+  --rider-night-3: #2c3863;
+
+  /* Warm canvas and ink (rider app is light-only) */
+  --bm-canvas: #f6f1ea;
+  --bm-surface: #ffffff;
+  --bm-field: #f0e9df;
+  --bm-line: #e7ddd0;
+  --bm-hover: #faf5ef;
+  --bm-ink: #191512;
+  --bm-ink-muted: #675d54;
+  --bm-ink-faint: #998d81;
+
+  --bm-series-1: #f26b1d;
+  --shadow-cta: 0 8px 20px rgb(242 107 29 / 0.3);
+}
+
+/* Primary buttons: navy pill with an orange edge glow instead of the owner's olive gradient */
+html.rider-app .bm-gradient-cta {
+  background-image: linear-gradient(100deg, var(--rider-night) 0%, var(--rider-night-2) 55%, var(--color-brand-600) 130%);
+  box-shadow: 0 8px 20px rgb(20 26 46 / 0.28);
+}
+html.rider-app .bm-gradient {
+  background-image: radial-gradient(120% 140% at 100% 0%, rgb(251 138 60 / 0.35) 0%, transparent 55%), linear-gradient(160deg, var(--rider-night) 0%, var(--rider-night-2) 100%);
+}
+
+/* Night surfaces used by the header and the home hero card */
+.rider-night {
+  background-color: var(--rider-night);
+  background-image: radial-gradient(90% 120% at 100% 0%, rgb(251 138 60 / 0.28) 0%, transparent 60%), linear-gradient(160deg, var(--rider-night) 0%, var(--rider-night-2) 100%);
+  color: #fff;
+}
+
+html.rider-app ::selection {
+  background: var(--color-brand-200);
+  color: var(--color-brand-950);
+}
+html.rider-app :focus-visible {
+  outline-color: var(--color-brand-400);
+}
