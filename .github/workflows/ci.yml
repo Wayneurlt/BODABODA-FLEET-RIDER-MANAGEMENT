@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: bodamanager
+          POSTGRES_PASSWORD: bodamanager
+          POSTGRES_DB: bodamanager_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bodamanager"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://bodamanager:bodamanager@localhost:5432/bodamanager_test?schema=public
+      JWT_ACCESS_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+      FILE_URL_SIGNING_SECRET: ci-only-file-secret-0123456789
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Apply migrations
+        run: npm run db:deploy
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: API end-to-end tests (tenant isolation, payments, permissions)
+        run: npm run test:e2e
+      - name: Build all apps
+        run: npm run build
