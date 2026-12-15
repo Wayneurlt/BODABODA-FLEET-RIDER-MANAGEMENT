@@ -23,6 +23,8 @@ import { JobsService } from './modules/jobs/jobs.service';
 import { LeaveController } from './modules/leave/leave.controller';
 import { LeaveService } from './modules/leave/leave.service';
 import { MeController } from './modules/me/me.controller';
+import { MembersController } from './modules/members/members.controller';
+import { MembersService } from './modules/members/members.service';
 import { MeService } from './modules/me/me.service';
 import { AssignmentsController, MotorbikesController } from './modules/motorbikes/motorbikes.controller';
 import { MotorbikesService } from './modules/motorbikes/motorbikes.service';
@@ -57,6 +59,7 @@ export const DOMAIN_PROVIDERS = [
   PlanLimitsService,
   AuthService,
   OrganizationService,
+  MembersService,
   RidersService,
   MotorbikesService,
   AssignmentsService,
@@ -91,6 +94,7 @@ export const DOMAIN_PROVIDERS = [
     PublicController,
     AuthController,
     OrganizationController,
+    MembersController,
     SignedFilesController,
     RidersController,
     MotorbikesController,
