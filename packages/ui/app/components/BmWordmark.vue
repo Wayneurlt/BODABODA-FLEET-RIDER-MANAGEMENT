@@ -9,8 +9,8 @@ withDefaults(defineProps<{ size?: 'sm' | 'md' | 'lg' | 'xl'; tone?: 'dark' | 'li
       { sm: 'text-[18px]', md: 'text-[22px]', lg: 'text-[30px]', xl: 'text-display' }[size],
       tone === 'light' ? 'text-white' : 'text-brand-950 dark:text-ink',
     ]"
-    aria-label="BodaManager"
+    aria-label="EndeshaPay"
   >
-    Boda<span class="text-brand-400">Manager</span><span class="text-brand-400">.</span>
+    Endesha<span class="text-brand-400">Pay</span><span class="text-brand-400">.</span>
   </span>
 </template>

@@ -1,5 +1,5 @@
 /*
- * BodaManager design tokens (docs/DESIGN_SYSTEM.md). Tailwind v4 theme: every token
+ * EndeshaPay design tokens (docs/DESIGN_SYSTEM.md). Tailwind v4 theme: every token
  * becomes a utility (bg-canvas, text-ink-muted, rounded-card, shadow-cta, …).
  * Semantic colours flip in dark mode through CSS variables; the brand ramp does not.
  * `static`: emit every token even when no utility uses it — charts read them via var().

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Opening splash: the BodaManager rider drives across the screen trailing exhaust smoke.
+ * Opening splash: the EndeshaPay rider drives across the screen trailing exhaust smoke.
  *
  * Robustness rules:
  * - Shown on EVERY full page load (including a hard refresh) of a sign-in page (/login,
@@ -19,7 +19,6 @@ const KEY = 'bm.splash.seen';
 /** Keep in sync with the regex in spa-loading-template.html. */
 const SIGN_IN_PATH = /^\/(login|register)\/?$/;
 const kind = useRuntimeConfig().public.appKind as string;
-const product = kind === 'rider' ? 'Rider' : kind === 'admin' ? 'Console' : 'Manager';
 const tagline =
   kind === 'rider' ? 'Your payments, your bike, your time off.' : kind === 'admin' ? 'The platform, at a glance.' : 'Your fleet, every shilling accounted for.';
 
@@ -90,14 +89,14 @@ onBeforeUnmount(() => {
     aria-live="polite"
     @pointerdown="finish"
   >
-    <span class="sr-only">Opening Boda{{ product }}</span>
+    <span class="sr-only">Opening EndeshaPay</span>
 
     <div class="bm-splash-scene" aria-hidden="true">
       <span class="bm-splash-orb bm-splash-orb--a" />
       <span class="bm-splash-orb bm-splash-orb--b" />
 
       <div class="bm-splash-brand">
-        <p class="bm-splash-word">Boda<span>{{ product }}</span><span>.</span></p>
+        <p class="bm-splash-word">Endesha<span>Pay</span><span>.</span></p>
         <p class="bm-splash-tag">{{ tagline }}</p>
       </div>
 

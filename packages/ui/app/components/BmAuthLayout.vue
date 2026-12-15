@@ -3,22 +3,21 @@
  * Shared sign-in layout for all three products (Rider, Owner, Console).
  *  - Phone: the Rider sign-in, i.e. gradient hero (wordmark, tagline, waving rider) above the form.
  *  - Laptop (lg+): two sides; the gradient brand panel on the left and the form on the right.
- * The products differ only in small details: the wordmark suffix and a role chip.
- *   tone "rider"   → BodaRider.    (no chip)
- *   tone "brand"   → BodaManager.  chip "Owner"
- *   tone "console" → BodaConsole.  chip "Staff only"
+ * Every product shows the EndeshaPay wordmark; they differ only in the role chip.
+ *   tone "rider"   → chip "Rider"
+ *   tone "brand"   → chip "Owner"
+ *   tone "console" → chip "Staff only"
  * `compact` hides the illustration on phones (secondary screens such as forgot password).
  */
-import { Briefcase, Lock } from 'lucide-vue-next';
+import { Bike, Briefcase, Lock } from 'lucide-vue-next';
 
 const props = withDefaults(
   defineProps<{ tagline?: string; eyebrow?: string; badge?: string; tone?: 'brand' | 'console' | 'rider'; compact?: boolean }>(),
   { tone: 'brand', compact: false },
 );
 
-const product = computed(() => ({ rider: 'Rider', console: 'Console', brand: 'Manager' })[props.tone]);
-const chip = computed(() => props.badge ?? (props.tone === 'console' ? 'Staff only' : props.tone === 'brand' ? 'Owner' : null));
-const chipIcon = computed(() => (props.tone === 'console' ? Lock : Briefcase));
+const chip = computed(() => props.badge ?? (props.tone === 'console' ? 'Staff only' : props.tone === 'brand' ? 'Owner' : 'Rider'));
+const chipIcon = computed(() => (props.tone === 'console' ? Lock : props.tone === 'brand' ? Briefcase : Bike));
 const text = computed(
   () =>
     props.tagline ??
@@ -39,7 +38,7 @@ const year = new Date().getFullYear();
 
       <div class="relative z-10 max-w-[58%] lg:max-w-none">
         <p class="text-[2.125rem] font-extrabold leading-none tracking-tight lg:text-[2.5rem]">
-          Boda<span class="text-lime">{{ product }}</span><span class="text-lime">.</span>
+          Endesha<span class="text-lime">Pay</span><span class="text-lime">.</span>
         </p>
         <span
           v-if="chip"
@@ -60,7 +59,7 @@ const year = new Date().getFullYear();
         :class="compact ? 'hidden lg:block' : ''"
       />
 
-      <p class="relative z-10 hidden pt-8 text-small text-white/60 lg:block">© {{ year }} BodaManager · Built for Kenyan bodaboda businesses</p>
+      <p class="relative z-10 hidden pt-8 text-small text-white/60 lg:block">© {{ year }} EndeshaPay · Built for Kenyan bodaboda businesses</p>
     </section>
 
     <!-- Form side -->
