@@ -5,7 +5,8 @@
  * - Laptops (lg and up): the owner dashboard's shell, i.e. a 264px grouped sidebar, a 56px
  *   top bar and a wide content area. RiderHeader and RiderTabBar are hidden there.
  * Pages set `definePageMeta({ title, back })` for sub-screens, and `width` for laptops:
- * 'form' (720px, for short forms) or the full content width (default).
+ * 'form' (720px, for short forms), 'wide' (the full content width, the home dashboard) or, by
+ * default, a 960px reading column. Both narrower widths are centred in the content area.
  */
 const route = useRoute();
 // Rider identity (navy + boda orange, see assets/css/rider.css) applies only inside the
@@ -19,7 +20,8 @@ onMounted(() => {
 
 const widthClass = computed(() => {
   const w = route.meta.width as 'wide' | 'form' | undefined;
-  return w === 'form' ? 'lg:max-w-[720px]' : '';
+  if (w === 'wide') return '';
+  return w === 'form' ? 'lg:mx-auto lg:max-w-[720px]' : 'lg:mx-auto lg:max-w-[960px]';
 });
 </script>
 
