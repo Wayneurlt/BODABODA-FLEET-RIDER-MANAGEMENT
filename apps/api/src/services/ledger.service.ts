@@ -499,6 +499,58 @@ export class LedgerService {
     return credit;
   }
 
+  /**
+   * The reverse of waiveRange: dates [from, to] are no longer waived (a sick-off ended early),
+   * so obligations that were reduced for them are charged again with an audited
+   * CORRECTION_DEBIT. Days still waived for another reason (approved leave, another sick-off)
+   * stay free; nothing is charged beyond what the schedule prices those days at.
+   * Call after the leave / sick-off row has changed, inside the rider lock.
+   */
+  async reinstateRange(
+    tx: Tx,
+    ctx: ActorContext,
+    input: { organizationId: string; riderId: string; from: DateOnly; to: DateOnly; policy: { leave: boolean; sickOff: boolean }; reason: string },
+  ): Promise<number> {
+    if (input.to < input.from) return 0;
+    const rows = await tx.paymentObligation.findMany({
+      where: {
+        organizationId: input.organizationId,
+        riderId: input.riderId,
+        periodStart: { lte: toDbDate(input.to) },
+        periodEnd: { gte: toDbDate(input.from) },
+      },
+      orderBy: { periodStart: 'asc' },
+      include: {
+        schedule: true,
+        adjustments: { where: { OR: [{ type: 'WAIVER' }, { type: 'CORRECTION_CREDIT', reason: { startsWith: SCHEDULE_END_REASON } }] }, select: { amount: true } },
+      },
+    });
+    let count = 0;
+    for (const o of rows) {
+      const ps = dateToDateOnly(o.periodStart);
+      const pe = dateToDateOnly(o.periodEnd);
+      const waived = await this.waivedDates(tx, input.organizationId, input.riderId, ps, pe, input.policy);
+      const plan = planInput(o.schedule);
+      // What the period should cost now, against what it costs after waivers (other adjustments
+      // such as penalties are left out of the comparison).
+      const target = periodAmountCents(plan, ps, pe, waived);
+      const charged = cents(o.amountDue) + o.adjustments.reduce((sum, a) => sum + cents(a.amount), 0);
+      const reinstated = periodAmountCents(plan, maxDate(ps, input.from), minDate(pe, input.to), waived);
+      const debit = Math.min(target - charged, reinstated);
+      if (debit <= 0) continue;
+      await this.applyAdjustment(tx, ctx, {
+        organizationId: input.organizationId,
+        riderId: input.riderId,
+        obligationId: o.id,
+        type: 'CORRECTION_DEBIT',
+        signedCents: debit,
+        reason: input.reason,
+      });
+      count++;
+    }
+    return count;
+  }
+
   // ── Balances ───────────────────────────────────────────────────────
 
   async balances(db: Db, organizationId: string, riderIds?: string[]): Promise<Map<string, RiderBalance>> {

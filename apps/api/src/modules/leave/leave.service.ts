@@ -395,6 +395,19 @@ export class LeaveService {
         // Returned early: future planned sick-off attendance rows are cleared.
         const from = addDays(maxDate(actualEnd, addDays(start, -1)), 1);
         await tx.attendance.deleteMany({ where: { riderId: s.riderId, source: 'SICK_OFF', date: { gte: toDbDate(minDate(from, expectedEnd)), lte: toDbDate(expectedEnd) } } });
+        // Days that were waived for the planned sick-off are owed again (ones not generated yet
+        // simply come out un-waived, since the closed sick-off now ends on actualEnd).
+        const settings = await this.settingsOf(tx, ctx.organizationId);
+        if (settings.waiveOnApprovedSickOff) {
+          await this.ledger.reinstateRange(tx, ctx, {
+            organizationId: ctx.organizationId,
+            riderId: s.riderId,
+            from,
+            to: expectedEnd,
+            policy: { leave: settings.waiveOnApprovedLeave, sickOff: true },
+            reason: `Returned from sick-off on ${actualReturnDate}, earlier than planned`,
+          });
+        }
       }
       await this.syncRiderStatus(tx, ctx, ctx.organizationId, s.riderId, ctx.timezone);
       await this.audit.record(tx, ctx, { action: 'sickoff.return', entityType: 'SickOffRequest', entityId: id, before: { status: 'APPROVED' }, after: { status: 'CLOSED', riderId: s.riderId, actualReturnDate } });

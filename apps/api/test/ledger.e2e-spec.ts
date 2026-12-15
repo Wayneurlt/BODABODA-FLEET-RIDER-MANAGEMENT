@@ -60,4 +60,30 @@ describe('ledger corrections', () => {
     );
     expect(all.filter((o) => o.periodStart >= changeFrom)).toHaveLength(2);
   });
+
+  it('returning early from sick-off makes the days after the return owed again', async () => {
+    const r = await riderWithSchedule(t, owner, { amount: '500.00' });
+    // Sick today through today + 3 (back on today + 4).
+    const sick = await r.me.post('/me/sick-offs', { startDate: t.today, expectedReturnDate: addDays(t.today, 4), description: 'Malaria' }).expect(201);
+    await owner.post(`/org/sick-offs/${sick.body.id}/approve`, {}).expect(200);
+
+    at(addDays(t.today, 2));
+    let byDay = new Map((await obligations(r.riderId)).map((o) => [o.periodStart, o]));
+    expect(byDay.get(addDays(t.today, 2))).toMatchObject({ status: 'WAIVED', outstanding: '0.00' });
+
+    // Back at work on today + 2: today and tomorrow stay waived, today + 2 is owed again.
+    await owner.post(`/org/sick-offs/${sick.body.id}/record-return`, { actualReturnDate: addDays(t.today, 2) }).expect(200);
+    byDay = new Map((await obligations(r.riderId)).map((o) => [o.periodStart, o]));
+    expect(byDay.get(t.today)).toMatchObject({ status: 'WAIVED', outstanding: '0.00' });
+    expect(byDay.get(addDays(t.today, 1))).toMatchObject({ status: 'WAIVED', outstanding: '0.00' });
+    expect(byDay.get(addDays(t.today, 2))).toMatchObject({ status: 'OPEN', amountAdjusted: '500.00', outstanding: '500.00' });
+
+    // Days not generated yet are simply charged as normal.
+    at(addDays(t.today, 3));
+    byDay = new Map((await obligations(r.riderId)).map((o) => [o.periodStart, o]));
+    expect(byDay.get(addDays(t.today, 3))).toMatchObject({ status: 'OPEN', amountDue: '500.00', outstanding: '500.00' });
+
+    const debits = await t.prisma.paymentAdjustment.findMany({ where: { riderId: r.riderId, type: 'CORRECTION_DEBIT' } });
+    expect(debits).toHaveLength(1);
+  });
 });
