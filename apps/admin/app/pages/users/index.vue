@@ -35,9 +35,9 @@ const columns = [
 
 <template>
   <div class="flex flex-col gap-5">
-    <BmPageHeader title="Users" description="Every account on the platform. Rider accounts show identity only, never their records." />
+    <BmPageHeader title="Users" description="Every account on the platform. Rider accounts are masked; find one by its full phone number." />
     <BmFilterBar>
-      <BmSearchInput v-model="filters.q" placeholder="Search name, phone or email" class="w-full sm:w-72" />
+      <BmSearchInput v-model="filters.q" placeholder="Name, phone or email (riders: full phone)" class="w-full sm:w-72" />
       <BmSelect v-model="filters.type" :options="typeOptions" size="sm" class="w-48" aria-label="Type" />
       <BmSelect v-model="filters.status" :options="statusOptions" size="sm" class="w-44" aria-label="Status" />
     </BmFilterBar>

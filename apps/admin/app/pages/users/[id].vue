@@ -58,6 +58,9 @@ const columns = [
     <BmSkeleton v-else-if="!user && pending" class="h-64 rounded-card" />
 
     <template v-else-if="user">
+      <p v-if="user.masked" class="rounded-card bg-info-bg px-4 py-3 text-sm text-info">
+        This is a rider account. Its name and contact details belong to the rider's fleet and are masked here.
+      </p>
       <div class="grid grid-cols-1 [&>*]:min-w-0 gap-4 xl:grid-cols-3">
         <BmCard title="Account">
           <BmDescriptionList
