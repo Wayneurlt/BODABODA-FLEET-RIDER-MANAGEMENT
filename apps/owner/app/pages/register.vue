@@ -15,7 +15,7 @@ async function onSubmit() {
     async (data) => {
       await api.post<AuthResponse>('/auth/register-owner', data);
       await auth.login(data.phone, data.password, true);
-      useToast().success('Welcome to EndeshaPay', 'Your 14-day free trial has started.');
+      useToast().success('Welcome to EndeshaPay', 'Your account is ready.');
       await navigateTo('/');
     },
     { toastOnError: false },
@@ -24,7 +24,7 @@ async function onSubmit() {
 </script>
 
 <template>
-  <BmAuthLayout tagline="Run your boda business from one place." eyebrow="14-day free trial">
+  <BmAuthLayout tagline="Run your boda business from one place.">
     <h1 class="text-[30px] font-extrabold tracking-tight text-ink">Create your account</h1>
     <p class="mt-1.5 text-body text-ink-muted">Register your business. You can add bikes and riders straight after.</p>
 
