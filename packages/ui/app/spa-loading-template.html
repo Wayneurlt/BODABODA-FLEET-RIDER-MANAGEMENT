@@ -1,0 +1,17 @@
+<div id="bm-boot" aria-hidden="true" style="position:fixed;inset:0;z-index:300;background:radial-gradient(120% 90% at 85% 0%,rgba(141,198,63,.35) 0%,transparent 55%),linear-gradient(160deg,#1a2709 0%,#2f4712 45%,#4d7a1f 100%)">
+  <style>
+    @keyframes bm-boot-pulse { 0%,100% { opacity:.35; transform:scale(.8) } 50% { opacity:1; transform:scale(1) } }
+    @media (prefers-reduced-motion: reduce) { #bm-boot span { animation: none !important } }
+  </style>
+  <div style="position:absolute;left:0;right:0;bottom:18%;display:flex;justify-content:center;gap:8px">
+    <span style="width:8px;height:8px;border-radius:9999px;background:#fff;animation:bm-boot-pulse 1s ease-in-out infinite"></span>
+    <span style="width:8px;height:8px;border-radius:9999px;background:#fff;animation:bm-boot-pulse 1s ease-in-out .15s infinite"></span>
+    <span style="width:8px;height:8px;border-radius:9999px;background:#fff;animation:bm-boot-pulse 1s ease-in-out .3s infinite"></span>
+  </div>
+</div>
+<script>
+  /* Same background and rule as BmSplash: always on sign-in pages, otherwise once per session. */
+  try {
+    if (!/^\/(login|register)\/?$/.test(location.pathname) && sessionStorage.getItem('bm.splash.seen')) document.getElementById('bm-boot').remove();
+  } catch (e) {}
+</script>

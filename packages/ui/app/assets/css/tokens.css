@@ -1,0 +1,180 @@
+/*
+ * BodaManager design tokens (docs/DESIGN_SYSTEM.md). Tailwind v4 theme: every token
+ * becomes a utility (bg-canvas, text-ink-muted, rounded-card, shadow-cta, …).
+ * Semantic colours flip in dark mode through CSS variables; the brand ramp does not.
+ * `static`: emit every token even when no utility uses it — charts read them via var().
+ */
+@theme static {
+  --font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Brand ramp */
+  --color-brand-50: #f5faec;
+  --color-brand-100: #eaf5d8;
+  --color-brand-200: #d5ecb2;
+  --color-brand-300: #b4db7c;
+  --color-brand-400: #8dc63f;
+  --color-brand-500: #6fa630;
+  --color-brand-600: #4d7a1f;
+  --color-brand-700: #3d5c17;
+  --color-brand-800: #2f4712;
+  --color-brand-900: #24360d;
+  --color-brand-950: #1a2709;
+  --color-lime: #8dc63f;
+
+  /* Semantic surfaces & ink (light defaults; dark overrides below) */
+  --color-canvas: var(--bm-canvas);
+  --color-surface: var(--bm-surface);
+  --color-field: var(--bm-field);
+  --color-line: var(--bm-line);
+  --color-ink: var(--bm-ink);
+  --color-ink-muted: var(--bm-ink-muted);
+  --color-ink-faint: var(--bm-ink-faint);
+  --color-hover: var(--bm-hover);
+
+  /* Status pairs */
+  --color-success: var(--bm-success);
+  --color-success-bg: var(--bm-success-bg);
+  --color-warning: var(--bm-warning);
+  --color-warning-bg: var(--bm-warning-bg);
+  --color-danger: var(--bm-danger);
+  --color-danger-bg: var(--bm-danger-bg);
+  --color-info: var(--bm-info);
+  --color-info-bg: var(--bm-info-bg);
+  --color-neutral: var(--bm-neutral);
+  --color-neutral-bg: var(--bm-neutral-bg);
+
+  /* Chart series (validated: dataviz validator, light #fff / dark #161a12) */
+  --color-series-1: var(--bm-series-1);
+  --color-series-2: var(--bm-series-2);
+  --color-series-3: var(--bm-series-3);
+  --color-grid: var(--bm-line);
+
+  /* Admin console chrome (follows light/dark like everything else) */
+  --color-console: var(--bm-console);
+  --color-console-2: var(--bm-console-2);
+  --color-console-line: var(--bm-console-line);
+  --color-console-ink: var(--bm-console-ink);
+  --color-console-muted: var(--bm-console-muted);
+
+  /* Radius by role */
+  --radius-badge: 8px;
+  --radius-control: 12px;
+  --radius-modal: 16px;
+  --radius-card: 20px;
+  --radius-hero: 28px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgb(21 24 15 / 0.04), 0 4px 16px rgb(21 24 15 / 0.04);
+  --shadow-pop: 0 12px 32px rgb(21 24 15 / 0.12), 0 2px 6px rgb(21 24 15 / 0.06);
+  --shadow-cta: 0 8px 20px rgb(61 92 23 / 0.28);
+
+  /* Type scale */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.125rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.375rem;
+  --text-body-lg: 1.0625rem;
+  --text-body-lg--line-height: 1.625rem;
+  --text-h3: 1rem;
+  --text-h3--line-height: 1.5rem;
+  --text-h2: 1.25rem;
+  --text-h2--line-height: 1.75rem;
+  --text-h1: 1.75rem;
+  --text-h1--line-height: 2.125rem;
+  --text-figure: 1.625rem;
+  --text-figure--line-height: 2rem;
+  --text-figure-xl: 2.75rem;
+  --text-figure-xl--line-height: 3rem;
+  --text-display: 2.5rem;
+  --text-display--line-height: 2.75rem;
+
+  --animate-shimmer: bm-shimmer 1.4s ease-in-out infinite;
+  --animate-fade-in: bm-fade-in 160ms ease-out;
+  --animate-slide-up: bm-slide-up 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-in-right: bm-slide-in-right 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes bm-shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  @keyframes bm-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes bm-slide-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes bm-slide-in-right {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+}
+
+:root {
+  color-scheme: light;
+  --bm-canvas: #f2f4ee;
+  --bm-surface: #ffffff;
+  --bm-field: #eef1e8;
+  --bm-line: #e3e7db;
+  --bm-hover: #f5f7f1;
+  --bm-ink: #15180f;
+  --bm-ink-muted: #5f6656;
+  --bm-ink-faint: #8c9381;
+
+  --bm-success: #2f6b12;
+  --bm-success-bg: #e3f3d1;
+  --bm-warning: #8a5a00;
+  --bm-warning-bg: #fcf0d2;
+  --bm-danger: #a12a22;
+  --bm-danger-bg: #fbe3e0;
+  --bm-info: #1d5c96;
+  --bm-info-bg: #e0edf9;
+  --bm-neutral: #4b5244;
+  --bm-neutral-bg: #eceee6;
+
+  --bm-series-1: #4d7a1f;
+  --bm-series-2: #257de0;
+  --bm-series-3: #f47230;
+
+  --bm-console: #ffffff;
+  --bm-console-2: #eef1e8;
+  --bm-console-line: #e3e7db;
+  --bm-console-ink: #15180f;
+  --bm-console-muted: #5f6656;
+}
+
+.dark {
+  color-scheme: dark;
+  --bm-canvas: #0f120c;
+  --bm-surface: #161a12;
+  --bm-field: #1f2419;
+  --bm-line: #2a3022;
+  --bm-hover: #1c2117;
+  --bm-ink: #eef1e8;
+  --bm-ink-muted: #a3ab97;
+  --bm-ink-faint: #6f7765;
+
+  --bm-success: #8fd16a;
+  --bm-success-bg: #1f3313;
+  --bm-warning: #f2c35b;
+  --bm-warning-bg: #3a2c0b;
+  --bm-danger: #f08a80;
+  --bm-danger-bg: #3d1a16;
+  --bm-info: #86b9ee;
+  --bm-info-bg: #142b43;
+  --bm-neutral: #b6bdaa;
+  --bm-neutral-bg: #262b20;
+
+  --bm-series-1: #6fa630;
+  --bm-series-2: #338ced;
+  --bm-series-3: #e76624;
+
+  --bm-console: #12150f;
+  --bm-console-2: #1b1f17;
+  --bm-console-line: #2a2f25;
+  --bm-console-ink: #e8ebe3;
+  --bm-console-muted: #959c8a;
+}
