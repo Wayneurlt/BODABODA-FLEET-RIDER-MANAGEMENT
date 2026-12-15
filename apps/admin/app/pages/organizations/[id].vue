@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { Ban, Bike, CirclePlay, EyeOff, Lock, Pencil, Receipt, RefreshCw, Users, XCircle } from 'lucide-vue-next';
-import type { AdminOrganizationDetail, OrganizationStatus, SubscriptionSummary } from '@bodamanager/shared';
+import type { AdminOrganizationDetail, OrganizationStatus, SubscriptionSummary } from '@endeshapay/shared';
 import {
   adminUpdateOrganizationSchema,
   assignSubscriptionSchema,
   subscriptionPaymentSchema,
-} from '@bodamanager/validation';
+} from '@endeshapay/validation';
 
 const route = useRoute();
 const api = useApi();

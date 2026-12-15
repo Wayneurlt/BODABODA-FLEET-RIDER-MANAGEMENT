@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ShieldAlert, UserCheck, UserX } from 'lucide-vue-next';
-import type { AdminUserDetail } from '@bodamanager/shared';
+import type { AdminUserDetail } from '@endeshapay/shared';
 
 const route = useRoute();
 const api = useApi();

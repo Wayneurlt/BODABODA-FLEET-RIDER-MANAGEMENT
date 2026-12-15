@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ScrollText } from 'lucide-vue-next';
-import type { AuditLogDto } from '@bodamanager/shared';
+import type { AuditLogDto } from '@endeshapay/shared';
 
 useHead({ title: 'Audit log' });
 

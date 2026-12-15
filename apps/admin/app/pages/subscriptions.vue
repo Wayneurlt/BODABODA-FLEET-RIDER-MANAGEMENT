@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CreditCard } from 'lucide-vue-next';
-import { SUBSCRIPTION_STATUSES, type AdminSubscriptionListItem } from '@bodamanager/shared';
+import { SUBSCRIPTION_STATUSES, type AdminSubscriptionListItem } from '@endeshapay/shared';
 
 useHead({ title: 'Subscriptions' });
 

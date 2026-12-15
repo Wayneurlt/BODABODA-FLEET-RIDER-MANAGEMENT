@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Layers, Pencil, Plus } from 'lucide-vue-next';
-import type { PlanDto } from '@bodamanager/shared';
-import { planSchema, updatePlanSchema } from '@bodamanager/validation';
+import type { PlanDto } from '@endeshapay/shared';
+import { planSchema, updatePlanSchema } from '@endeshapay/validation';
 
 useHead({ title: 'Plans' });
 

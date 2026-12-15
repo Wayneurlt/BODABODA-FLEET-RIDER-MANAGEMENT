@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Building2, Plus } from 'lucide-vue-next';
-import { ORGANIZATION_STATUSES, type AdminOrganizationListItem } from '@bodamanager/shared';
+import { ORGANIZATION_STATUSES, type AdminOrganizationListItem } from '@endeshapay/shared';
 
 useHead({ title: 'Organisations' });
 

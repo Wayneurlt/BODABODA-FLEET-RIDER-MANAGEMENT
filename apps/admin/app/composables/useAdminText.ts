@@ -1,4 +1,4 @@
-import { toCents } from '@bodamanager/shared';
+import { toCents } from '@endeshapay/shared';
 
 export function useAdminText() {
   const auth = useAuthStore();

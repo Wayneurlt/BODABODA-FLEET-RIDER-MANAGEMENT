@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LockKeyhole, Mail } from 'lucide-vue-next';
-import { fieldErrors, loginSchema } from '@bodamanager/validation';
+import { fieldErrors, loginSchema } from '@endeshapay/validation';
 
 definePageMeta({ layout: false, public: true, authPage: true });
 useHead({ title: 'Sign in' });
@@ -44,7 +44,7 @@ async function submit() {
     <form class="flex flex-col gap-5" novalidate @submit.prevent="submit">
       <div>
         <h1 class="text-[1.875rem] font-extrabold tracking-tight">Welcome back</h1>
-        <p class="mt-1 text-body text-ink-muted">Access is limited to BodaManager staff and is logged.</p>
+        <p class="mt-1 text-body text-ink-muted">Access is limited to EndeshaPay staff and is logged.</p>
       </div>
       <p v-if="formError" role="alert" class="rounded-control bg-danger-bg px-4 py-3 text-body text-danger">{{ formError }}</p>
       <BmInput v-model="form.identifier" label="Email" type="email" inputmode="email" autocomplete="username" :icon="Mail" :error="errors.identifier" />

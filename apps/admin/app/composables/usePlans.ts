@@ -1,4 +1,4 @@
-import type { PlanDto } from '@bodamanager/shared';
+import type { PlanDto } from '@endeshapay/shared';
 
 /** Plans list (API may return an array or a paginated envelope). Shared across pages. */
 export function usePlans() {

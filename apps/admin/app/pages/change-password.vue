@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { changePasswordSchema, fieldErrors } from '@bodamanager/validation';
+import { changePasswordSchema, fieldErrors } from '@endeshapay/validation';
 
 definePageMeta({ layout: false });
 useHead({ title: 'Change password' });

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Users } from 'lucide-vue-next';
-import { USER_STATUSES, type AdminUserListItem } from '@bodamanager/shared';
+import { USER_STATUSES, type AdminUserListItem } from '@endeshapay/shared';
 
 useHead({ title: 'Users' });
 

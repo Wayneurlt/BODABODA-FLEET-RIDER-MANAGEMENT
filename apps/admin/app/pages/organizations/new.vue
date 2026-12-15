@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, Copy, KeyRound } from 'lucide-vue-next';
-import type { AdminCreatedOrganization } from '@bodamanager/shared';
-import { adminCreateOrganizationSchema } from '@bodamanager/validation';
+import type { AdminCreatedOrganization } from '@endeshapay/shared';
+import { adminCreateOrganizationSchema } from '@endeshapay/validation';
 
 useHead({ title: 'New organisation' });
 
@@ -43,7 +43,7 @@ async function submit() {
 async function copy() {
   if (!created.value) return;
   const c = created.value.ownerCredentials;
-  await navigator.clipboard.writeText(`BodaManager owner login\nPhone/email: ${c.identifier}\nTemporary password: ${c.temporaryPassword}`);
+  await navigator.clipboard.writeText(`EndeshaPay owner login\nPhone/email: ${c.identifier}\nTemporary password: ${c.temporaryPassword}`);
   copied.value = true;
   setTimeout(() => (copied.value = false), 2000);
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Construction } from 'lucide-vue-next';
-import type { PlatformSettings } from '@bodamanager/validation';
-import { platformSettingsSchema } from '@bodamanager/validation';
+import type { PlatformSettings } from '@endeshapay/validation';
+import { platformSettingsSchema } from '@endeshapay/validation';
 
 useHead({ title: 'Settings' });
 

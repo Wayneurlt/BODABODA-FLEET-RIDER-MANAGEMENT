@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { AlertTriangle, Bike, Building2, CalendarClock, Coins, ShieldAlert, UserRound, Users } from 'lucide-vue-next';
-import type { AdminDashboard } from '@bodamanager/shared';
+import type { AdminDashboard } from '@endeshapay/shared';
 
 useHead({ title: 'Overview' });
 

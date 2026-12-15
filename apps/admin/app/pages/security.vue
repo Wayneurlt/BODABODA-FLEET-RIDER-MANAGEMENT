@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ShieldAlert, ShieldCheck } from 'lucide-vue-next';
-import type { AuthEventDto } from '@bodamanager/shared';
+import type { AuthEventDto } from '@endeshapay/shared';
 
 useHead({ title: 'Security events' });
 

@@ -1,4 +1,4 @@
-import type { Paginated } from '@bodamanager/shared';
+import type { Paginated } from '@endeshapay/shared';
 
 /**
  * Paginated admin list bound to a reactive filter object. Filters reset to page 1;
