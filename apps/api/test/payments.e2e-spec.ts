@@ -77,6 +77,17 @@ describe('payments', () => {
     expect(res.body.error.code).toBe('DUPLICATE_REFERENCE');
   });
 
+  it('concurrent approvals of one reference for two riders: exactly one is approved', async () => {
+    const [a, b] = await Promise.all([riderWithSchedule(t, owner), riderWithSchedule(t, owner)]);
+    const ref = mpesa();
+    const pa = await declare(a, '200.00', { transactionReference: ref });
+    const pb = await declare(b, '200.00', { transactionReference: ref });
+    const results = await Promise.all([owner.post(`/org/payments/${pa.id}/approve`, {}), owner.post(`/org/payments/${pb.id}/approve`, {})]);
+    expect(results.map((x) => x.status).sort()).toEqual([200, 409]);
+    expect(results.find((x) => x.status === 409)!.body.error.code).toBe('DUPLICATE_REFERENCE');
+    expect(await t.prisma.payment.count({ where: { transactionReference: ref, status: 'APPROVED' } })).toBe(1);
+  });
+
   it('Idempotency-Key returns the original declaration instead of a duplicate', async () => {
     const r = await riderWithSchedule(t, owner);
     const body = { amount: '250.00', method: 'MPESA', transactionReference: mpesa() };

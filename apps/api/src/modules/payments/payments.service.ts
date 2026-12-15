@@ -375,6 +375,10 @@ export class PaymentsService {
   /** Rule P6: an M-Pesa/bank reference can be approved only once per organisation. */
   private async assertReferenceFree(tx: Tx, organizationId: string, reference: string | null, exceptId?: string): Promise<void> {
     if (!reference) return;
+    // The rider lock does not cover two riders' payments carrying one reference: without this
+    // both approvals could pass the check before either commits. Held until the transaction ends;
+    // always taken after the rider lock, so the order is consistent.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${organizationId}:ref:${reference}`}, 0))`;
     const clash = await tx.payment.findFirst({
       where: { organizationId, transactionReference: reference, status: 'APPROVED', ...(exceptId ? { id: { not: exceptId } } : {}) },
       select: { id: true, receiptNumber: true },
