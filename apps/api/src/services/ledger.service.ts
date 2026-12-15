@@ -12,6 +12,7 @@ import {
   minDate,
   OBLIGATION_ELIGIBLE_RIDER_STATUSES,
   orgToday,
+  periodAmountCents,
   planPeriods,
   toCents,
   zonedDateTimeToInstant,
@@ -39,6 +40,15 @@ export interface RiderBalance {
   outstandingCents: number;
   creditCents: number;
   netCents: number;
+}
+
+/** Reason prefix of the correction made when a schedule is superseded mid-period. */
+export const SCHEDULE_END_REASON = 'Target changed from';
+
+type ScheduleRow = { frequency: 'DAILY' | 'WEEKLY' | 'CUSTOM'; amount: Prisma.Decimal; customIntervalDays: number | null };
+
+function planInput(s: ScheduleRow) {
+  return { frequency: s.frequency, amountCents: toCents(s.amount), customIntervalDays: s.customIntervalDays };
 }
 
 const OPEN_STATUSES = ['OPEN', 'PARTIALLY_SETTLED'] as const;
@@ -424,6 +434,7 @@ export class LedgerService {
         periodEnd: { gte: toDbDate(from) },
       },
       orderBy: { periodStart: 'asc' },
+      include: { schedule: true },
     });
     let count = 0;
     for (const o of rows) {
@@ -432,14 +443,60 @@ export class LedgerService {
       const effective = cents(o.amountDue) + cents(o.amountAdjusted);
       if (effective <= 0) continue;
       const length = diffDays(ps, pe) + 1;
-      const overlap = diffDays(maxDate(ps, from), minDate(pe, to)) + 1;
-      const waiver =
-        overlap >= length ? effective : Math.min(effective, Math.round((cents(o.amountDue) * overlap) / length / 100) * 100);
+      const overlapFrom = maxDate(ps, from);
+      const overlapTo = minDate(pe, to);
+      const overlap = diffDays(overlapFrom, overlapTo) + 1;
+      // Priced from the schedule, not amountDue / length: a period cut short by a target change
+      // keeps its original amountDue (immutable) but covers fewer days.
+      const waiver = overlap >= length ? effective : Math.min(effective, periodAmountCents(planInput(o.schedule), overlapFrom, overlapTo));
       if (waiver <= 0) continue;
       await this.applyAdjustment(tx, ctx, { organizationId, riderId, obligationId: o.id, type: 'WAIVER', signedCents: -waiver, reason });
       count++;
     }
     return count;
+  }
+
+  /**
+   * A schedule superseded mid-period (rule R1) stops on `lastDay`. Its obligation that runs past
+   * that day is shortened to end, and fall due, on `lastDay`, and the days it no longer covers
+   * are credited back with an audited CORRECTION_CREDIT (amountDue itself never changes).
+   * Without this a weekly target changed on a Wednesday charges the old full week on top of
+   * the new schedule's days. Caller holds the rider lock.
+   */
+  async endScheduleOn(
+    tx: Tx,
+    ctx: ActorContext,
+    input: { organizationId: string; scheduleId: string; lastDay: DateOnly; timezone: string; policy: { leave: boolean; sickOff: boolean } },
+  ): Promise<number> {
+    const lastDate = toDbDate(input.lastDay);
+    const o = await tx.paymentObligation.findFirst({
+      where: { organizationId: input.organizationId, scheduleId: input.scheduleId, periodStart: { lte: lastDate }, periodEnd: { gt: lastDate } },
+      include: { schedule: true },
+    });
+    if (!o) return 0;
+    const ps = dateToDateOnly(o.periodStart);
+    const pe = dateToDateOnly(o.periodEnd);
+    const nextDay = addDays(input.lastDay, 1);
+    const waived = await this.waivedDates(tx, input.organizationId, o.riderId, ps, pe, input.policy);
+    const plan = planInput(o.schedule);
+    const removed = periodAmountCents(plan, ps, pe, waived) - periodAmountCents(plan, ps, input.lastDay, waived);
+    const dueAt = zonedDateTimeToInstant(input.lastDay, o.schedule.dueTime, input.timezone);
+    await tx.paymentObligation.update({
+      where: { id: o.id },
+      data: { periodEnd: lastDate, ...(dueAt < o.dueAt ? { dueAt } : {}) },
+    });
+    const credit = Math.min(removed, Math.max(0, cents(o.amountDue) + cents(o.amountAdjusted)));
+    if (credit > 0) {
+      await this.applyAdjustment(tx, ctx, {
+        organizationId: input.organizationId,
+        riderId: o.riderId,
+        obligationId: o.id,
+        type: 'CORRECTION_CREDIT',
+        signedCents: -credit,
+        reason: `${SCHEDULE_END_REASON} ${nextDay}: ${nextDay} → ${pe} no longer on the old target`,
+      });
+    }
+    return credit;
   }
 
   // ── Balances ───────────────────────────────────────────────────────

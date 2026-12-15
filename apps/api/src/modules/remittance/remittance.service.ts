@@ -54,7 +54,17 @@ export class RemittanceService {
             `This rider already has a target for ${dateToDateOnly(lastGenerated.periodStart)}. The new schedule can start from ${addDays(dateToDateOnly(lastGenerated.periodStart), 1)}.`,
           );
         }
-        await tx.remittanceSchedule.update({ where: { id: current.id }, data: { effectiveTo: toDbDate(addDays(input.effectiveFrom, -1)) } });
+        const lastDay = addDays(input.effectiveFrom, -1);
+        await tx.remittanceSchedule.update({ where: { id: current.id }, data: { effectiveTo: toDbDate(lastDay) } });
+        // A period already generated past lastDay (the current week of a weekly target) is cut short.
+        const settings = await tx.organizationSettings.findUnique({ where: { organizationId: ctx.organizationId } });
+        await this.ledger.endScheduleOn(tx, ctx, {
+          organizationId: ctx.organizationId,
+          scheduleId: current.id,
+          lastDay,
+          timezone: ctx.timezone,
+          policy: { leave: settings?.waiveOnApprovedLeave ?? true, sickOff: settings?.waiveOnApprovedSickOff ?? true },
+        });
         // The old schedule generated through yesterday at most; the new one starts fresh.
         generatedThrough = null;
       }
