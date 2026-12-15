@@ -11,7 +11,6 @@ export default defineNuxtConfig({
   app: {
     head: {
       title: 'EndeshaPay',
-      titleTemplate: '%s · EndeshaPay',
       meta: [{ name: 'description', content: 'Manage your bodaboda fleet, riders and daily remittances in one place.' }],
     },
   },
