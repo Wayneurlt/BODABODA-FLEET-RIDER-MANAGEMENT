@@ -1,0 +1,131 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+import { addDays } from '@bodamanager/shared';
+import { env } from '../../config/env';
+import { toDbDate } from '../../common/format';
+import { PlatformSettingsCache } from '../../common/platform-settings.cache';
+import { ClockService, PrismaService } from '../../common/prisma.service';
+import { LedgerService } from '../../services/ledger.service';
+import { NotificationService } from '../../services/notification.service';
+import { DashboardService } from '../dashboard/dashboard.service';
+import { LeaveService } from '../leave/leave.service';
+
+const TZ = 'Africa/Nairobi';
+const PAST_DUE_GRACE_DAYS = 7;
+
+/**
+ * Scheduled jobs. Every job is idempotent and also has a lazy equivalent on the request path
+ * (ensureObligations runs before reads), so a missed run never corrupts the ledger.
+ * Disabled with JOBS_ENABLED=false (tests, extra API replicas).
+ */
+@Injectable()
+export class JobsService {
+  private readonly logger = new Logger('Jobs');
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly clock: ClockService,
+    private readonly ledger: LedgerService,
+    private readonly leave: LeaveService,
+    private readonly dashboard: DashboardService,
+    private readonly notifications: NotificationService,
+    private readonly settings: PlatformSettingsCache,
+  ) {}
+
+  private get enabled(): boolean {
+    return env().JOBS_ENABLED;
+  }
+
+  private liveOrgs() {
+    return this.prisma.organization.findMany({ where: { status: { in: ['TRIAL', 'ACTIVE'] } }, select: { id: true, timezone: true } });
+  }
+
+  @Cron('5 0 * * *', { timeZone: TZ })
+  async generateObligations(): Promise<number> {
+    if (!this.enabled) return 0;
+    let created = 0;
+    for (const org of await this.liveOrgs()) {
+      try {
+        created += await this.ledger.ensureObligations(org.id);
+      } catch (e) {
+        this.logger.error(`Obligation generation failed for ${org.id}: ${(e as Error).message}`);
+      }
+    }
+    this.logger.log(`Obligations generated: ${created}`);
+    return created;
+  }
+
+  /** Moves riders onto/off leave and sick-off as approved date ranges start and end. */
+  @Cron('10 0 * * *', { timeZone: TZ })
+  async syncLeaveStatuses(): Promise<number> {
+    if (!this.enabled) return 0;
+    let checked = 0;
+    for (const org of await this.liveOrgs()) {
+      const yesterday = toDbDate(addDays(this.ledger.today(org.timezone), -1));
+      const riders = await this.prisma.rider.findMany({
+        where: {
+          organizationId: org.id,
+          archivedAt: null,
+          OR: [
+            { status: { in: ['ON_LEAVE', 'SICK_OFF'] } },
+            { leaveRequests: { some: { status: 'APPROVED', endDate: { gte: yesterday } } } },
+            { sickOffs: { some: { status: 'APPROVED' } } },
+          ],
+        },
+        select: { id: true },
+      });
+      const ctx = this.ledger.systemContext(org.id, org.timezone);
+      for (const r of riders) {
+        try {
+          await this.leave.syncRiderStatus(this.prisma, ctx, org.id, r.id, org.timezone);
+          checked++;
+        } catch (e) {
+          this.logger.error(`Status sync failed for rider ${r.id}: ${(e as Error).message}`);
+        }
+      }
+    }
+    return checked;
+  }
+
+  /** Lapsed paid periods go PAST_DUE for a grace week, then EXPIRED; lapsed trials expire. */
+  @Cron('0 1 * * *', { timeZone: TZ })
+  async expireSubscriptions(): Promise<number> {
+    if (!this.enabled) return 0;
+    const now = this.clock.now();
+    const graceCutoff = new Date(now.getTime() - PAST_DUE_GRACE_DAYS * 86_400_000);
+    const [pastDue, expired, trials] = await this.prisma.$transaction([
+      this.prisma.subscription.updateMany({ where: { status: 'ACTIVE', currentPeriodEnd: { lt: now, gte: graceCutoff } }, data: { status: 'PAST_DUE' } }),
+      this.prisma.subscription.updateMany({ where: { status: { in: ['ACTIVE', 'PAST_DUE'] }, currentPeriodEnd: { lt: graceCutoff } }, data: { status: 'EXPIRED' } }),
+      this.prisma.subscription.updateMany({ where: { status: 'TRIALING', currentPeriodEnd: { lt: now } }, data: { status: 'EXPIRED' } }),
+    ]);
+    return pastDue.count + expired.count + trials.count;
+  }
+
+  /** Reminds owners/managers about documents expiring in exactly N days (N = org setting, 7, 1, 0). */
+  @Cron('0 7 * * *', { timeZone: TZ })
+  async expiryReminders(): Promise<number> {
+    if (!this.enabled) return 0;
+    if (!(await this.settings.get()).notifications.expiryReminders) return 0;
+    let sent = 0;
+    for (const org of await this.liveOrgs()) {
+      const settings = await this.prisma.organizationSettings.findUnique({ where: { organizationId: org.id } });
+      const marks = new Set([settings?.expiryReminderDays ?? 30, 7, 1, 0]);
+      const alerts = (await this.dashboard.expiring(org.id, this.ledger.today(org.timezone))).filter((a) => marks.has(a.daysLeft));
+      if (!alerts.length) continue;
+      const managers = await this.notifications.managersOf(org.id);
+      for (const a of alerts) {
+        await this.notifications.notify({
+          organizationId: org.id,
+          userIds: managers,
+          type: 'DOCUMENT_EXPIRING',
+          title: a.daysLeft === 0 ? `${a.label} expires today` : `${a.label} expires in ${a.daysLeft} day${a.daysLeft === 1 ? '' : 's'}`,
+          body: `Renew before ${a.expiresOn} to stay compliant.`,
+          entityType: a.entityType,
+          entityId: a.entityId,
+        });
+        sent++;
+      }
+    }
+    return sent;
+  }
+}
