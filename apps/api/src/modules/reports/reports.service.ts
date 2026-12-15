@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '@bodamanager/database';
+import { Prisma } from '@bodamanager/database';
 import {
   diffDays,
   eachDay,
   fromCents,
   startOfMonth,
   startOfWeek,
+  zonedDayRange,
   type CollectionsReport,
   type DateOnly,
   type ExpenseReport,
@@ -23,7 +24,7 @@ import type { reportQuery } from '@bodamanager/validation';
 import type { TenantContext } from '../../common/context';
 import { fieldError } from '../../common/errors';
 import { cents, dateOnly, motorbikeRef, MOTORBIKE_REF_SELECT, rate, RIDER_REF_SELECT, riderRef, toDbDate } from '../../common/format';
-import { PrismaService } from '../../common/prisma.service';
+import { ClockService, PrismaService } from '../../common/prisma.service';
 import type { TableColumn } from '../../services/documents';
 import { LedgerService } from '../../services/ledger.service';
 import { PAYMENT_INCLUDE } from '../../services/mappers';
@@ -61,6 +62,7 @@ export class ReportsService {
     private readonly prisma: PrismaService,
     private readonly ledger: LedgerService,
     private readonly payments: PaymentsService,
+    private readonly clock: ClockService,
   ) {}
 
   async run(ctx: TenantContext, kind: ReportKind, q: ReportQuery): Promise<ReportResult> {
@@ -251,23 +253,54 @@ export class ReportsService {
   // ── Outstanding ───────────────────────────────────────
 
   /**
-   * Balances as of `to`: obligations whose period started on or before `to`, valued at their
-   * current settlement state. (A historical "as at" snapshot would need allocation dates; see known gaps.)
+   * Balances as they stood at the end of `to` (or now, for today). Rebuilt from dated ledger rows
+   * rather than the obligation caches: adjustments made by then, allocations made by then and not
+   * reversed by then, and credit on payments that were approved (and not yet reversed) by then.
+   * Later approvals, reversals and corrections do not rewrite a past report.
    */
   private async outstanding(ctx: TenantContext, q: ReportQuery & { from: DateOnly; to: DateOnly }, today: DateOnly): Promise<ReportResult<OutstandingReport>> {
     const asOf = q.to > today ? today : q.to;
-    const open = await this.prisma.paymentObligation.findMany({
-      where: {
-        organizationId: ctx.organizationId,
-        status: { in: ['OPEN', 'PARTIALLY_SETTLED'] },
-        periodStart: { lte: toDbDate(asOf) },
-        ...(q.riderId ? { riderId: q.riderId } : {}),
-        ...(q.motorbikeId ? { motorbikeId: q.motorbikeId } : {}),
-      },
-      select: { riderId: true, periodEnd: true, amountDue: true, amountAdjusted: true, amountSettled: true },
-    });
-    const balances = await this.ledger.balances(this.prisma, ctx.organizationId, q.riderId ? [q.riderId] : undefined);
-    const riderIds = [...new Set([...open.map((o) => o.riderId), ...[...balances.entries()].filter(([, b]) => b.creditCents > 0).map(([id]) => id)])];
+    const dayEnd = zonedDayRange(asOf, ctx.timezone).end;
+    const now = this.clock.now();
+    const at = dayEnd < now ? dayEnd : now;
+    const org = ctx.organizationId;
+    const riderFilter = q.riderId ? Prisma.sql`AND o."riderId" = ${q.riderId}` : Prisma.empty;
+    const bikeFilter = q.motorbikeId ? Prisma.sql`AND o."motorbikeId" = ${q.motorbikeId}` : Prisma.empty;
+    const [owed, credits] = await Promise.all([
+      this.prisma.$queryRaw<Array<{ riderId: string; owed: Prisma.Decimal; oldest: Date }>>`
+        SELECT o."riderId", SUM(o.owed) AS owed, MIN(o."periodEnd") AS oldest
+        FROM (
+          SELECT o."riderId", o."periodEnd",
+            o."amountDue"
+              + COALESCE((SELECT SUM(a.amount) FROM "PaymentAdjustment" a
+                          WHERE a."obligationId" = o.id AND a."createdAt" < ${at}), 0)
+              - COALESCE((SELECT SUM(l.amount) FROM "PaymentAllocation" l
+                          WHERE l."obligationId" = o.id AND l."createdAt" < ${at}
+                            AND (l."reversedAt" IS NULL OR l."reversedAt" >= ${at})), 0) AS owed
+          FROM "PaymentObligation" o
+          WHERE o."organizationId" = ${org} AND o."periodStart" <= ${toDbDate(asOf)} ${riderFilter} ${bikeFilter}
+        ) o
+        WHERE o.owed > 0
+        GROUP BY o."riderId"`,
+      this.prisma.$queryRaw<Array<{ riderId: string; credit: Prisma.Decimal }>>`
+        SELECT p."riderId", SUM(p.credit) AS credit
+        FROM (
+          SELECT p."riderId",
+            p.amount - COALESCE((SELECT SUM(l.amount) FROM "PaymentAllocation" l
+                                 WHERE l."paymentId" = p.id AND l."createdAt" < ${at}
+                                   AND (l."reversedAt" IS NULL OR l."reversedAt" >= ${at})), 0) AS credit
+          FROM "Payment" p
+          WHERE p."organizationId" = ${org} AND p."reviewedAt" < ${at}
+            AND (p.status = 'APPROVED' OR (p.status = 'REVERSED' AND p."reversedAt" >= ${at}))
+            ${q.riderId ? Prisma.sql`AND p."riderId" = ${q.riderId}` : Prisma.empty}
+        ) p
+        WHERE p.credit > 0
+        GROUP BY p."riderId"`,
+    ]);
+    const owedBy = new Map(owed.map((o) => [o.riderId, o]));
+    // A motorbike filter scopes obligations; credit belongs to the rider, so it is shown only for riders in scope.
+    const creditBy = new Map(credits.filter((c) => !q.motorbikeId || owedBy.has(c.riderId)).map((c) => [c.riderId, cents(c.credit)]));
+    const riderIds = [...new Set([...owedBy.keys(), ...creditBy.keys()])];
     const riders = await this.prisma.rider.findMany({
       where: { organizationId: ctx.organizationId, id: { in: riderIds } },
       select: { ...RIDER_REF_SELECT, assignments: { where: { endsAt: null }, select: { motorbike: { select: MOTORBIKE_REF_SELECT } }, take: 1 } },
@@ -275,10 +308,10 @@ export class ReportsService {
     const totals = { outstanding: 0, credit: 0 };
     const rows: OutstandingReport['rows'] = riders
       .map((r) => {
-        const mine = open.filter((o) => o.riderId === r.id);
-        const outstanding = mine.reduce((s, o) => s + Math.max(0, effective(o) - cents(o.amountSettled)), 0);
-        const credit = balances.get(r.id)?.creditCents ?? 0;
-        const oldest = mine.map((o) => dateOnly(o.periodEnd)).sort()[0] ?? null;
+        const mine = owedBy.get(r.id);
+        const outstanding = mine ? cents(mine.owed) : 0;
+        const credit = creditBy.get(r.id) ?? 0;
+        const oldest = mine ? dateOnly(mine.oldest) : null;
         totals.outstanding += outstanding;
         totals.credit += credit;
         return {

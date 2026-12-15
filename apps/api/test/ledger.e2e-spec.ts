@@ -1,5 +1,5 @@
 import { addDays, zonedDateTimeToInstant, type DateOnly } from '@bodamanager/shared';
-import { bootApp, registerOwner, riderWithSchedule, TZ, type Owner, type TestApp } from './helpers';
+import { bootApp, declare, registerOwner, riderWithSchedule, TZ, type Owner, type TestApp } from './helpers';
 
 const dow = (d: DateOnly) => new Date(`${d}T12:00:00Z`).getUTCDay();
 
@@ -85,5 +85,27 @@ describe('ledger corrections', () => {
 
     const debits = await t.prisma.paymentAdjustment.findMany({ where: { riderId: r.riderId, type: 'CORRECTION_DEBIT' } });
     expect(debits).toHaveLength(1);
+  });
+  it('the outstanding report as of a past day ignores later approvals and reversals', async () => {
+    const r = await riderWithSchedule(t, owner, { amount: '500.00' });
+    const report = async (asOf: DateOnly) =>
+      (await owner.get(`/org/reports/outstanding?from=${asOf}&to=${asOf}&riderId=${r.riderId}`).expect(200)).body;
+
+    // Day 0: KES 500 owed. Day 1: the rider pays 1,200, which settles both days with 200 left over.
+    at(addDays(t.today, 1));
+    const p = await declare(r, '1200.00');
+    await owner.post(`/org/payments/${p.id}/approve`, {}).expect(200);
+
+    const past = await report(t.today);
+    expect(past.rows).toHaveLength(1);
+    expect(past.rows[0]).toMatchObject({ outstanding: '500.00', credit: '0.00', oldestDue: t.today });
+    const now = await report(addDays(t.today, 1));
+    expect(now.rows[0]).toMatchObject({ outstanding: '0.00', credit: '200.00' });
+
+    // Reversing the payment on day 2 leaves day 1's picture as it was.
+    at(addDays(t.today, 2));
+    await owner.post(`/org/payments/${p.id}/reverse`, { reason: 'Customer chargeback' }).expect(200);
+    expect((await report(addDays(t.today, 1))).rows[0]).toMatchObject({ outstanding: '0.00', credit: '200.00' });
+    expect((await report(addDays(t.today, 2))).rows[0]).toMatchObject({ outstanding: '1500.00', credit: '0.00' });
   });
 });
