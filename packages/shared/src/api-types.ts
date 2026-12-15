@@ -841,6 +841,12 @@ export interface AdminUserListItem {
   createdAt: Instant;
 }
 
+/** One-time sign-in details after platform staff reset someone's password. */
+export interface AdminPasswordReset {
+  login: string;
+  temporaryPassword: string;
+}
+
 export interface AdminUserDetail extends AdminUserListItem {
   authEvents: Array<{ id: string; type: string; ip: string | null; userAgent: string | null; at: Instant }>;
   activeSessions: number;

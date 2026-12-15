@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { addManager, bootApp, declare, login, registerOwner, riderWithSchedule, type Owner, type RiderFixture, type TestApp } from './helpers';
+import { addManager, bootApp, declare, login, PASSWORD, registerOwner, riderWithSchedule, type Owner, type RiderFixture, type TestApp } from './helpers';
 import { hashPassword } from '../src/services/org-factory.service';
 
 describe('tenant isolation', () => {
@@ -112,6 +112,27 @@ describe('permissions', () => {
     expect(JSON.stringify(detail.body)).not.toContain('nationalId');
     // Platform staff cannot step into a tenant.
     await request(t.http).get('/api/v1/org/riders').set(auth).set('X-Organization-Id', owner.orgId).expect(403);
+  });
+
+  it('platform admins reset owner passwords, but not their own or a rider password', async () => {
+    const email = `reset-admin-${Date.now()}@endeshapay.local`;
+    const admin = await t.prisma.user.create({ data: { email, fullName: 'Admin', passwordHash: await hashPassword('Admin2026pass'), platformRole: 'SUPER_ADMIN' } });
+    const auth = { Authorization: `Bearer ${await login(t, email, 'Admin2026pass', 'admin')}` };
+    const target = await registerOwner(t, 'Reset Fleet');
+
+    const res = await request(t.http).post(`/api/v1/admin/users/${target.userId}/reset-password`).set(auth).send({}).expect(200);
+    expect(res.body.login).toBe(target.phone);
+    // Old sessions end, the old password stops working and the one-time password must be replaced.
+    await target.get('/org/riders').expect(401);
+    await request(t.http).post('/api/v1/auth/login').send({ identifier: target.phone, password: PASSWORD, app: 'owner' }).expect(401);
+    const fresh = await request(t.http).post('/api/v1/auth/login').send({ identifier: target.phone, password: res.body.temporaryPassword, app: 'owner' }).expect(200);
+    expect(fresh.body.user.mustChangePassword).toBe(true);
+    expect(await t.prisma.auditLog.count({ where: { action: 'admin.user.reset_password', entityId: target.userId } })).toBe(1);
+
+    await request(t.http).post(`/api/v1/admin/users/${admin.id}/reset-password`).set(auth).send({}).expect(403);
+    const riderUser = await t.prisma.rider.findUniqueOrThrow({ where: { id: rider.riderId }, select: { userId: true } });
+    await request(t.http).post(`/api/v1/admin/users/${riderUser.userId}/reset-password`).set(auth).send({}).expect(403);
+    await owner.post(`/admin/users/${target.userId}/reset-password`, {}).expect(403);
   });
 
   it('plan limits return 402 PLAN_LIMIT_REACHED', async () => {

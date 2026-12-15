@@ -94,6 +94,13 @@ export class AdminController {
     return this.admin.setUserStatus(ctx, id, body);
   }
 
+  @HttpCode(200)
+  @Post('users/:id/reset-password')
+  @RequirePermission('platform.users.write')
+  resetUserPassword(@Platform() ctx: PlatformContext, @Param('id') id: string) {
+    return this.admin.resetUserPassword(ctx, id);
+  }
+
   @Get('plans')
   @RequirePermission('platform.dashboard')
   plans() {

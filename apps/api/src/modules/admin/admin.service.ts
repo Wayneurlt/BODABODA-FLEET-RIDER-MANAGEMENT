@@ -9,6 +9,7 @@ import {
   startOfMonth,
   zonedDayRange,
   type AdminCreatedOrganization,
+  type AdminPasswordReset,
   type AdminDashboard,
   type AdminOrganizationDetail,
   type AdminOrganizationListItem,
@@ -382,6 +383,27 @@ export class AdminService {
       });
     });
     return this.user(id);
+  }
+
+  /**
+   * Gives an owner, manager or staff member a one-time password. They must choose their own at the
+   * next sign in, and every existing session ends. Not for your own account (use Change password)
+   * and not for riders: a rider's password is reset by their fleet, which knows how to reach them.
+   */
+  async resetUserPassword(ctx: PlatformContext, id: string): Promise<AdminPasswordReset> {
+    if (id === ctx.userId) throw forbidden('Use Change password to change your own password');
+    const password = temporaryPassword();
+    let login = '';
+    await this.prisma.tx(async (tx) => {
+      const u = await tx.user.findUnique({ where: { id }, include: this.USER_INCLUDE });
+      if (!u) throw notFound('User');
+      if (isRiderOnly(u)) throw forbidden("A rider's password is reset by their fleet owner from the rider's page");
+      login = u.email ?? u.phone ?? '';
+      await tx.user.update({ where: { id }, data: { passwordHash: await hashPassword(password), mustChangePassword: true } });
+      await tx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: this.clock.now() } });
+      await this.audit.record(tx, ctx, { organizationId: null, action: 'admin.user.reset_password', entityType: 'User', entityId: id });
+    });
+    return { login, temporaryPassword: password };
   }
 
   // ── Plans ─────────────────────────────────────────────
