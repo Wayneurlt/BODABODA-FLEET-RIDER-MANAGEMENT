@@ -831,6 +831,8 @@ export interface AdminUserListItem {
   fullName: string;
   email: string | null;
   phone: string | null;
+  /** Rider-only account: name, phone and email are masked for platform staff. */
+  masked: boolean;
   status: UserStatus;
   type: 'owner' | 'rider' | 'platform';
   platformRole: PlatformRole | null;

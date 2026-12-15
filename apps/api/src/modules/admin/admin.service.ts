@@ -4,6 +4,7 @@ import {
   addDays,
   fromCents,
   instantToDateOnly,
+  normalisePhone,
   orgToday,
   startOfMonth,
   zonedDayRange,
@@ -307,12 +308,19 @@ export class AdminService {
     rider: { select: { organization: { select: { id: true, name: true } } } },
   } satisfies Prisma.UserInclude;
 
+  /**
+   * Riders are their fleet's employees, not platform customers: the console shows a rider-only
+   * account with its name and contact details masked (enough to confirm a match when helping
+   * with a sign-in), never the full record.
+   */
   private userItem(u: Prisma.UserGetPayload<{ include: AdminService['USER_INCLUDE'] }>): AdminUserListItem {
+    const masked = isRiderOnly(u);
     return {
       id: u.id,
-      fullName: u.fullName,
-      email: u.email,
-      phone: u.phone,
+      fullName: masked ? maskName(u.fullName) : u.fullName,
+      email: masked ? maskEmail(u.email) : u.email,
+      phone: masked ? maskPhone(u.phone) : u.phone,
+      masked,
       status: u.status,
       type: u.platformRole ? 'platform' : u.rider ? 'rider' : 'owner',
       platformRole: u.platformRole,
@@ -331,9 +339,7 @@ export class AdminService {
       ...(q.type === 'platform' ? { platformRole: { not: null } } : {}),
       ...(q.type === 'rider' ? { rider: { isNot: null } } : {}),
       ...(q.type === 'owner' ? { platformRole: null, memberships: { some: {} } } : {}),
-      ...(q.q
-        ? { OR: [{ fullName: { contains: q.q, mode: 'insensitive' } }, { email: { contains: q.q.toLowerCase() } }, { phone: { contains: q.q } }] }
-        : {}),
+      ...(q.q ? { OR: userSearch(q.q) } : {}),
     };
     const [rows, total] = await Promise.all([
       this.prisma.user.findMany({ where, include: this.USER_INCLUDE, orderBy: { createdAt: 'desc' }, ...pageArgs(q) }),
@@ -625,4 +631,42 @@ function planDto(
 
 function subscriptionPaymentDto(p: { id: string; amount: Prisma.Decimal; method: SubscriptionPaymentDto['method']; reference: string | null; paidAt: Date; periodStart: Date; periodEnd: Date }): SubscriptionPaymentDto {
   return { id: p.id, amount: money(p.amount), method: p.method, reference: p.reference, paidAt: iso(p.paidAt), periodStart: iso(p.periodStart), periodEnd: iso(p.periodEnd) };
+}
+
+const RIDER_ONLY: Prisma.UserWhereInput = { platformRole: null, rider: { isNot: null }, memberships: { none: { status: 'ACTIVE' } } };
+
+/** Free-text search covers owners, managers and staff; a rider is found only by their full phone number. */
+function userSearch(text: string): Prisma.UserWhereInput[] {
+  const phone = normalisePhone(text);
+  return [
+    {
+      NOT: RIDER_ONLY,
+      OR: [{ fullName: { contains: text, mode: 'insensitive' } }, { email: { contains: text.toLowerCase() } }, { phone: { contains: text } }],
+    },
+    ...(phone ? [{ ...RIDER_ONLY, phone }] : []),
+  ];
+}
+
+function isRiderOnly(u: { platformRole: unknown; rider: unknown; memberships: unknown[] }): boolean {
+  return !u.platformRole && !!u.rider && u.memberships.length === 0;
+}
+
+/** "Jane Wanjiku Mwangi" → "Jane M." */
+export function maskName(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length < 2) return `${parts[0]?.[0] ?? ''}•••`;
+  return `${parts[0]} ${parts[parts.length - 1]![0]}.`;
+}
+
+/** "+254712345678" → "+2547•••••678" */
+export function maskPhone(phone: string | null): string | null {
+  if (!phone) return null;
+  return phone.length > 8 ? `${phone.slice(0, 5)}${'•'.repeat(phone.length - 8)}${phone.slice(-3)}` : '•••';
+}
+
+/** "jane.m@example.com" → "j•••@example.com" */
+export function maskEmail(email: string | null): string | null {
+  if (!email) return null;
+  const at = email.indexOf('@');
+  return at > 0 ? `${email[0]}•••${email.slice(at)}` : '•••';
 }
