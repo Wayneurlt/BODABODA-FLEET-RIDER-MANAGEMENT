@@ -123,6 +123,22 @@ describe('permissions', () => {
     expect(res.body.error.code).toBe('PLAN_LIMIT_REACHED');
   });
 
+  it('an ended trial or subscription blocks adding riders and motorbikes (402 SUBSCRIPTION_INACTIVE)', async () => {
+    const lapsed = await registerOwner(t, 'Lapsed Fleet');
+    // The trial ran out yesterday but the expiry job has not run yet: still blocked.
+    await t.prisma.subscription.updateMany({ where: { organizationId: lapsed.orgId }, data: { currentPeriodEnd: new Date(t.clock.now().getTime() - 86_400_000) } });
+    const res = await lapsed.post('/org/motorbikes', { registrationNumber: 'KMZY 001Z', make: 'TVS', model: 'HLX' }).expect(402);
+    expect(res.body.error.code).toBe('SUBSCRIPTION_INACTIVE');
+
+    // A paid subscription within its grace week still works; past it, it does not.
+    await t.prisma.subscription.updateMany({ where: { organizationId: lapsed.orgId }, data: { status: 'PAST_DUE' } });
+    await lapsed.post('/org/motorbikes', { registrationNumber: 'KMZY 002Z', make: 'TVS', model: 'HLX' }).expect(201);
+    await t.prisma.subscription.updateMany({ where: { organizationId: lapsed.orgId }, data: { status: 'EXPIRED' } });
+    await lapsed.post('/org/motorbikes', { registrationNumber: 'KMZY 003Z', make: 'TVS', model: 'HLX' }).expect(402);
+    // Existing data stays readable.
+    await lapsed.get('/org/motorbikes').expect(200);
+  });
+
   it('maintenance mode blocks tenants with 503 but not platform staff or auth', async () => {
     await t.prisma.platformSetting.upsert({
       where: { key: 'platform' },

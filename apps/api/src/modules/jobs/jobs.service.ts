@@ -7,11 +7,11 @@ import { PlatformSettingsCache } from '../../common/platform-settings.cache';
 import { ClockService, PrismaService } from '../../common/prisma.service';
 import { LedgerService } from '../../services/ledger.service';
 import { NotificationService } from '../../services/notification.service';
+import { PAST_DUE_GRACE_DAYS } from '../../services/plan-limits.service';
 import { DashboardService } from '../dashboard/dashboard.service';
 import { LeaveService } from '../leave/leave.service';
 
 const TZ = 'Africa/Nairobi';
-const PAST_DUE_GRACE_DAYS = 7;
 
 /**
  * Scheduled jobs. Every job is idempotent and also has a lazy equivalent on the request path
