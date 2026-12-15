@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyRateCents, planPeriods, type SchedulePlanInput } from '../src/schedule';
+import { dailyRateCents, periodAmountCents, periodLength, planPeriods, type SchedulePlanInput } from '../src/schedule';
 import { orgToday, zonedDateTimeToInstant, zonedDayRange } from '../src/dates';
 
 const daily: SchedulePlanInput = {
@@ -59,6 +59,57 @@ describe('planPeriods — WEEKLY', () => {
     const waived = new Set(['2026-03-09', '2026-03-10']);
     const p = planPeriods(weekly, { from: '2026-03-08', to: '2026-03-08', waivedDates: waived });
     expect(p[0]).toMatchObject({ amountCents: 250_000, waivedDays: 2, waived: false });
+  });
+});
+
+describe('planPeriods — superseded schedule', () => {
+  it('clips the last WEEKLY period to effectiveTo, pro-rated and due that day', () => {
+    const ended: SchedulePlanInput = {
+      frequency: 'WEEKLY',
+      amountCents: 350_000,
+      restDays: [],
+      weeklyDueDay: 6,
+      effectiveFrom: '2026-03-01',
+      effectiveTo: '2026-03-10', // Tuesday
+    };
+    const p = planPeriods(ended, { from: '2026-03-08', to: '2026-03-20' });
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatchObject({ periodStart: '2026-03-08', periodEnd: '2026-03-10', dueDate: '2026-03-10', amountCents: 150_000 });
+  });
+
+  it('clips the last CUSTOM period to effectiveTo', () => {
+    const p = planPeriods(
+      { frequency: 'CUSTOM', amountCents: 100_000, restDays: [], customIntervalDays: 4, effectiveFrom: '2026-03-01', effectiveTo: '2026-03-06' },
+      { from: '2026-03-01', to: '2026-03-10' },
+    );
+    expect(p.map((x) => [x.periodStart, x.periodEnd, x.amountCents])).toEqual([
+      ['2026-03-01', '2026-03-04', 100_000],
+      ['2026-03-05', '2026-03-06', 50_000],
+    ]);
+  });
+});
+
+describe('periodAmountCents', () => {
+  const weekly = { frequency: 'WEEKLY' as const, amountCents: 350_000 };
+
+  it('matches planPeriods for a full and a partial week', () => {
+    expect(periodAmountCents(weekly, '2026-03-08', '2026-03-14')).toBe(350_000);
+    expect(periodAmountCents(weekly, '2026-03-08', '2026-03-10')).toBe(150_000);
+  });
+
+  it('skips waived days and returns 0 for an empty range', () => {
+    expect(periodAmountCents(weekly, '2026-03-08', '2026-03-14', new Set(['2026-03-09']))).toBe(300_000);
+    expect(periodAmountCents(weekly, '2026-03-10', '2026-03-09')).toBe(0);
+  });
+
+  it('counts non-waived days for DAILY', () => {
+    expect(periodAmountCents({ frequency: 'DAILY', amountCents: 50_000 }, '2026-03-02', '2026-03-04', new Set(['2026-03-03']))).toBe(100_000);
+  });
+
+  it('knows period lengths', () => {
+    expect(periodLength({ frequency: 'DAILY' })).toBe(1);
+    expect(periodLength({ frequency: 'WEEKLY' })).toBe(7);
+    expect(periodLength({ frequency: 'CUSTOM', customIntervalDays: 5 })).toBe(5);
   });
 });
 

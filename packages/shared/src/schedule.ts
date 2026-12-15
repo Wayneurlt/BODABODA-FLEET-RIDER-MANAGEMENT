@@ -69,7 +69,7 @@ export function planPeriods(schedule: SchedulePlanInput, opts: PlanOptions): Pla
         const start = maxDate(addDays(end, -6), schedule.effectiveFrom);
         if (start > windowTo) break;
         if (start < windowFrom) continue;
-        periods.push(buildMultiDayPeriod(schedule.amountCents, start, end, 7, waived));
+        periods.push(buildMultiDayPeriod(schedule.amountCents, start, clipToSchedule(end, schedule), 7, waived));
       }
       return periods;
     }
@@ -80,11 +80,40 @@ export function planPeriods(schedule: SchedulePlanInput, opts: PlanOptions): Pla
       // Jump to the first period whose start is >= windowFrom.
       const skip = Math.max(0, Math.ceil(diffDays(schedule.effectiveFrom, windowFrom) / n));
       for (let start = addDays(schedule.effectiveFrom, skip * n); start <= windowTo; start = addDays(start, n)) {
-        periods.push(buildMultiDayPeriod(schedule.amountCents, start, addDays(start, n - 1), n, waived));
+        periods.push(buildMultiDayPeriod(schedule.amountCents, start, clipToSchedule(addDays(start, n - 1), schedule), n, waived));
       }
       return periods;
     }
   }
+}
+
+/**
+ * A schedule that ends mid-period (it was superseded by a new target) only covers its own days:
+ * the last period is shortened to end on effectiveTo, is due that day and is pro-rated.
+ */
+function clipToSchedule(end: DateOnly, schedule: SchedulePlanInput): DateOnly {
+  return schedule.effectiveTo ? minDate(end, schedule.effectiveTo) : end;
+}
+
+/** Days in a full period of this schedule (1 for DAILY). */
+export function periodLength(schedule: Pick<SchedulePlanInput, 'frequency' | 'customIntervalDays'>): number {
+  return schedule.frequency === 'DAILY' ? 1 : schedule.frequency === 'WEEKLY' ? 7 : Math.max(1, schedule.customIntervalDays ?? 1);
+}
+
+/**
+ * What the days [start, end] of one period should cost under this schedule, skipping waived
+ * dates. Same rounding as planPeriods (whole shillings), so ledger corrections made after the
+ * fact land exactly where a fresh plan would.
+ */
+export function periodAmountCents(
+  schedule: Pick<SchedulePlanInput, 'frequency' | 'amountCents' | 'customIntervalDays'>,
+  start: DateOnly,
+  end: DateOnly,
+  waived: ReadonlySet<DateOnly> = new Set(),
+): Cents {
+  if (end < start) return 0;
+  if (schedule.frequency === 'DAILY') return eachDay(start, end).filter((d) => !waived.has(d)).length * schedule.amountCents;
+  return buildMultiDayPeriod(schedule.amountCents, start, end, periodLength(schedule), waived).amountCents;
 }
 
 function buildMultiDayPeriod(
