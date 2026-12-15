@@ -1,0 +1,28 @@
+{
+  "name": "@bodamanager/database",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prisma schema, migrations and generated client",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "prisma",
+    "prisma.config.ts"
+  ],
+  "scripts": {
+    "generate": "prisma generate",
+    "migrate:dev": "prisma migrate dev",
+    "migrate:deploy": "prisma migrate deploy",
+    "migrate:reset": "prisma migrate reset --force --skip-seed",
+    "studio": "prisma studio",
+    "validate": "prisma validate"
+  },
+  "dependencies": {
+    "@prisma/client": "~6.19.0"
+  },
+  "devDependencies": {
+    "prisma": "~6.19.0"
+  }
+}
