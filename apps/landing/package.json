@@ -1,0 +1,25 @@
+{
+  "name": "@endeshapay/landing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev --port 3004",
+    "build": "nuxt generate",
+    "preview": "nuxt preview --port 3004",
+    "postinstall": "nuxt prepare",
+    "typecheck": "nuxt typecheck"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.2.0",
+    "@tailwindcss/vite": "^4.1.0",
+    "lucide-vue-next": "^1.0.0",
+    "nuxt": "^4.1.0",
+    "tailwindcss": "^4.1.0",
+    "vue": "^3.5.0",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "vue-tsc": "^3.0.0"
+  }
+}

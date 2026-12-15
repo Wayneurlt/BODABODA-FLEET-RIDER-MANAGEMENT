@@ -1,0 +1,81 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+/* Same tokens as the apps (colours, radii, type scale), so the landing page and the apps match. */
+@import '../../../../../packages/ui/app/assets/css/tokens.css';
+
+@source '../../';
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+    scroll-padding-top: 4.5rem;
+  }
+  a, button, summary, [role='button'] {
+    touch-action: manipulation;
+  }
+  html, body {
+    overflow-x: clip;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans text-body;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  h1, h2, h3 {
+    @apply text-ink;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-400);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-brand-200);
+    color: var(--color-brand-950);
+  }
+  summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@layer components {
+  .lp-container {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+  }
+  .lp-eyebrow {
+    @apply text-caption font-bold uppercase tracking-[0.12em] text-brand-600;
+  }
+  .lp-btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-control px-5 text-body font-bold transition-[transform,background-color,box-shadow] duration-150 active:scale-[0.98];
+  }
+  .lp-btn-primary {
+    @apply bg-brand-700 text-white shadow-cta hover:bg-brand-800;
+  }
+  .lp-btn-lime {
+    @apply bg-lime text-brand-950 shadow-[0_8px_20px_rgb(0_0_0/0.18)] hover:bg-brand-300;
+  }
+  .lp-btn-ghost-light {
+    @apply border border-white/30 bg-white/10 text-white hover:bg-white/20;
+  }
+  .lp-card {
+    @apply rounded-card border border-line bg-surface shadow-card;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
