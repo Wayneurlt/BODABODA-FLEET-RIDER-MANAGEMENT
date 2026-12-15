@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for a new EndeshaPay release every 2 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+Unit=bodamanager-deploy.service
+
+[Install]
+WantedBy=timers.target

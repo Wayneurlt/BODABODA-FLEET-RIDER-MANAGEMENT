@@ -1,0 +1,45 @@
+# EndeshaPay on the shared VPS (13.140.146.53), next to the book store.
+# HTTPS is done by the book store's nginx (it owns ports 80/443). It reaches these containers
+# over the "bodamanager-edge" network (see nginx/bodamanager.conf):
+#   /api/*      -> bodamanager-api:4000   (direct, so the API sees one proxy hop: trust proxy = 1)
+#   everything  -> bodamanager-web:80     (Caddy, plain HTTP, picks the site by Host)
+# autodeploy.sh copies this file to /srv/bodamanager and runs it from there.
+# Server paths keep the old "bodamanager" name on purpose: renaming them means downtime.
+name: bodamanager
+services:
+  api:
+    image: bodamanager-api:latest
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      COOKIE_SECURE: "true"
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_DIR: /data/storage
+    volumes:
+      # Receipts, photos and documents (uid 10001). Back this folder up.
+      - /srv/bodamanager/storage:/data/storage
+    # ONE api container only: background jobs run inside it.
+    networks:
+      edge: { aliases: [bodamanager-api] }
+    restart: unless-stopped
+    logging: { driver: json-file, options: { max-size: "20m", max-file: "5" } }
+
+  web:
+    image: caddy:2
+    env_file: .env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Published copies (autodeploy.sh), not the build folders, so a build in progress never shows.
+      - ./site/owner:/srv/owner:ro
+      - ./site/rider:/srv/rider:ro
+      - ./site/admin:/srv/admin:ro
+      - ./site/landing:/srv/landing:ro
+    networks:
+      edge: { aliases: [bodamanager-web] }
+    restart: unless-stopped
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+networks:
+  edge:
+    name: bodamanager-edge
