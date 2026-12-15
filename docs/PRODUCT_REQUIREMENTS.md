@@ -1,4 +1,4 @@
-# BodaManager — Product Requirements
+# EndeshaPay — Product Requirements
 
 > Status: v1.0 (MVP scope locked) · Market: Kenya first, East/Central Africa next · Currency: KES · Timezone default: Africa/Nairobi
 
@@ -32,7 +32,7 @@ Three principles:
 | **Owner** (Mama Wanjiru, 6 bikes) | Owns bikes, employs riders, often has a day job | Phone + occasional laptop | "Who has paid today, who owes me, and is the business profitable?" |
 | **Fleet manager** (future: owner's staff) | Runs a larger fleet or leasing business for an owner | Laptop | Approves payments and leave in bulk, keeps records clean |
 | **Rider** (Kevo, 24) | Rides one assigned bike, pays a daily target | Entry-level Android, 2–3G | "What do I owe today, did my boss receive my money, can I take Friday off?" |
-| **Platform admin** (BodaManager staff) | Runs the SaaS | Laptop | Onboard organisations, manage plans and subscriptions, keep the platform healthy |
+| **Platform admin** (EndeshaPay staff) | Runs the SaaS | Laptop | Onboard organisations, manage plans and subscriptions, keep the platform healthy |
 
 ## 4. The three products
 
@@ -40,7 +40,7 @@ These are three separate applications, each with its own URL, shell, navigation 
 
 | | Platform Admin | Owner | Rider |
 |---|---|---|---|
-| URL (prod) | `admin.bodamanager.co.ke` | `app.bodamanager.co.ke` | `rider.bodamanager.co.ke` |
+| URL (prod) | `admin.endeshapay.com` | `app.endeshapay.com` | `rider.endeshapay.com` |
 | Layout | Dark sidebar, dense tables | Light sidebar, cards + tables, financial focus | Mobile app shell, bottom tab bar |
 | Visual tone | Neutral "console" (charcoal + lime accent) | Brand olive/lime, gradient hero | Brand gradient header, oversized touch targets |
 | Data scope | Platform aggregates; no tenant PII by default | One organisation | One rider's own records |

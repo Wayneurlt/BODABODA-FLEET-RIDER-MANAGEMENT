@@ -1,4 +1,4 @@
-# Deploying BodaManager on Contabo (test environment)
+# Deploying EndeshaPay on Contabo (test environment)
 
 One Contabo VPS runs everything:
 
@@ -20,7 +20,7 @@ Files in this folder: `docker-compose.yml` (API + Caddy), `Caddyfile` (domains, 
 1. **Contabo VPS**: *Cloud VPS 10* or bigger (4 vCPU / 8 GB RAM is plenty for testing).
    - **Region: Germany (Nuremberg or Düsseldorf).** Neon is in Frankfurt, so every database query stays around 5 ms instead of the ~180 ms you see from Kenya. This matters a lot for speed.
    - **Image: Ubuntu 24.04.** Add your SSH public key when ordering.
-2. **A domain** you control (e.g. `bodamanager.co.ke`). In its DNS, create three **A records** pointing at the VPS IP address:
+2. **A domain** you control (e.g. `endeshapay.com`). In its DNS, create three **A records** pointing at the VPS IP address:
    `app`, `rider`, `admin` → `<VPS IP>`. Wait until `ping app.<domain>` answers with the VPS IP.
 3. **A separate Neon database for testers.** In the Neon console create a new branch (or project) called `testing`, so testers never touch your development data. Copy two connection strings from *Connect*:
    - with *Connection pooling* **on** → this is `DATABASE_URL` (host contains `-pooler`)
@@ -110,9 +110,9 @@ set -a; . deploy/contabo/.env; set +a      # load the settings into this shell
 
 npm ci                                      # also builds shared packages + Prisma client
 npm run db:deploy                           # create/upgrade tables in the Neon testing database
-npm run build -w @bodamanager/owner
-npm run build -w @bodamanager/rider
-npm run build -w @bodamanager/admin
+npm run build -w @endeshapay/owner
+npm run build -w @endeshapay/rider
+npm run build -w @endeshapay/admin
 ```
 
 Each `build` writes static files to `apps/<app>/.output/public`, which Caddy serves.
@@ -164,7 +164,7 @@ git pull
 set -a; . deploy/contabo/.env; set +a
 npm ci
 npm run db:deploy
-npm run build -w @bodamanager/owner && npm run build -w @bodamanager/rider && npm run build -w @bodamanager/admin
+npm run build -w @endeshapay/owner && npm run build -w @endeshapay/rider && npm run build -w @endeshapay/admin
 cd deploy/contabo && docker compose up -d --build
 ```
 

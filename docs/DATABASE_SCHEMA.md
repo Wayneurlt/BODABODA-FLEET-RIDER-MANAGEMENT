@@ -1,4 +1,4 @@
-# BodaManager — Database Schema
+# EndeshaPay — Database Schema
 
 Source of truth: [`packages/database/prisma/schema.prisma`](../packages/database/prisma/schema.prisma). This document explains *why* the schema looks the way it does. Field-level detail lives in the Prisma file.
 

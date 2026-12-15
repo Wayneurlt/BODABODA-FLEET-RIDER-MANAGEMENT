@@ -1,4 +1,4 @@
-# BodaManager — System Architecture
+# EndeshaPay — System Architecture
 
 ## 1. Overview
 
@@ -17,7 +17,7 @@ An API-first **modular monolith**: one NestJS service, one PostgreSQL database, 
 ## 2. Monorepo
 
 ```
-bodamanager/
+endeshapay/
 ├── apps/
 │   ├── api/        NestJS REST API (port 4000)
 │   ├── owner/      Nuxt 4 — Owner dashboard (port 3001)
@@ -70,7 +70,7 @@ Cross-module side effects (e.g. *leave approved → waive obligations + write at
    - Owner/manager: `X-Organization-Id` header → must match an `ACTIVE` `Membership` and an organisation that is not `SUSPENDED`/`DEACTIVATED`. Otherwise `403`.
    - Rider: tenant comes from `Rider.userId = req.user.id`. The header is ignored. Rider routes live under `/me/*` and are scoped by `riderId` as well.
    - Platform admins have **no** membership, so they cannot reach `/org/*` at all.
-3. **Permission check** – `@RequirePermission('payments.approve')` against the static matrix in `@bodamanager/shared`.
+3. **Permission check** – `@RequirePermission('payments.approve')` against the static matrix in `@endeshapay/shared`.
 4. **Query scoping** – every service method takes a `TenantContext` and every Prisma query includes `organizationId`. Lookups by id use `findFirst({ where: { id, organizationId } })` and throw `404` on a miss (never `403`, so ids cannot be enumerated).
 5. **Referential checks** – when a request references another entity (e.g. assign rider X to bike Y), *both* are loaded with the tenant filter before any write.
 6. **Tests** – e2e suite creates two organisations and asserts every list/read/write endpoint returns 404/empty across tenants (see §10).
@@ -141,7 +141,7 @@ All jobs are idempotent. When `REDIS_URL` is set, they move to BullMQ queues (sa
 
 - **Nuxt 4, SPA mode (`ssr: false`)** for owner and admin (authenticated dashboards gain nothing from SSR). **Rider: SPA + PWA** (service worker caches the shell and the last-known dashboard).
 - **`packages/ui` is a Nuxt layer:** Tailwind v4 theme tokens, `Bm*` components, `useApi()` (fetch wrapper with token refresh and typed errors), `useAuthStore()` (Pinia), formatters (KES, dates in org TZ), and the `auth` route middleware.
-- Forms validate with the **same Zod schemas** as the API (`@bodamanager/validation`), so error messages match.
+- Forms validate with the **same Zod schemas** as the API (`@endeshapay/validation`), so error messages match.
 - Charts are lightweight in-house SVG components (no 200 KB chart library in the rider bundle).
 
 ## 12. Environments and deployment

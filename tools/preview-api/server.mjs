@@ -1,7 +1,7 @@
 // DEV-ONLY preview API for the Rider app and Platform console, used until the real
 // NestJS API (apps/api) is running. It mirrors the /api/v1 contract in
 // packages/shared/src/api-types.ts with in-memory data. Any password works.
-//   Rider login: 0711 000 001      Admin login: admin@bodamanager.local
+//   Rider login: 0711 000 001      Admin login: admin@endeshapay.local
 // Never deploy this. Start with:  node tools/preview-api/server.mjs   (port 4200)
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
@@ -22,7 +22,7 @@ const page = (rows, q) => {
 // ── people ───────────────────────────────────────────────
 const users = {
   rider: { id: 'usr_rider', fullName: 'Kevin Otieno', email: null, phone: '+254711000001', platformRole: null, mustChangePassword: false },
-  admin: { id: 'usr_admin', fullName: 'Amina Hassan', email: 'admin@bodamanager.local', phone: null, platformRole: 'SUPER_ADMIN', mustChangePassword: false },
+  admin: { id: 'usr_admin', fullName: 'Amina Hassan', email: 'admin@endeshapay.local', phone: null, platformRole: 'SUPER_ADMIN', mustChangePassword: false },
 };
 const tokens = new Map(); // accessToken → user key
 
@@ -106,7 +106,7 @@ const orgs = ORG_SEED.map(([name, owner, status, planCode, mb, rd, ago], i) => {
   };
 });
 const subPayments = {};
-const settings = { platformName: 'BodaManager', defaultCurrency: 'KES', defaultCountry: 'KE', defaultTimezone: TZ, maintenanceMode: false, maintenanceMessage: null, notifications: { ownerNewDeclaration: true, riderDecision: true, expiryReminders: true } };
+const settings = { platformName: 'EndeshaPay', defaultCurrency: 'KES', defaultCountry: 'KE', defaultTimezone: TZ, maintenanceMode: false, maintenanceMessage: null, notifications: { ownerNewDeclaration: true, riderDecision: true, expiryReminders: true } };
 const audit = [
   ['organization.create', 'Organization', 'org_7', 'Amina Hassan'], ['subscription.payment', 'Subscription', 'sub_4', 'Amina Hassan'],
   ['organization.status', 'Organization', 'org_5', 'Amina Hassan'], ['plan.update', 'SubscriptionPlan', 'plan_growth', 'Amina Hassan'],
@@ -120,7 +120,7 @@ const authEvents = [
 const adminUsers = [
   ...orgs.map((o) => ({ id: o.owner.id, fullName: o.owner.fullName, email: o.owner.email, phone: o.owner.phone, status: o.status === 'SUSPENDED' ? 'DISABLED' : 'ACTIVE', type: 'owner', platformRole: null, organizations: [{ id: o.id, name: o.name, role: 'OWNER' }], lastLoginAt: o.lastActivityAt, createdAt: o.createdAt })),
   { id: 'usr_rider', fullName: 'Kevin Otieno', email: null, phone: '+254711000001', status: 'ACTIVE', type: 'rider', platformRole: null, organizations: [{ id: 'org_1', name: 'Kariuki Boda Ventures', role: 'RIDER' }], lastLoginAt: at(T, 8), createdAt: at(addDays(T, -200)) },
-  { id: 'usr_admin', fullName: 'Amina Hassan', email: 'admin@bodamanager.local', phone: null, status: 'ACTIVE', type: 'platform', platformRole: 'SUPER_ADMIN', organizations: [], lastLoginAt: at(T, 7), createdAt: at(addDays(T, -400)) },
+  { id: 'usr_admin', fullName: 'Amina Hassan', email: 'admin@endeshapay.local', phone: null, status: 'ACTIVE', type: 'platform', platformRole: 'SUPER_ADMIN', organizations: [], lastLoginAt: at(T, 7), createdAt: at(addDays(T, -400)) },
 ];
 const asListItem = ({ country, currency, timezone, phone, email, address, suspendedAt, suspendedReason, ...o }) => o;
 

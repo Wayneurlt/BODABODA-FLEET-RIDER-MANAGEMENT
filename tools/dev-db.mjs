@@ -2,7 +2,7 @@
 // Uses the embedded-postgres binaries already installed for the API's e2e tests.
 // Data persists in ./.dev-db. Keep this process running while you develop.
 //
-//   node tools/dev-db.mjs            → postgresql://bodamanager:bodamanager@localhost:5433/bodamanager
+//   node tools/dev-db.mjs            → postgresql://endeshapay:endeshapay@localhost:5433/endeshapay
 //
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -20,8 +20,8 @@ const fresh = !existsSync(join(databaseDir, 'PG_VERSION'));
 
 const pg = new EmbeddedPostgres({
   databaseDir,
-  user: 'bodamanager',
-  password: 'bodamanager',
+  user: 'endeshapay',
+  password: 'endeshapay',
   port,
   persistent: true,
   initdbFlags: ['--encoding=UTF8', '--locale=C'],
@@ -30,8 +30,8 @@ const pg = new EmbeddedPostgres({
 
 if (fresh) await pg.initialise();
 await pg.start();
-if (fresh) await pg.createDatabase('bodamanager');
-console.log(`Dev Postgres ready: postgresql://bodamanager:bodamanager@localhost:${port}/bodamanager`);
+if (fresh) await pg.createDatabase('endeshapay');
+console.log(`Dev Postgres ready: postgresql://endeshapay:endeshapay@localhost:${port}/endeshapay`);
 
 const stop = async () => {
   await pg.stop();

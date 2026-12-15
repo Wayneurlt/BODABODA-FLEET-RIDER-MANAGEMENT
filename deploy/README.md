@@ -3,7 +3,7 @@
 | Component | Artifact | Suggested target |
 |---|---|---|
 | API | `deploy/api.Dockerfile` container | Cloud Run / ECS Fargate (min 1 instance so cron jobs run; move jobs to BullMQ when scaling out) |
-| Owner / Rider / Admin | `npm run build -w @bodamanager/<app>` → static files in `apps/<app>/.output/public` | Cloud Storage + Cloud CDN / S3 + CloudFront |
+| Owner / Rider / Admin | `npm run build -w @endeshapay/<app>` → static files in `apps/<app>/.output/public` | Cloud Storage + Cloud CDN / S3 + CloudFront |
 | Database | PostgreSQL 16 | Cloud SQL / RDS with PITR, ≥7-day retention, private IP |
 | Files | Private bucket | GCS / S3 (`STORAGE_DRIVER=s3`) |
 
@@ -12,12 +12,12 @@
 Each front-end calls `/api/v1/*` on its **own origin** so the refresh cookie stays first-party. Configure the CDN/load balancer for each app domain:
 
 ```
-app.bodamanager.co.ke/api/*    → API service
-app.bodamanager.co.ke/*        → owner static bucket (SPA fallback to /index.html)
-rider.bodamanager.co.ke/api/*  → API service
-rider.bodamanager.co.ke/*      → rider static bucket (SPA fallback; do not cache sw.js)
-admin.bodamanager.co.ke/api/*  → API service (consider IP allow-listing / IAP)
-admin.bodamanager.co.ke/*      → admin static bucket
+app.endeshapay.com/api/*    → API service
+app.endeshapay.com/*        → owner static bucket (SPA fallback to /index.html)
+rider.endeshapay.com/api/*  → API service
+rider.endeshapay.com/*      → rider static bucket (SPA fallback; do not cache sw.js)
+admin.endeshapay.com/api/*  → API service (consider IP allow-listing / IAP)
+admin.endeshapay.com/*      → admin static bucket
 ```
 
 ## Release steps

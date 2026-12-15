@@ -1,4 +1,4 @@
-# BodaManager — Design System
+# EndeshaPay — Design System
 
 Implemented in the `packages/ui` Nuxt layer: tokens in [`assets/css/tokens.css`](../packages/ui/assets/css/tokens.css) (Tailwind v4 `@theme`), components under [`components/`](../packages/ui/components). All three apps extend the layer.
 

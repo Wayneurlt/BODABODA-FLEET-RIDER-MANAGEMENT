@@ -1,4 +1,4 @@
-# BodaManager
+# EndeshaPay
 
 A multi-tenant SaaS for Kenyan bodaboda owners, fleet operators, leasing businesses and SACCOs. Owners manage bikes, riders, daily remittances, attendance, leave, maintenance and profitability. Riders declare payments and apply for leave from their phones. The platform team runs organisations and subscriptions.
 
@@ -8,7 +8,7 @@ It ships as three separate applications on one secure API:
 |---|---|---|---|
 | **Owner dashboard** | Owners, fleet managers | 3000 | [`apps/owner`](apps/owner) |
 | **Rider app** (mobile-first PWA) | Riders | 3002 | [`apps/rider`](apps/rider) |
-| **Platform console** | BodaManager staff | 3003 | [`apps/admin`](apps/admin) |
+| **Platform console** | EndeshaPay staff | 3003 | [`apps/admin`](apps/admin) |
 | **REST API** (`/api/v1`) | All clients, future Flutter apps | 4000 | [`apps/api`](apps/api) |
 
 ## The core idea
@@ -51,7 +51,7 @@ Demo accounts are created by the seed (default password in `SEED_DEFAULT_PASSWOR
 
 | App | Login |
 |---|---|
-| Platform console http://localhost:3003 | `admin@bodamanager.local` |
+| Platform console http://localhost:3003 | `admin@endeshapay.local` |
 | Owner dashboard http://localhost:3000 | `+254700000001` |
 | Rider app http://localhost:3002 | `+254711000001` … `+254711000006` |
 

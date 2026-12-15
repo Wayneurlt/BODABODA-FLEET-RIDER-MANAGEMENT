@@ -3,15 +3,15 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: bodamanager
-      POSTGRES_PASSWORD: bodamanager
-      POSTGRES_DB: bodamanager
+      POSTGRES_USER: endeshapay
+      POSTGRES_PASSWORD: endeshapay
+      POSTGRES_DB: endeshapay
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U bodamanager"]
+      test: ["CMD-SHELL", "pg_isready -U endeshapay"]
       interval: 5s
       retries: 10
   redis:

@@ -16,16 +16,16 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: bodamanager
-          POSTGRES_PASSWORD: bodamanager
-          POSTGRES_DB: bodamanager_test
+          POSTGRES_USER: endeshapay
+          POSTGRES_PASSWORD: endeshapay
+          POSTGRES_DB: endeshapay_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U bodamanager"
+          --health-cmd "pg_isready -U endeshapay"
           --health-interval 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql://bodamanager:bodamanager@localhost:5432/bodamanager_test?schema=public
+      DATABASE_URL: postgresql://endeshapay:endeshapay@localhost:5432/endeshapay_test?schema=public
       JWT_ACCESS_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
       FILE_URL_SIGNING_SECRET: ci-only-file-secret-0123456789
       NODE_ENV: test

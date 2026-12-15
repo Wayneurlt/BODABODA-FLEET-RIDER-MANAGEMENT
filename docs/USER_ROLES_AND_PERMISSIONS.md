@@ -1,4 +1,4 @@
-# BodaManager — User Roles and Permissions
+# EndeshaPay — User Roles and Permissions
 
 The permission matrix is defined in code once, in [`packages/shared/src/permissions.ts`](../packages/shared/src/permissions.ts). The API enforces it with `@RequirePermission()`, and the front-ends read it only to hide controls. **Hiding a control is never a security boundary.**
 

@@ -7,11 +7,11 @@ COPY package.json package-lock.json ./
 COPY packages ./packages
 COPY apps/api ./apps/api
 # Front-end workspaces are not needed to build the API image.
-RUN npm ci --workspace @bodamanager/api --include-workspace-root --ignore-scripts \
+RUN npm ci --workspace @endeshapay/api --include-workspace-root --ignore-scripts \
  && npm run build:packages \
  && npm run db:generate \
- && npm run build -w @bodamanager/api \
- && npm prune --omit=dev --workspace @bodamanager/api --include-workspace-root
+ && npm run build -w @endeshapay/api \
+ && npm prune --omit=dev --workspace @endeshapay/api --include-workspace-root
 
 FROM node:22-bookworm-slim
 ENV NODE_ENV=production PORT=4000

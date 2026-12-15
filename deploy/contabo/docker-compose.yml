@@ -1,4 +1,4 @@
-# BodaManager on a single Contabo VPS.
+# EndeshaPay on a single Contabo VPS.
 #   caddy: HTTPS (automatic Let's Encrypt) + serves the three front-ends + proxies /api to the API
 #   api:   NestJS API (deploy/api.Dockerfile); uploads persist in /srv/bodamanager/storage on the host
 # The database is Neon (managed Postgres), configured in deploy/contabo/.env.

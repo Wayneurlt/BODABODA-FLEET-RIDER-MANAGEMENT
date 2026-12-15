@@ -1,4 +1,4 @@
-# BodaManager — API Specification (v1)
+# EndeshaPay — API Specification (v1)
 
 Base URL: `/api/v1` · JSON only · Request/response contracts are the Zod schemas in [`packages/validation`](../packages/validation/src). This document is the readable index; the schemas are authoritative.
 

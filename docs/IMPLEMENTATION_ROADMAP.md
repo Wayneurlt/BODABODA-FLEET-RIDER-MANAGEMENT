@@ -1,4 +1,4 @@
-# BodaManager — Implementation Roadmap
+# EndeshaPay — Implementation Roadmap
 
 Each phase ends with a gate: the checklist must be green (tests included) before the next phase is called done. A feature is finished only when its **API + validation + permissions + UI + tests** are all in place.
 
