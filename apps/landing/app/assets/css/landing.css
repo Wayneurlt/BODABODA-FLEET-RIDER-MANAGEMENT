@@ -1,23 +1,25 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/plus-jakarta-sans';
-/* Same tokens as the apps (radii, type scale, status colours), so the landing page and the apps match. */
+/* Same tokens as the apps (brand greens, radii, type scale), so the landing page and the apps match. */
 @import '../../../../../packages/ui/app/assets/css/tokens.css';
 
 @source '../../';
 
 /*
- * EndeshaPay greens used boldly: deep olive sections, lime for the one thing to tap,
- * and the apps' soft canvas for reading.
+ * Plain and practical on purpose: a light page, one dark green, flat screenshots, ordinary
+ * buttons. No glows, gradients, floating badges or animation. Headings use the reading serif
+ * the phone already has, so there is nothing extra to download.
  */
 @theme {
-  --color-deep: #141f08;
-  --color-deep-2: #1d2c0c;
-  --color-deep-3: #2a3f12;
-  --color-accent: #8dc63f;
-  --color-accent-2: #a6d65f;
-  --color-accent-soft: #eaf5d8;
-  --color-canvas-2: #e6ebdd;
-  --color-paid: #3fa535;
+  --color-ink: #1a2709;
+  --color-ink-2: #3e4a33;
+  --color-ink-3: #6b7562;
+  --color-paper: #f7f7f2;
+  --color-line: #dfe3d6;
+  --color-green: #24360d;
+  --color-green-2: #3d5c17;
+  --color-leaf: #6fa630;
+  --font-serif: ui-serif, 'Iowan Old Style', Georgia, 'Noto Serif', 'Times New Roman', serif;
 }
 
 @layer base {
@@ -27,7 +29,7 @@
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
-    scroll-padding-top: 5.5rem;
+    scroll-padding-top: 4.5rem;
   }
   a, button, summary, [role='button'] {
     touch-action: manipulation;
@@ -36,23 +38,20 @@
     overflow-x: clip;
   }
   body {
-    @apply bg-canvas font-sans text-body text-deep;
-    font-feature-settings: 'cv11', 'ss01';
+    @apply bg-paper font-sans text-body-lg text-ink;
   }
-  h1, h2, h3 {
-    letter-spacing: -0.025em;
+  h1, h2 {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
   p {
     text-wrap: pretty;
   }
   :focus-visible {
-    outline: 2px solid var(--color-accent-2);
+    outline: 2px solid var(--color-leaf);
     outline-offset: 3px;
-  }
-  ::selection {
-    background: var(--color-accent-2);
-    color: var(--color-deep);
   }
   summary {
     list-style: none;
@@ -67,84 +66,33 @@
   .lp-container {
     @apply mx-auto w-full max-w-6xl px-5 sm:px-6 lg:px-8;
   }
-  .lp-kicker {
-    @apply text-caption font-extrabold uppercase tracking-[0.14em] text-brand-600;
-  }
   .lp-h2 {
-    @apply text-[2rem] leading-[1.08] font-extrabold tracking-[-0.035em] sm:text-[2.75rem] lg:text-[3.25rem];
+    @apply text-[1.875rem] leading-[1.15] sm:text-[2.5rem];
   }
   .lp-btn {
-    @apply inline-flex min-h-13 items-center justify-center gap-2 rounded-full px-6 text-body font-extrabold transition-[transform,background-color,box-shadow] duration-150 active:scale-[0.97];
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-[0.6rem] px-5 text-body font-bold transition-colors;
   }
-  .lp-btn-accent {
-    @apply bg-accent text-deep shadow-[0_10px_28px_-8px_rgb(141_198_63/0.6)] hover:bg-brand-300;
+  .lp-btn-primary {
+    @apply bg-green text-white hover:bg-green-2;
   }
-  .lp-btn-ghost-dark {
-    @apply border border-white/20 bg-white/8 text-white hover:bg-white/14;
+  .lp-btn-secondary {
+    @apply border border-line bg-white text-ink hover:border-ink-3;
   }
-  .lp-btn-deep {
-    @apply bg-deep text-white hover:bg-deep-2;
-  }
-
-  /* Navy bands: a soft orange sunrise low on the right, a cool glow top left. */
-  .lp-deep {
-    background:
-      radial-gradient(80% 60% at 85% 85%, rgb(141 198 63 / 0.22), transparent 65%),
-      radial-gradient(60% 50% at 10% 0%, rgb(111 166 48 / 0.28), transparent 70%),
-      var(--color-deep);
-  }
-  /* Faint road grid that fades out. */
-  .lp-deep-grid::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image:
-      linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
-    background-size: 48px 48px;
-    mask-image: radial-gradient(75% 70% at 50% 30%, #000 25%, transparent 80%);
+  .lp-link {
+    @apply font-bold text-green-2 underline decoration-leaf/50 underline-offset-4 hover:decoration-green-2;
   }
 
-  /* A phone: dark bezel, rounded screen. Width comes from the parent. */
+  /* A phone screenshot with a thin dark bezel. Width comes from the parent. */
   .lp-phone {
-    @apply relative rounded-[2.6rem] bg-[#05070d] p-[7px] ring-1 ring-white/10;
-    box-shadow:
-      0 40px 80px -30px rgb(0 0 0 / 0.65),
-      0 0 0 1px rgb(0 0 0 / 0.4);
+    @apply rounded-[1.9rem] border border-black/80 bg-[#111] p-[5px];
   }
   .lp-phone img {
-    @apply block h-auto w-full rounded-[2.15rem];
-  }
-  /* Show only the top of a screen and fade it out. */
-  .lp-screen-peek {
-    mask-image: linear-gradient(to bottom, #000 72%, transparent);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .lp-float {
-    animation: lp-float 6s ease-in-out infinite;
-  }
-  .lp-float-late {
-    animation: lp-float 7s ease-in-out 1.5s infinite;
-  }
-  @keyframes lp-float {
-    0%, 100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-8px);
-    }
+    @apply block h-auto w-full rounded-[1.6rem];
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
   }
 }
