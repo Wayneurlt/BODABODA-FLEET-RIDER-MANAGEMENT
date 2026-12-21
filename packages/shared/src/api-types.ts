@@ -21,6 +21,7 @@ import type {
   MotorbikeDocumentType,
   MotorbikeStatus,
   ObligationStatus,
+  OptionalFeature,
   OrganizationStatus,
   OrgRole,
   PaymentMethod,
@@ -107,6 +108,8 @@ export interface OrganizationSettingsDto {
   defaultRestDays: number[];
   receiptPrefix: string;
   expiryReminderDays: number;
+  /** Owner-app sections the owner has switched off. */
+  hiddenFeatures: OptionalFeature[];
 }
 
 export interface OrganizationDto {
@@ -174,6 +177,18 @@ export interface MaintenanceAlert {
   overdue: boolean;
 }
 
+export interface NotPaidItem {
+  riderId: string;
+  riderName: string;
+  phone: string;
+  motorbike: string | null;
+  /** Still owed for today after confirmed payments. */
+  left: Money;
+  /** Already declared, waiting for the owner. */
+  pending: Money;
+  dueAt: Instant;
+}
+
 export interface OwnerDashboard {
   date: DateOnly;
   motorbikes: { total: number; active: number; inactive: number; underMaintenance: number; unassigned: number };
@@ -192,6 +207,10 @@ export interface OwnerDashboard {
   recentActivity: ActivityItem[];
   pendingLeave: LeaveRequestDto[];
   pendingSickOffs: SickOffDto[];
+  /** Declarations waiting for a decision, oldest first. */
+  pendingPayments: PaymentListItem[];
+  /** Riders with money still due today, after confirmed payments. */
+  notPaidToday: NotPaidItem[];
   maintenanceAlerts: MaintenanceAlert[];
   expiringDocuments: ExpiryAlert[];
   onboarding: { hasMotorbike: boolean; hasRider: boolean; hasAssignment: boolean; hasSchedule: boolean; hasApprovedPayment: boolean };

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BILLING_CYCLES, ORGANIZATION_STATUSES, PAYMENT_METHODS, USER_STATUSES } from '@endeshapay/shared';
+import { BILLING_CYCLES, OPTIONAL_FEATURES, ORGANIZATION_STATUSES, PAYMENT_METHODS, USER_STATUSES } from '@endeshapay/shared';
 import {
   id,
   isoInstant,
@@ -46,6 +46,7 @@ export const updateOrgSettingsSchema = z
     defaultDueTime: timeOfDay,
     defaultRestDays: z.array(weekday).max(6),
     expiryReminderDays: z.coerce.number().int().min(1).max(90),
+    hiddenFeatures: z.array(z.enum(OPTIONAL_FEATURES)).max(OPTIONAL_FEATURES.length).transform((a) => [...new Set(a)]),
   })
   .partial();
 

@@ -7,7 +7,7 @@ import type {
   updateOrganizationSchema,
   updateOrgSettingsSchema,
 } from '@endeshapay/validation';
-import type { AnnouncementDto, AuditLogDto, LeaveTypeDto, OrganizationDto, Paginated } from '@endeshapay/shared';
+import { OPTIONAL_FEATURES, type AnnouncementDto, type AuditLogDto, type LeaveTypeDto, type OptionalFeature, type OrganizationDto, type Paginated } from '@endeshapay/shared';
 import type { RiderContext, TenantContext } from '../../common/context';
 import { notFound } from '../../common/errors';
 import { iso, isoOrNull, pageArgs, paged } from '../../common/format';
@@ -50,6 +50,7 @@ export class OrganizationService {
         defaultRestDays: settings.defaultRestDays,
         receiptPrefix: settings.receiptPrefix,
         expiryReminderDays: settings.expiryReminderDays,
+        hiddenFeatures: settings.hiddenFeatures.filter((f): f is OptionalFeature => (OPTIONAL_FEATURES as readonly string[]).includes(f)),
       },
       subscription: sub ? subscriptionSummary(sub) : null,
       usage,

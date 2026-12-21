@@ -71,3 +71,7 @@ export type IncidentStatus = (typeof INCIDENT_STATUSES)[number];
 export const OBLIGATION_ELIGIBLE_RIDER_STATUSES: readonly RiderStatus[] = ['ACTIVE', 'ON_LEAVE', 'SICK_OFF'];
 /** Motorbike statuses that may receive a new assignment (rule F3). */
 export const ASSIGNABLE_MOTORBIKE_STATUSES: readonly MotorbikeStatus[] = ['ACTIVE', 'UNASSIGNED', 'INACTIVE'];
+
+/** Parts of the owner app an owner can switch off under Settings → What I use. */
+export const OPTIONAL_FEATURES = e('attendance', 'tracking', 'maintenance', 'expenses', 'incidents', 'announcements');
+export type OptionalFeature = (typeof OPTIONAL_FEATURES)[number];

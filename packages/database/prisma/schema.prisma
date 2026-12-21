@@ -399,6 +399,8 @@ model OrganizationSettings {
   receiptPrefix           String   @default("RCP")
   riderCodePrefix         String   @default("R")
   expiryReminderDays      Int      @default(14)
+  /// Owner-app sections switched off (attendance, tracking, maintenance, expenses, incidents, announcements).
+  hiddenFeatures          String[] @default([])
   /// Live tracking from riders' phones (only riders who agreed share their location).
   trackingEnabled         Boolean  @default(false)
   /// Optional work area; leaving it alerts owners and managers.
