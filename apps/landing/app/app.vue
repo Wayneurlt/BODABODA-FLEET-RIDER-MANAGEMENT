@@ -211,30 +211,31 @@ const faqs = [
     <main class="flex-1">
       <!-- ── Hero ─────────────────────────────────────────────── -->
       <section class="lp-deep lp-deep-grid relative -mt-[calc(4.25rem+env(safe-area-inset-top))] overflow-hidden pt-[calc(5.25rem+env(safe-area-inset-top))] text-white">
-        <div class="lp-container relative grid gap-10 pt-10 sm:pt-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-end lg:gap-6 lg:pt-20">
+        <div class="lp-container relative grid gap-6 pt-5 sm:gap-10 sm:pt-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-end lg:gap-6 lg:pt-20">
           <div class="lg:pb-24">
-            <p class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/6 py-1.5 pr-3.5 pl-2 text-small font-semibold text-white/85">
+            <p class="hidden items-center gap-2 rounded-full border sm:inline-flex sm:mb-6 border-white/15 bg-white/6 py-1.5 pr-3.5 pl-2 text-small font-semibold text-white/85">
               <span class="rounded-full bg-accent px-2 py-0.5 text-caption font-extrabold text-deep">New</span>
               Phone alerts and a live rider map
             </p>
-            <h1 class="mt-6 text-[2.5rem] leading-[1] min-[400px]:text-[2.875rem] font-extrabold tracking-[-0.045em] sm:text-[4rem] lg:text-[4.75rem]">
+            <h1 class="text-[2.5rem] leading-[1] min-[400px]:text-[2.875rem] font-extrabold tracking-[-0.045em] sm:text-[4rem] lg:text-[4.75rem]">
               <span class="whitespace-nowrap">Know who paid.</span><br />
               <span class="text-accent">Every day.</span>
             </h1>
-            <p class="mt-6 max-w-xl text-body-lg text-white/75 sm:text-[1.1875rem] sm:leading-8">
-              The simple app for Kenyan bodaboda owners. Riders report M-Pesa payments from their phone, you approve in one tap, and every balance stays up to date.
+            <p class="mt-4 max-w-xl text-body-lg text-white/75 sm:mt-6 sm:text-[1.1875rem] sm:leading-8">
+              <span class="sm:hidden">Riders report M-Pesa payments from their phone. You approve in one tap.</span>
+              <span class="hidden sm:inline">The simple app for Kenyan bodaboda owners. Riders report M-Pesa payments from their phone, you approve in one tap, and every balance stays up to date.</span>
             </p>
-            <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-              <a :href="registerUrl" class="lp-btn lp-btn-accent">
+            <div class="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:flex sm:gap-3">
+              <a :href="registerUrl" class="lp-btn lp-btn-accent px-4 sm:px-6">
                 Get started
                 <ArrowRight class="size-4.5" aria-hidden="true" />
               </a>
-              <a :href="riderLogin" class="lp-btn lp-btn-ghost-dark">
+              <a :href="riderLogin" class="lp-btn lp-btn-ghost-dark px-4 sm:px-6">
                 <Bike class="size-4.5 text-accent-2" aria-hidden="true" />
                 I’m a rider
               </a>
             </div>
-            <ul class="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-small font-semibold text-white/65">
+            <ul class="mt-7 hidden flex-wrap sm:flex gap-x-5 gap-y-2 text-small font-semibold text-white/65">
               <li v-for="p in ['Works on any smartphone', 'Nothing to install', 'Your data stays yours']" :key="p" class="flex items-center gap-1.5">
                 <Check class="size-4 text-accent-2" stroke-width="3" aria-hidden="true" />
                 {{ p }}
@@ -243,7 +244,7 @@ const faqs = [
           </div>
 
           <!-- Two real screens rising from the bottom edge, with the M-Pesa message that starts it all -->
-          <div class="relative mx-auto h-[26rem] w-full max-w-[22rem] sm:h-[34rem] sm:max-w-[30rem] lg:h-[40rem] lg:max-w-none" aria-label="The EndeshaPay rider and owner apps">
+          <div class="relative mx-auto h-[19rem] w-full max-w-[22rem] sm:h-[34rem] sm:max-w-[30rem] lg:h-[40rem] lg:max-w-none" aria-label="The EndeshaPay rider and owner apps">
             <div class="absolute top-14 right-0 w-[52%] rotate-[6deg] opacity-90 sm:top-16 lg:right-2 lg:w-[46%]">
               <div class="lp-phone">
                 <img src="/shots/owner-payments.webp" width="780" height="1688" alt="Owner app: payments waiting for approval" decoding="async" />
