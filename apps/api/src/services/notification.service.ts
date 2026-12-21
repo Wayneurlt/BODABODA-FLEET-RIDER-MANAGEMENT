@@ -3,6 +3,7 @@ import type { NotificationChannel } from '@endeshapay/database';
 import { isoOrNull, iso, pageArgs, paged } from '../common/format';
 import { ClockService, PrismaService, type Db } from '../common/prisma.service';
 import type { NotificationDto, NotificationList } from '@endeshapay/shared';
+import { PushService } from '../modules/push/push.service';
 
 export interface NotifyInput {
   organizationId: string | null;
@@ -15,8 +16,8 @@ export interface NotifyInput {
 }
 
 /**
- * Channel adapters deliver a notification outside the app. Release 1 ships IN_APP only
- * (the Notification row itself); SMS (Africa's Talking) and WhatsApp Cloud API adapters
+ * Channel adapters deliver a notification outside the app. Release 1 ships IN_APP (the
+ * Notification row) plus Web Push to phones (PushService, called directly); SMS (Africa's Talking) and WhatsApp Cloud API adapters
  * implement this interface later and are registered in `adapters` without touching callers.
  */
 export interface ChannelAdapter {
@@ -34,6 +35,7 @@ export class NotificationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly clock: ClockService,
+    private readonly push: PushService,
   ) {}
 
   registerAdapter(adapter: ChannelAdapter): void {
@@ -58,7 +60,9 @@ export class NotificationService {
           createdAt,
         })),
       });
-      // External channels (none registered in Release 1).
+      // Phone notifications: sent a moment later, off the request, after the caller's transaction commits.
+      this.push.deliverLater(userIds, input);
+      // Other external channels (none registered yet).
       for (const adapter of this.adapters.filter((a) => a.supports(input.type))) {
         this.logger.debug(`Channel ${adapter.channel} would deliver ${input.type}`);
       }

@@ -26,6 +26,10 @@ const envSchema = z.object({
   REDIS_URL: z.string().optional(),
   SEED_ADMIN_EMAIL: z.string().default('admin@endeshapay.local'),
   SEED_DEFAULT_PASSWORD: z.string().default('Boda2026!'),
+  // Web Push (phone notifications). Unset = push off; in-app notifications still work.
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().default('https://endeshapay.com'),
 });
 
 export type Env = z.infer<typeof envSchema>;
