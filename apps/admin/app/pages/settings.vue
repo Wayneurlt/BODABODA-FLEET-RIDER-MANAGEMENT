@@ -79,6 +79,14 @@ const readOnly = computed(() => !t.canWrite.value);
           </div>
         </BmCard>
 
+        <BmCard title="Billing" description="EndeshaPay is free while this is off.">
+          <BmCheckbox
+            v-model="form.values.billingEnforced"
+            label="Enforce subscriptions"
+            description="When on, trials end after their period, lapsed subscriptions expire, and plans limit how many motorbikes and riders an organisation can add. When off, nothing expires and there are no limits."
+          />
+        </BmCard>
+
         <BmCard>
           <template #header>
             <div class="flex items-center gap-2">
