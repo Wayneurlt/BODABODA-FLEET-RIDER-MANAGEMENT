@@ -3,7 +3,7 @@ import { ShieldCheck } from 'lucide-vue-next';
 import { addDays, type UploadedFile } from '@endeshapay/shared';
 import { fieldErrors, reportSickOffSchema } from '@endeshapay/validation';
 
-definePageMeta({ title: 'Report sickness', back: '/sick-off', width: 'form' });
+definePageMeta({ title: 'I am sick', back: '/time-off/new', width: 'form' });
 useHead({ title: 'Report sickness · EndeshaPay Rider' });
 
 const api = useApi();
@@ -32,7 +32,7 @@ async function submit() {
   try {
     await api.post('/me/sick-offs', parsed.data);
     toast.success('Sent. Get well soon!');
-    await navigateTo('/sick-off');
+    await navigateTo('/leave');
   } catch (e: any) {
     formError.value =
       e?.code === 'OVERLAPPING_REQUEST' ? 'You already have leave or sick-off on some of these days.' : e?.message ?? 'Could not send.';

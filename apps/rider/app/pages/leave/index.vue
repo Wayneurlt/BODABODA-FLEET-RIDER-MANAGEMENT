@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { CalendarDays, CalendarPlus, Thermometer } from 'lucide-vue-next';
-import type { LeaveRequestDto, Paginated } from '@endeshapay/shared';
+import { CalendarDays, CalendarPlus, ChevronRight, MessageCircleQuestion, Thermometer } from 'lucide-vue-next';
+import type { LeaveRequestDto, Paginated, SickOffDto } from '@endeshapay/shared';
 
-useHead({ title: 'Leave · EndeshaPay Rider' });
+useHead({ title: 'Days off · EndeshaPay Rider' });
 
 const api = useApi();
 const fmt = useFormat();
@@ -11,6 +11,7 @@ const online = useOnline();
 const { data: dash } = useRiderDashboard();
 
 const items = ref<LeaveRequestDto[]>([]);
+const sick = ref<SickOffDto[]>([]);
 const loading = ref(true);
 const error = ref<string | null>(null);
 const cancelling = ref<LeaveRequestDto | null>(null);
@@ -20,9 +21,14 @@ async function load() {
   loading.value = true;
   error.value = null;
   try {
-    items.value = (await api.get<Paginated<LeaveRequestDto>>('/me/leave', { pageSize: 50 })).data;
+    const [leave, sickOffs] = await Promise.all([
+      api.get<Paginated<LeaveRequestDto>>('/me/leave', { pageSize: 50 }),
+      api.get<Paginated<SickOffDto>>('/me/sick-offs', { pageSize: 10 }),
+    ]);
+    items.value = leave.data;
+    sick.value = sickOffs.data;
   } catch (e: any) {
-    error.value = e?.message ?? 'Could not load your leave.';
+    error.value = e?.message ?? 'Could not load your days off.';
   } finally {
     loading.value = false;
   }
@@ -34,7 +40,7 @@ async function confirmCancel() {
   cancelBusy.value = true;
   try {
     await api.post(`/me/leave/${cancelling.value.id}/cancel`, {});
-    toast.success('Leave request cancelled.');
+    toast.success('Request cancelled.');
     cancelling.value = null;
     load();
   } catch (e: any) {
@@ -49,24 +55,32 @@ const canAct = computed(() => dash.value?.rider.canAct !== false);
 
 <template>
   <div class="flex flex-col gap-4">
-    <h1 class="text-h1 font-extrabold tracking-tight">Time off</h1>
+    <h1 class="text-h1 font-extrabold tracking-tight">Days off</h1>
 
-    <div class="grid grid-cols-2 gap-3">
-      <NuxtLink
-        :to="canAct ? '/leave/new' : ''"
-        class="flex min-h-28 flex-col justify-between rounded-card bg-gradient-to-br from-brand-800 to-brand-500 p-4 text-white shadow-cta"
-        :class="canAct ? '' : 'pointer-events-none opacity-50'"
-      >
-        <CalendarPlus class="size-7" aria-hidden="true" />
-        <span class="text-h3 font-bold">Ask for leave</span>
-      </NuxtLink>
-      <NuxtLink to="/sick-off" class="flex min-h-28 flex-col justify-between rounded-card border border-line bg-surface p-4">
-        <Thermometer class="size-7 text-info" aria-hidden="true" />
-        <span class="text-h3 font-bold">I'm sick</span>
-      </NuxtLink>
-    </div>
+    <BmButton v-if="canAct" to="/time-off/new" variant="primary" size="lg" block class="!h-14">
+      <CalendarPlus class="size-6" aria-hidden="true" /> Ask for a day off
+    </BmButton>
 
-    <h2 class="mt-2 text-h3 font-bold">My leave requests</h2>
+    <!-- Sick-offs: short rows; details and answering the boss live on /sick-off -->
+    <template v-if="!loading && sick.length">
+      <h2 class="mt-2 text-h3 font-bold">Sick days</h2>
+      <ul class="flex flex-col gap-2">
+        <li v-for="s in sick" :key="s.id">
+          <NuxtLink to="/sick-off" class="flex items-center gap-3 rounded-card border bg-surface p-4 hover:bg-hover" :class="s.status === 'CLARIFICATION_REQUESTED' ? 'border-warning' : 'border-line'">
+            <MessageCircleQuestion v-if="s.status === 'CLARIFICATION_REQUESTED'" class="size-5 shrink-0 text-warning" aria-hidden="true" />
+            <Thermometer v-else class="size-5 shrink-0 text-info" aria-hidden="true" />
+            <span class="min-w-0 flex-1">
+              <span class="block font-bold">Sick from {{ fmt.date(s.startDate) }}</span>
+              <span class="block text-small text-ink-muted">{{ s.status === 'CLARIFICATION_REQUESTED' ? 'Your boss has a question. Tap to answer.' : `Back by ${fmt.date(s.actualReturnDate ?? s.expectedReturnDate)}` }}</span>
+            </span>
+            <BmStatusBadge kind="sickoff" :status="s.status" audience="rider" size="sm" />
+            <ChevronRight class="size-5 shrink-0 text-ink-faint" aria-hidden="true" />
+          </NuxtLink>
+        </li>
+      </ul>
+    </template>
+
+    <h2 class="mt-2 text-h3 font-bold">Planned days off</h2>
     <template v-if="loading">
       <BmSkeleton class="h-20 rounded-card" />
       <BmSkeleton class="h-20 rounded-card" />
@@ -75,7 +89,7 @@ const canAct = computed(() => dash.value?.rider.canAct !== false);
       <p>{{ error }}</p>
       <BmButton class="mt-3" variant="secondary" @click="load">Try again</BmButton>
     </div>
-    <BmEmptyState v-else-if="!items.length" :icon="CalendarDays" title="No leave requests" description="When you ask for time off, you can follow it here." />
+    <BmEmptyState v-else-if="!items.length" :icon="CalendarDays" title="No requests yet" description="When you ask for a day off, you can follow it here." />
     <ul v-else class="flex flex-col gap-3">
       <li v-for="l in items" :key="l.id" class="rounded-card border border-line bg-surface p-4">
         <div class="flex items-start justify-between gap-3">
@@ -109,7 +123,7 @@ const canAct = computed(() => dash.value?.rider.canAct !== false);
 
     <BmConfirmDialog
       :open="!!cancelling"
-      title="Cancel this leave request?"
+      title="Cancel this request?"
       message="Your boss will no longer see it. You can ask again later."
       confirm-label="Yes, cancel it"
       cancel-label="Keep it"

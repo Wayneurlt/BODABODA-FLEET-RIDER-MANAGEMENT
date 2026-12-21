@@ -3,8 +3,8 @@ import { Check } from 'lucide-vue-next';
 import { addDays, diffDays, type LeaveTypeDto, type UploadedFile } from '@endeshapay/shared';
 import { applyLeaveSchema, fieldErrors } from '@endeshapay/validation';
 
-definePageMeta({ title: 'Ask for leave', back: '/leave', width: 'form' });
-useHead({ title: 'Ask for leave · EndeshaPay Rider' });
+definePageMeta({ title: 'Planned day off', back: '/time-off/new', width: 'form' });
+useHead({ title: 'Planned day off · EndeshaPay Rider' });
 
 const api = useApi();
 const toast = useToast();
@@ -66,7 +66,7 @@ async function submit() {
   <form class="flex flex-col gap-5" novalidate @submit.prevent="submit">
     <p v-if="formError" role="alert" class="rounded-control bg-danger-bg px-4 py-3 text-body text-danger">{{ formError }}</p>
 
-    <fieldset class="flex flex-col gap-3">
+    <fieldset class="flex min-w-0 flex-col gap-3">
       <legend class="mb-2 text-h3 font-bold">What kind of leave?</legend>
       <template v-if="loading">
         <BmSkeleton class="h-16 rounded-card" />

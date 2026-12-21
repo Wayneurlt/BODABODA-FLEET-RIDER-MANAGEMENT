@@ -3,7 +3,7 @@ import { MessageCircleQuestion, Thermometer } from 'lucide-vue-next';
 import type { Paginated, SickOffDto, UploadedFile } from '@endeshapay/shared';
 import { fieldErrors, sickOffResponseSchema } from '@endeshapay/validation';
 
-definePageMeta({ title: 'Sick-off', back: '/leave' });
+definePageMeta({ title: 'Sick days', back: '/leave' });
 useHead({ title: 'Sick-off · EndeshaPay Rider' });
 
 const api = useApi();
