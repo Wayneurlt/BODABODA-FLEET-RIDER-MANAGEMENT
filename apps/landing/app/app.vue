@@ -1,24 +1,26 @@
 <script setup lang="ts">
 /**
- * endeshapay.com: the public landing page. Kept deliberately short and light: one hero with a real
- * rider screen, three steps, six features, one owner screen, a short FAQ. Mobile-first (360px up).
+ * endeshapay.com: the public landing page. "Night ride" look (navy, boda orange, cream), the same
+ * identity as the rider app. Built for phones first (360px up): every section is a single column
+ * there, and the real app screens are shown large rather than as thumbnails.
  * Prerendered to plain HTML; the only script is the sign-in menu (a <details>, so it works without it).
- * Images below the hero load lazily and every image has its size set, so nothing jumps while loading.
+ * Every image has its size set, so nothing jumps while loading; below the hero they load lazily.
  */
 import {
   ArrowRight,
   BadgeCheck,
+  BellRing,
   Bike,
   Briefcase,
   ChartColumn,
   Check,
   ChevronDown,
   LogIn,
+  MapPin,
   Plane,
   ReceiptText,
-  Smartphone,
+  Target,
   Users,
-  Wallet,
   Wrench,
 } from 'lucide-vue-next';
 
@@ -31,7 +33,7 @@ const ownerLogin = `${ownerUrl}/login`;
 const riderLogin = `${riderUrl}/login`;
 const year = new Date().getFullYear();
 
-const title = 'EndeshaPay: run your bodaboda fleet from your phone';
+const title = 'EndeshaPay: know which bodaboda riders paid, every day';
 const description =
   'Riders report M-Pesa payments in ten seconds, you approve them in one tap, and EndeshaPay keeps every balance, bike and report up to date. Built for Kenyan bodaboda owners.';
 useHead({
@@ -42,6 +44,7 @@ useHead({
   ],
   meta: [
     { name: 'description', content: description },
+    { name: 'theme-color', content: '#0e1424' },
     { property: 'og:type', content: 'website' },
     { property: 'og:url', content: `${siteUrl}/` },
     { property: 'og:title', content: title },
@@ -67,28 +70,57 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', closeSignIn);
 });
 
-const promises = ['Works on any smartphone', 'Nothing to install', 'Your data stays yours'];
+const stats = [
+  { big: '10 sec', small: 'for a rider to report a payment' },
+  { big: '1 tap', small: 'for you to approve it' },
+  { big: '0', small: 'notebooks to keep' },
+];
 
 const steps = [
-  { icon: Smartphone, who: 'Rider', title: 'Rider taps “I’ve paid”', text: 'After sending M-Pesa, the rider enters the amount and the code. Ten seconds.' },
-  { icon: BadgeCheck, who: 'You', title: 'You approve in one tap', text: 'Each payment waits for you with its M-Pesa code. Nothing counts until you approve.' },
-  { icon: Wallet, who: 'Done', title: 'Balances update themselves', text: 'Both of you see what is paid, what is owed and any credit. No notebook.' },
+  {
+    who: 'Rider',
+    title: 'The rider taps “I’ve paid”',
+    text: 'Right after sending M-Pesa, they enter the amount and the code. Ten seconds.',
+    img: '/shots/rider-pay.webp',
+    alt: 'Rider app: how much did you send?',
+  },
+  {
+    who: 'You',
+    title: 'You approve it in one tap',
+    text: 'Each payment waits for you with its M-Pesa code. Nothing counts until you say so.',
+    img: '/shots/owner-payments.webp',
+    alt: 'Owner app: payments waiting for approval',
+  },
+  {
+    who: 'Both of you',
+    title: 'Balances update themselves',
+    text: 'You and the rider see the same numbers: what’s paid, what’s owed and any credit.',
+    img: '/shots/rider-home.webp',
+    alt: 'Rider app: today’s target confirmed',
+  },
+];
+
+const ownerPoints = [
+  'Today’s collections the moment you open it',
+  'Who has paid, who is late and who owes',
+  'Managers with their own login',
+  'On your phone or your laptop',
 ];
 
 const features = [
-  { icon: Wallet, title: 'Daily targets', text: 'Daily or weekly amounts, rest days and deadlines per rider. Arrears worked out for you.' },
-  { icon: ReceiptText, title: 'M-Pesa payments', text: 'Every payment has its transaction code, so checking against your M-Pesa is quick.' },
-  { icon: Users, title: 'Riders and bikes', text: 'Profiles, licences, who rides which bike and since when.' },
+  { icon: Target, title: 'Daily targets', text: 'Daily or weekly amounts, rest days and deadlines per rider. Arrears worked out for you.' },
+  { icon: ReceiptText, title: 'M-Pesa codes', text: 'Every payment carries its transaction code, so checking against your messages is quick.' },
+  { icon: BellRing, title: 'Phone alerts', text: 'Get a notification the moment a rider reports a payment or asks for leave.' },
+  { icon: MapPin, title: 'Rider map', text: 'See where riders are while their app is open, and get told when someone leaves the work area.' },
+  { icon: Users, title: 'Riders and bikes', text: 'Profiles, licences, and who rides which bike since when.' },
   { icon: Plane, title: 'Leave and sick-off', text: 'Riders ask from their phone. You decide, and always know who is on the road.' },
   { icon: Wrench, title: 'Service reminders', text: 'Log every service. Get warned before insurance or inspection runs out.' },
   { icon: ChartColumn, title: 'Simple reports', text: 'Collections, balances, expenses and profit per bike, by day, week or month.' },
 ];
 
-const ownerPoints = ['Today’s collections at a glance', 'Who has paid and who owes', 'Managers with their own login', 'On your phone or laptop'];
-
 const faqs = [
   { q: 'Do my riders need a smartphone?', a: 'Riders with a smartphone use the rider app in their browser and can add it to their home screen. For riders without one, you record their payments yourself.' },
-  { q: 'Does it connect to M-Pesa?', a: 'Riders enter the M-Pesa code when they report a payment, and you approve it after checking your messages. EndeshaPay never moves money.' },
+  { q: 'Does it connect to M-Pesa?', a: 'Riders enter the M-Pesa code when they report a payment, and you approve it after checking your messages. EndeshaPay never touches your money.' },
   { q: 'Can a manager help me?', a: 'Yes. Add managers with their own login, and remove them or reset their password at any time.' },
   { q: 'Who can see my fleet’s data?', a: 'Only you and the people you add. Every fleet is kept separate, and riders see only their own records.' },
 ];
@@ -96,222 +128,277 @@ const faqs = [
 
 <template>
   <div class="flex min-h-dvh flex-col">
-    <!-- ── Header ─────────────────────────────────────────── -->
-    <header class="sticky top-0 z-40 border-b border-line/70 bg-surface/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-      <div class="lp-container flex h-15 items-center justify-between gap-3">
-        <a href="/" class="shrink-0 text-[21px] font-extrabold leading-none tracking-[-0.035em] text-brand-950 sm:text-[22px]" aria-label="EndeshaPay home">
-          Endesha<span class="text-brand-500">Pay</span><span class="text-brand-500">.</span>
+    <!-- ── Header (navy, sits on the hero) ─────────────────── -->
+    <header class="sticky top-0 z-40 border-b border-white/8 bg-night/85 pt-[env(safe-area-inset-top)] text-white backdrop-blur-md">
+      <div class="lp-container flex h-16 items-center justify-between gap-3">
+        <a href="/" class="shrink-0 text-[22px] leading-none font-extrabold tracking-[-0.04em]" aria-label="EndeshaPay home">
+          Endesha<span class="text-boda">Pay</span>
         </a>
 
-        <nav class="hidden items-center gap-1 text-small font-semibold text-ink-muted md:flex" aria-label="Sections">
-          <a href="#how" class="rounded-control px-3 py-2 hover:bg-hover hover:text-ink">How it works</a>
-          <a href="#features" class="rounded-control px-3 py-2 hover:bg-hover hover:text-ink">Features</a>
-          <a href="#faq" class="rounded-control px-3 py-2 hover:bg-hover hover:text-ink">Questions</a>
+        <nav class="hidden items-center gap-1 text-small font-semibold text-white/70 md:flex" aria-label="Sections">
+          <a href="#how" class="rounded-full px-3.5 py-2 hover:bg-white/8 hover:text-white">How it works</a>
+          <a href="#owners" class="rounded-full px-3.5 py-2 hover:bg-white/8 hover:text-white">For owners</a>
+          <a href="#riders" class="rounded-full px-3.5 py-2 hover:bg-white/8 hover:text-white">For riders</a>
+          <a href="#faq" class="rounded-full px-3.5 py-2 hover:bg-white/8 hover:text-white">Questions</a>
         </nav>
 
-        <div class="flex items-center gap-1">
+        <div class="flex items-center gap-1.5">
           <details ref="signIn" class="relative">
-            <summary class="inline-flex min-h-10 items-center gap-1.5 rounded-control px-3 text-small font-bold text-ink hover:bg-hover">
+            <summary class="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-small font-bold text-white hover:bg-white/8">
               <LogIn class="size-4" aria-hidden="true" />
               Sign in
-              <ChevronDown class="size-4 text-ink-faint" aria-hidden="true" />
+              <ChevronDown class="size-4 text-white/50" aria-hidden="true" />
             </summary>
-            <div class="absolute right-0 mt-2 w-64 overflow-hidden rounded-modal border border-line bg-surface p-1.5 shadow-pop">
-              <a :href="ownerLogin" class="flex items-center gap-3 rounded-control px-3 py-2.5 hover:bg-hover">
-                <span class="grid size-9 shrink-0 place-items-center rounded-control bg-brand-100 text-brand-700"><Briefcase class="size-4.5" aria-hidden="true" /></span>
+            <div class="absolute right-0 mt-2 w-64 overflow-hidden rounded-[1.25rem] border border-night/10 bg-white p-1.5 text-night shadow-[0_24px_60px_-20px_rgb(0_0_0/0.5)]">
+              <a :href="ownerLogin" class="flex items-center gap-3 rounded-[0.9rem] px-3 py-2.5 hover:bg-cream">
+                <span class="grid size-10 shrink-0 place-items-center rounded-full bg-night text-white"><Briefcase class="size-4.5" aria-hidden="true" /></span>
                 <span>
-                  <span class="block text-small font-bold text-ink">Fleet owner</span>
-                  <span class="block text-caption text-ink-muted">Owners and managers</span>
+                  <span class="block text-small font-bold">Fleet owner</span>
+                  <span class="block text-caption text-night/60">Owners and managers</span>
                 </span>
               </a>
-              <a :href="riderLogin" class="flex items-center gap-3 rounded-control px-3 py-2.5 hover:bg-hover">
-                <span class="grid size-9 shrink-0 place-items-center rounded-control bg-[#fff1e6] text-[#c2410c]"><Bike class="size-4.5" aria-hidden="true" /></span>
+              <a :href="riderLogin" class="flex items-center gap-3 rounded-[0.9rem] px-3 py-2.5 hover:bg-cream">
+                <span class="grid size-10 shrink-0 place-items-center rounded-full bg-boda text-white"><Bike class="size-4.5" aria-hidden="true" /></span>
                 <span>
-                  <span class="block text-small font-bold text-ink">Rider</span>
-                  <span class="block text-caption text-ink-muted">Pay, leave and messages</span>
+                  <span class="block text-small font-bold">Rider</span>
+                  <span class="block text-caption text-night/60">Pay, leave and messages</span>
                 </span>
               </a>
             </div>
           </details>
-          <a :href="registerUrl" class="lp-btn lp-btn-primary hidden min-h-10 px-4 text-small sm:inline-flex">Get started</a>
+          <a :href="registerUrl" class="lp-btn lp-btn-boda hidden min-h-10 px-5 text-small sm:inline-flex">Get started</a>
         </div>
       </div>
     </header>
 
     <main class="flex-1">
-      <!-- ── Hero ───────────────────────────────────────────── -->
-      <section class="lp-hero relative overflow-hidden">
-        <div class="lp-container relative grid items-center gap-10 pt-10 pb-14 sm:pt-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12 lg:pt-20 lg:pb-20">
-          <div class="text-center lg:text-left">
-            <h1 class="text-[2.25rem] font-extrabold leading-[1.05] tracking-[-0.035em] sm:text-[3rem] lg:text-[3.75rem]">
-              Know who paid.<br />
-              <span class="text-brand-600">Every day.</span>
-            </h1>
-            <p class="mx-auto mt-5 max-w-xl text-body-lg text-pretty text-ink-muted sm:text-[1.1875rem] sm:leading-8 lg:mx-0">
-              Your riders report M-Pesa payments from their phone. You approve them in one tap. EndeshaPay keeps every balance, bike and report up to date.
+      <!-- ── Hero ─────────────────────────────────────────────── -->
+      <section class="lp-night lp-night-grid relative -mt-[calc(4rem+env(safe-area-inset-top))] overflow-hidden pt-[calc(4rem+env(safe-area-inset-top))] text-white">
+        <div class="lp-container relative grid gap-10 pt-10 sm:pt-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-end lg:gap-6 lg:pt-20">
+          <div class="lg:pb-24">
+            <p class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/6 py-1.5 pr-3.5 pl-2 text-small font-semibold text-white/85">
+              <span class="rounded-full bg-boda px-2 py-0.5 text-caption font-extrabold text-white">New</span>
+              Phone alerts and a live rider map
             </p>
-            <div class="mx-auto mt-8 flex max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center lg:justify-start">
-              <a :href="registerUrl" class="lp-btn lp-btn-primary min-h-13 px-6">
+            <h1 class="mt-6 text-[2.5rem] leading-[1] min-[400px]:text-[2.875rem] font-extrabold tracking-[-0.045em] sm:text-[4rem] lg:text-[4.75rem]">
+              <span class="whitespace-nowrap">Know who paid.</span><br />
+              <span class="text-boda">Every day.</span>
+            </h1>
+            <p class="mt-6 max-w-xl text-body-lg text-white/75 sm:text-[1.1875rem] sm:leading-8">
+              The simple app for Kenyan bodaboda owners. Riders report M-Pesa payments from their phone, you approve in one tap, and every balance stays up to date.
+            </p>
+            <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+              <a :href="registerUrl" class="lp-btn lp-btn-boda">
                 Get started
                 <ArrowRight class="size-4.5" aria-hidden="true" />
               </a>
-              <a :href="riderLogin" class="lp-btn min-h-13 border border-line bg-surface px-6 text-ink shadow-card hover:bg-hover">
-                <Bike class="size-4.5 text-[#ea580c]" aria-hidden="true" />
+              <a :href="riderLogin" class="lp-btn lp-btn-ghost-dark">
+                <Bike class="size-4.5 text-boda-2" aria-hidden="true" />
                 I’m a rider
               </a>
             </div>
-            <ul class="mt-7 flex flex-wrap justify-center gap-x-5 gap-y-2 text-small font-semibold text-ink-muted lg:justify-start">
-              <li v-for="p in promises" :key="p" class="flex items-center gap-1.5">
-                <Check class="size-4 text-brand-600" stroke-width="3" aria-hidden="true" />
+            <ul class="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-small font-semibold text-white/65">
+              <li v-for="p in ['Works on any smartphone', 'Nothing to install', 'Your data stays yours']" :key="p" class="flex items-center gap-1.5">
+                <Check class="size-4 text-boda-2" stroke-width="3" aria-hidden="true" />
                 {{ p }}
               </li>
             </ul>
           </div>
 
-          <!-- One real rider screen, with an "approved" card drawn in HTML (no extra image) -->
-          <div class="relative mx-auto w-full max-w-[17rem] sm:max-w-[19rem]">
-            <div class="pointer-events-none absolute -inset-8 rounded-full bg-brand-400/25 blur-3xl" aria-hidden="true" />
-            <div class="relative rounded-[2.4rem] bg-[#11160c] p-[7px] shadow-[0_30px_70px_-20px_rgb(21_30_10/0.55)] ring-1 ring-black/10">
-              <img
-                src="/shots/rider-home.webp"
-                width="780"
-                height="1688"
-                alt="EndeshaPay rider app: today’s target, confirmed"
-                class="block h-auto w-full rounded-[2rem]"
-                fetchpriority="high"
-                decoding="async"
-              />
+          <!-- Two real screens rising from the bottom edge, with the M-Pesa message that starts it all -->
+          <div class="relative mx-auto h-[26rem] w-full max-w-[22rem] sm:h-[34rem] sm:max-w-[30rem] lg:h-[40rem] lg:max-w-none" aria-label="The EndeshaPay rider and owner apps">
+            <div class="absolute top-14 right-0 w-[52%] rotate-[6deg] opacity-90 sm:top-16 lg:right-2 lg:w-[46%]">
+              <div class="lp-phone">
+                <img src="/shots/owner-payments.webp" width="780" height="1688" alt="Owner app: payments waiting for approval" decoding="async" />
+              </div>
             </div>
-            <div class="absolute -left-8 bottom-28 flex items-center gap-3 rounded-card border border-line bg-surface px-4 py-3 shadow-pop sm:-left-24">
-              <span class="grid size-9 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700"><BadgeCheck class="size-5" aria-hidden="true" /></span>
-              <span class="text-left">
-                <span class="block text-small font-bold text-ink">KES 500 approved</span>
-                <span class="block text-caption text-ink-muted">M-Pesa · just now</span>
+            <div class="absolute top-6 left-[2%] w-[60%] sm:left-[6%] lg:left-[8%] lg:w-[52%]">
+              <div class="lp-phone">
+                <img src="/shots/rider-home.webp" width="780" height="1688" alt="Rider app: today’s target, confirmed" fetchpriority="high" decoding="async" />
+              </div>
+            </div>
+
+            <!-- M-Pesa style message (illustration) -->
+            <div class="lp-float absolute top-0 right-0 w-[74%] max-w-[17rem] rounded-[1.1rem] bg-white p-3 text-night shadow-[0_20px_50px_-15px_rgb(0_0_0/0.6)] sm:top-4 sm:-right-2 lg:-right-4">
+              <p class="flex items-center justify-between text-caption font-bold text-night/55">
+                <span class="flex items-center gap-1.5"><span class="grid size-5 place-items-center rounded-full bg-paid text-[9px] font-extrabold text-white">M</span>M-PESA</span>
+                <span>7:42 AM</span>
+              </p>
+              <p class="mt-1.5 text-[12.5px] leading-[1.35]">
+                <b>SLK4H7T2BX</b> Confirmed. Ksh500.00 sent to PETER KAMAU on 21/12/26 at 7:42 AM.
+              </p>
+            </div>
+
+            <!-- …and what EndeshaPay does with it -->
+            <div class="lp-float-late absolute bottom-16 left-0 flex items-center gap-2.5 rounded-full bg-white py-2 pr-4 pl-2 text-night shadow-[0_20px_50px_-15px_rgb(0_0_0/0.6)] sm:bottom-24 lg:-left-6">
+              <span class="grid size-8 shrink-0 place-items-center rounded-full bg-paid text-white"><BadgeCheck class="size-4.5" aria-hidden="true" /></span>
+              <span class="text-small leading-tight">
+                <b class="block">KES 500 approved</b>
+                <span class="text-caption text-night/60">Brian · just now</span>
               </span>
             </div>
+
+            <!-- fade the phones into the next band -->
+            <div class="pointer-events-none absolute inset-x-[-10%] bottom-0 h-24 bg-gradient-to-t from-night to-transparent" aria-hidden="true" />
           </div>
         </div>
       </section>
 
-      <!-- ── How it works ───────────────────────────────────── -->
-      <section id="how" class="border-t border-line bg-surface py-16 sm:py-20">
-        <div class="lp-container">
-          <div class="mx-auto max-w-2xl text-center">
-            <p class="lp-eyebrow">How it works</p>
-            <h2 class="mt-3 text-[1.75rem] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[2.5rem]">Three steps, every day</h2>
+      <!-- ── Numbers band ────────────────────────────────────── -->
+      <section class="bg-boda text-white" aria-label="EndeshaPay in numbers">
+        <div class="lp-container grid grid-cols-3 divide-x divide-white/25 py-6 sm:py-8">
+          <div v-for="s in stats" :key="s.big" class="px-2 text-center sm:px-6">
+            <p class="text-[1.625rem] leading-none font-extrabold tracking-[-0.04em] sm:text-[2.5rem]">{{ s.big }}</p>
+            <p class="mx-auto mt-1.5 max-w-[11rem] text-caption leading-tight font-semibold text-white/85 sm:text-small">{{ s.small }}</p>
           </div>
-          <ol class="mt-10 grid gap-4 md:grid-cols-3 md:gap-6">
-            <li v-for="(s, i) in steps" :key="s.title" class="rounded-card border border-line bg-canvas p-6">
-              <div class="flex items-center justify-between">
-                <span class="grid size-11 place-items-center rounded-control bg-brand-700 text-white"><component :is="s.icon" class="size-5" aria-hidden="true" /></span>
-                <span class="text-caption font-bold uppercase tracking-wider text-ink-faint">Step {{ i + 1 }} · {{ s.who }}</span>
+        </div>
+      </section>
+
+      <!-- ── How it works: each step with its real screen ────── -->
+      <section id="how" class="py-16 sm:py-24">
+        <div class="lp-container">
+          <div class="max-w-2xl">
+            <p class="lp-kicker">How it works</p>
+            <h2 class="lp-h2 mt-3">From M-Pesa to your books in three steps</h2>
+          </div>
+          <ol class="mt-10 grid gap-5 md:grid-cols-3 md:gap-6">
+            <li v-for="(s, i) in steps" :key="s.title" class="flex flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-[0_1px_0_rgb(14_20_36/0.06),0_20px_40px_-30px_rgb(14_20_36/0.4)]">
+              <div class="p-6 pb-5">
+                <div class="flex items-center gap-3">
+                  <span class="text-[2.5rem] leading-none font-extrabold tracking-[-0.05em] text-boda">0{{ i + 1 }}</span>
+                  <span class="rounded-full bg-cream px-2.5 py-1 text-caption font-bold text-night/70">{{ s.who }}</span>
+                </div>
+                <h3 class="mt-4 text-[1.375rem] leading-tight font-extrabold">{{ s.title }}</h3>
+                <p class="mt-2 text-body text-night/65">{{ s.text }}</p>
               </div>
-              <h3 class="mt-5 text-h2 font-extrabold tracking-tight">{{ s.title }}</h3>
-              <p class="mt-2 text-body text-ink-muted">{{ s.text }}</p>
+              <div class="mt-auto h-72 overflow-hidden bg-night px-10 pt-7 sm:h-80">
+                <div class="lp-phone lp-screen-peek mx-auto max-w-[15rem]">
+                  <img :src="s.img" width="780" height="1688" :alt="s.alt" loading="lazy" decoding="async" />
+                </div>
+              </div>
             </li>
           </ol>
         </div>
       </section>
 
-      <!-- ── Features ───────────────────────────────────────── -->
-      <section id="features" class="py-16 sm:py-20">
-        <div class="lp-container">
-          <div class="mx-auto max-w-2xl text-center">
-            <p class="lp-eyebrow">Features</p>
-            <h2 class="mt-3 text-[1.75rem] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[2.5rem]">Everything a boda business needs</h2>
+      <!-- ── For owners ──────────────────────────────────────── -->
+      <section id="owners" class="lp-night relative overflow-hidden py-16 text-white sm:py-24">
+        <div class="lp-container grid items-center gap-12 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+          <div>
+            <p class="lp-kicker text-boda-2">For owners</p>
+            <h2 class="lp-h2 mt-3">Your whole fleet, in your pocket</h2>
+            <p class="mt-4 max-w-lg text-body-lg text-white/70">Stop chasing riders on the phone and adding up messages at night. Open EndeshaPay and you already know.</p>
+            <ul class="mt-7 grid gap-3.5">
+              <li v-for="p in ownerPoints" :key="p" class="flex items-start gap-3 text-body-lg font-semibold text-white/90">
+                <span class="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-boda text-white"><Check class="size-3.5" stroke-width="3.5" aria-hidden="true" /></span>
+                {{ p }}
+              </li>
+            </ul>
+            <a :href="registerUrl" class="lp-btn lp-btn-boda mt-9 w-full sm:w-auto">Create your account <ArrowRight class="size-4.5" aria-hidden="true" /></a>
           </div>
-          <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <article v-for="f in features" :key="f.title" class="flex gap-4 rounded-card border border-line bg-surface p-5">
-              <span class="grid size-10 shrink-0 place-items-center rounded-control bg-brand-100 text-brand-700"><component :is="f.icon" class="size-5" aria-hidden="true" /></span>
+
+          <!-- Laptop with the real reports screen -->
+          <div class="relative">
+            <div class="rounded-t-[1.1rem] border border-white/15 bg-[#05070d] p-2 pb-0 shadow-[0_40px_80px_-30px_rgb(0_0_0/0.8)] sm:p-3 sm:pb-0">
+              <img src="/shots/owner-reports.webp" width="2560" height="1600" alt="Owner app on a laptop: collections report" loading="lazy" decoding="async" class="block h-auto w-full rounded-t-[0.6rem]" />
+            </div>
+            <div class="mx-[-4%] h-3 rounded-b-[1rem] bg-gradient-to-b from-[#3a4466] to-[#1a2036] sm:h-4" aria-hidden="true" />
+          </div>
+        </div>
+      </section>
+
+      <!-- ── For riders ──────────────────────────────────────── -->
+      <section id="riders" class="py-16 sm:py-24">
+        <div class="lp-container">
+          <div class="grid overflow-hidden rounded-[2rem] bg-boda text-white lg:grid-cols-2">
+            <div class="p-7 sm:p-12 lg:py-16">
+              <p class="text-caption font-extrabold tracking-[0.14em] text-white/80 uppercase">For riders</p>
+              <h2 class="lp-h2 mt-3">Riders get their own simple app</h2>
+              <p class="mt-4 max-w-md text-body-lg text-white/90">
+                Report a payment in ten seconds, see today’s target and balance, and ask for leave or sick-off. No more “boss, did you get it?”
+              </p>
+              <a :href="riderLogin" class="lp-btn lp-btn-night mt-8 w-full sm:w-auto"><Bike class="size-4.5 text-boda-2" aria-hidden="true" /> Open the rider app</a>
+            </div>
+            <div class="relative h-80 sm:h-96 lg:h-auto">
+              <div class="absolute inset-x-0 top-2 mx-auto w-[62%] max-w-[17rem] lg:top-14">
+                <div class="lp-phone">
+                  <img src="/shots/rider-pay.webp" width="780" height="1688" alt="Rider app: reporting a payment" loading="lazy" decoding="async" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Everything else ─────────────────────────────────── -->
+      <section id="features" class="pb-16 sm:pb-24">
+        <div class="lp-container">
+          <div class="max-w-2xl">
+            <p class="lp-kicker">Everything in one place</p>
+            <h2 class="lp-h2 mt-3">Built for how boda businesses really work</h2>
+          </div>
+          <div class="mt-10 grid gap-px overflow-hidden rounded-[1.5rem] bg-night/8 sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:rounded-none sm:bg-transparent lg:grid-cols-4 lg:gap-4">
+            <article v-for="f in features" :key="f.title" class="flex gap-3.5 bg-white p-4 sm:gap-4 sm:rounded-[1.25rem] sm:p-5 lg:flex-col">
+              <span class="grid size-10 shrink-0 place-items-center rounded-[0.9rem] bg-boda-soft text-boda sm:size-11"><component :is="f.icon" class="size-5" aria-hidden="true" /></span>
               <span>
-                <h3 class="text-h3 font-bold">{{ f.title }}</h3>
-                <p class="mt-1 text-small leading-5 text-ink-muted">{{ f.text }}</p>
+                <h3 class="text-h3 font-extrabold">{{ f.title }}</h3>
+                <p class="mt-1 text-small leading-5 text-night/65">{{ f.text }}</p>
               </span>
             </article>
           </div>
         </div>
       </section>
 
-      <!-- ── For owners: one real owner screen ──────────────── -->
-      <section class="pb-16 sm:pb-20">
-        <div class="lp-container">
-          <div class="grid items-center gap-10 overflow-hidden rounded-hero bg-brand-950 px-6 pt-10 text-white sm:px-10 lg:grid-cols-2 lg:gap-14 lg:px-14 lg:pt-0">
-            <div class="lg:py-14">
-              <span class="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-1 text-caption font-bold uppercase tracking-wider"><Briefcase class="size-3.5" aria-hidden="true" /> For owners</span>
-              <h2 class="mt-4 text-[1.75rem] font-extrabold leading-[1.15] tracking-[-0.03em] text-white sm:text-[2.25rem]">Your whole fleet in your pocket</h2>
-              <ul class="mt-6 grid gap-3">
-                <li v-for="p in ownerPoints" :key="p" class="flex items-center gap-3 text-body font-semibold text-white/90">
-                  <span class="grid size-6 shrink-0 place-items-center rounded-full bg-lime text-brand-950"><Check class="size-3.5" stroke-width="3" aria-hidden="true" /></span>
-                  {{ p }}
-                </li>
-              </ul>
-              <a :href="registerUrl" class="lp-btn lp-btn-lime mt-8 w-full sm:w-auto">Create your account <ArrowRight class="size-4.5" aria-hidden="true" /></a>
-            </div>
-            <div class="mx-auto w-full max-w-[16rem] self-end lg:mt-14">
-              <div class="h-80 overflow-hidden rounded-t-[2.2rem] bg-[#0b0f07] p-[7px] pb-0 sm:h-96">
-                <img
-                  src="/shots/owner-payments.webp"
-                  width="780"
-                  height="1688"
-                  alt="EndeshaPay owner app: payments waiting for approval"
-                  loading="lazy"
-                  decoding="async"
-                  class="block h-auto w-full rounded-t-[1.8rem]"
-                />
-              </div>
-            </div>
+      <!-- ── Questions ───────────────────────────────────────── -->
+      <section id="faq" class="border-t border-night/8 bg-cream-2/60 py-16 sm:py-24">
+        <div class="lp-container grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+          <div>
+            <p class="lp-kicker">Questions</p>
+            <h2 class="lp-h2 mt-3">Good to know</h2>
           </div>
-        </div>
-      </section>
-
-      <!-- ── Questions ──────────────────────────────────────── -->
-      <section id="faq" class="border-t border-line bg-surface py-16 sm:py-20">
-        <div class="lp-container max-w-3xl">
-          <h2 class="text-center text-[1.75rem] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[2.5rem]">Questions</h2>
-          <div class="mt-8 divide-y divide-line border-y border-line">
-            <details v-for="f in faqs" :key="f.q" class="group py-1">
-              <summary class="flex min-h-14 items-center justify-between gap-4 py-3 text-body-lg font-bold text-ink">
+          <div class="divide-y divide-night/10 border-y border-night/10">
+            <details v-for="f in faqs" :key="f.q" class="group">
+              <summary class="flex min-h-16 items-center justify-between gap-4 py-4 text-body-lg font-extrabold">
                 {{ f.q }}
-                <span class="grid size-8 shrink-0 place-items-center rounded-full bg-field text-ink-muted transition-transform group-open:rotate-45">
-                  <svg viewBox="0 0 16 16" class="size-3.5" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                <span class="grid size-9 shrink-0 place-items-center rounded-full bg-white text-boda transition-transform group-open:rotate-45">
+                  <svg viewBox="0 0 16 16" class="size-3.5" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" /></svg>
                 </span>
               </summary>
-              <p class="pr-12 pb-4 text-body text-ink-muted">{{ f.a }}</p>
+              <p class="pr-12 pb-5 text-body-lg text-night/70">{{ f.a }}</p>
             </details>
           </div>
         </div>
       </section>
 
-      <!-- ── Closing call to action ─────────────────────────── -->
-      <section class="py-16 sm:py-20">
-        <div class="lp-container text-center">
-          <h2 class="mx-auto max-w-xl text-[1.75rem] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[2.5rem]">Set up your fleet this afternoon</h2>
-          <p class="mx-auto mt-3 max-w-md text-body-lg text-ink-muted">Add your bikes and riders, and they can start reporting payments today.</p>
-          <div class="mx-auto mt-8 flex max-w-sm flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
-            <a :href="registerUrl" class="lp-btn lp-btn-primary min-h-13 px-6">Get started <ArrowRight class="size-4.5" aria-hidden="true" /></a>
-            <a :href="ownerLogin" class="lp-btn min-h-13 border border-line bg-surface px-6 text-ink hover:bg-hover">I already have an account</a>
+      <!-- ── Closing call to action ──────────────────────────── -->
+      <section class="lp-night lp-night-grid relative overflow-hidden py-20 text-center text-white sm:py-28">
+        <div class="lp-container relative">
+          <p class="lp-kicker text-boda-2">Endesha biashara yako</p>
+          <h2 class="lp-h2 mx-auto mt-3 max-w-2xl">Set up your fleet this afternoon</h2>
+          <p class="mx-auto mt-4 max-w-md text-body-lg text-white/70">Add your bikes and riders, and they can start reporting payments today.</p>
+          <div class="mx-auto mt-9 flex max-w-sm flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
+            <a :href="registerUrl" class="lp-btn lp-btn-boda">Get started <ArrowRight class="size-4.5" aria-hidden="true" /></a>
+            <a :href="ownerLogin" class="lp-btn lp-btn-ghost-dark">I already have an account</a>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- ── Footer ─────────────────────────────────────────── -->
-    <footer class="border-t border-line bg-surface pt-10 pb-[max(2rem,env(safe-area-inset-bottom))]">
+    <!-- ── Footer ──────────────────────────────────────────── -->
+    <footer class="border-t border-white/8 bg-[#090d19] pt-10 pb-[max(2rem,env(safe-area-inset-bottom))] text-white">
       <div class="lp-container flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p class="text-[20px] font-extrabold leading-none tracking-[-0.035em] text-brand-950">
-            Endesha<span class="text-brand-500">Pay</span><span class="text-brand-500">.</span>
-          </p>
-          <p class="mt-3 max-w-xs text-small text-ink-muted">Fleet and rider management for Kenyan bodaboda businesses.</p>
+          <p class="text-[20px] leading-none font-extrabold tracking-[-0.04em]">Endesha<span class="text-boda">Pay</span></p>
+          <p class="mt-3 max-w-xs text-small text-white/55">Fleet and rider management for Kenyan bodaboda businesses.</p>
         </div>
-        <nav aria-label="Accounts" class="flex flex-wrap gap-x-6 gap-y-2 text-small font-semibold text-ink-muted">
-          <a :href="registerUrl" class="inline-flex min-h-8 items-center hover:text-ink">Create account</a>
-          <a :href="ownerLogin" class="inline-flex min-h-8 items-center hover:text-ink">Owner sign in</a>
-          <a :href="riderLogin" class="inline-flex min-h-8 items-center hover:text-ink">Rider sign in</a>
+        <nav aria-label="Accounts" class="flex flex-wrap gap-x-6 gap-y-1 text-small font-semibold text-white/65">
+          <a :href="registerUrl" class="inline-flex min-h-11 items-center hover:text-white">Create account</a>
+          <a :href="ownerLogin" class="inline-flex min-h-11 items-center hover:text-white">Owner sign in</a>
+          <a :href="riderLogin" class="inline-flex min-h-11 items-center hover:text-white">Rider sign in</a>
         </nav>
       </div>
       <div class="lp-container mt-8">
-        <p class="border-t border-line pt-6 text-caption text-ink-faint">© {{ year }} EndeshaPay</p>
+        <p class="border-t border-white/8 pt-6 text-caption text-white/40">© {{ year }} EndeshaPay</p>
       </div>
     </footer>
   </div>

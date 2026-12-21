@@ -1,9 +1,25 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/plus-jakarta-sans';
-/* Same tokens as the apps (colours, radii, type scale), so the landing page and the apps match. */
+/* Same tokens as the apps (radii, type scale, status colours), so the landing page and the apps match. */
 @import '../../../../../packages/ui/app/assets/css/tokens.css';
 
 @source '../../';
+
+/*
+ * "Night ride": the rider app's identity (deep navy, boda orange, warm cream) used boldly.
+ * Navy sections carry the story, orange is for the one thing to tap, cream is for reading.
+ */
+@theme {
+  --color-night: #0e1424;
+  --color-night-2: #161e36;
+  --color-night-3: #232d4d;
+  --color-boda: #f26b1d;
+  --color-boda-2: #fb8a3c;
+  --color-boda-soft: #fff1e6;
+  --color-cream: #f6f1ea;
+  --color-cream-2: #efe7dc;
+  --color-paid: #3fa535;
+}
 
 @layer base {
   html {
@@ -21,21 +37,23 @@
     overflow-x: clip;
   }
   body {
-    @apply bg-canvas text-ink font-sans text-body;
+    @apply bg-cream font-sans text-body text-night;
     font-feature-settings: 'cv11', 'ss01';
   }
   h1, h2, h3 {
-    @apply text-ink;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     text-wrap: balance;
   }
+  p {
+    text-wrap: pretty;
+  }
   :focus-visible {
-    outline: 2px solid var(--color-brand-400);
-    outline-offset: 2px;
+    outline: 2px solid var(--color-boda-2);
+    outline-offset: 3px;
   }
   ::selection {
-    background: var(--color-brand-200);
-    color: var(--color-brand-950);
+    background: var(--color-boda-2);
+    color: var(--color-night);
   }
   summary {
     list-style: none;
@@ -48,36 +66,77 @@
 
 @layer components {
   .lp-container {
-    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-6 lg:px-8;
   }
-  .lp-eyebrow {
-    @apply text-caption font-bold uppercase tracking-[0.12em] text-brand-600;
+  .lp-kicker {
+    @apply text-caption font-extrabold uppercase tracking-[0.14em] text-boda;
+  }
+  .lp-h2 {
+    @apply text-[2rem] leading-[1.08] font-extrabold tracking-[-0.035em] sm:text-[2.75rem] lg:text-[3.25rem];
   }
   .lp-btn {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-control px-5 text-body font-bold transition-[transform,background-color,box-shadow] duration-150 active:scale-[0.98];
+    @apply inline-flex min-h-13 items-center justify-center gap-2 rounded-full px-6 text-body font-extrabold transition-[transform,background-color,box-shadow] duration-150 active:scale-[0.97];
   }
-  .lp-btn-primary {
-    @apply bg-brand-700 text-white shadow-cta hover:bg-brand-800;
+  .lp-btn-boda {
+    @apply bg-boda text-white shadow-[0_10px_28px_-8px_rgb(242_107_29/0.7)] hover:bg-[#e05d12];
   }
-  .lp-btn-lime {
-    @apply bg-lime text-brand-950 shadow-[0_8px_20px_rgb(0_0_0/0.18)] hover:bg-brand-300;
+  .lp-btn-ghost-dark {
+    @apply border border-white/20 bg-white/8 text-white hover:bg-white/14;
   }
-  /* Hero: fine grid that fades out, with a soft lime glow behind the headline. */
-  .lp-hero {
+  .lp-btn-night {
+    @apply bg-night text-white hover:bg-night-2;
+  }
+
+  /* Navy bands: a soft orange sunrise low on the right, a cool glow top left. */
+  .lp-night {
     background:
-      radial-gradient(60% 50% at 50% 0%, rgb(141 198 63 / 0.18), transparent 70%),
-      var(--color-canvas);
+      radial-gradient(80% 60% at 85% 85%, rgb(242 107 29 / 0.28), transparent 65%),
+      radial-gradient(60% 50% at 10% 0%, rgb(70 92 170 / 0.35), transparent 70%),
+      var(--color-night);
   }
-  .lp-hero::before {
+  /* Faint road grid that fades out. */
+  .lp-night-grid::before {
     content: '';
     position: absolute;
     inset: 0;
     pointer-events: none;
     background-image:
-      linear-gradient(to right, rgb(36 54 13 / 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(36 54 13 / 0.06) 1px, transparent 1px);
-    background-size: 44px 44px;
-    mask-image: radial-gradient(70% 60% at 50% 20%, #000 30%, transparent 75%);
+      linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(75% 70% at 50% 30%, #000 25%, transparent 80%);
+  }
+
+  /* A phone: dark bezel, rounded screen. Width comes from the parent. */
+  .lp-phone {
+    @apply relative rounded-[2.6rem] bg-[#05070d] p-[7px] ring-1 ring-white/10;
+    box-shadow:
+      0 40px 80px -30px rgb(0 0 0 / 0.65),
+      0 0 0 1px rgb(0 0 0 / 0.4);
+  }
+  .lp-phone img {
+    @apply block h-auto w-full rounded-[2.15rem];
+  }
+  /* Show only the top of a screen and fade it out. */
+  .lp-screen-peek {
+    mask-image: linear-gradient(to bottom, #000 72%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-float {
+    animation: lp-float 6s ease-in-out infinite;
+  }
+  .lp-float-late {
+    animation: lp-float 7s ease-in-out 1.5s infinite;
+  }
+  @keyframes lp-float {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
   }
 }
 
