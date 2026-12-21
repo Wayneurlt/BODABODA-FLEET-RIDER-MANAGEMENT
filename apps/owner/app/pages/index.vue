@@ -1,36 +1,38 @@
 <script setup lang="ts">
 import {
   ArrowRight,
-  CalendarCheck,
+  CalendarClock,
+  Check,
   CircleCheck,
-  CircleDot,
   Clock,
   FileText,
-  Motorbike,
+  MessageCircle,
+  Phone,
+  Thermometer,
   TriangleAlert,
-  UserPlus,
-  Users,
   Wallet,
   Wrench,
-  HandCoins,
-  PiggyBank,
+  X,
 } from 'lucide-vue-next';
-import { toCents, type OwnerDashboard } from '@endeshapay/shared';
+import { toCents, type NotPaidItem, type OwnerDashboard, type PaymentListItem } from '@endeshapay/shared';
 
-useHead({ title: 'Overview' });
+/**
+ * Today: the three jobs an owner opens the app for, each done right here.
+ * 1. Confirm money riders sent. 2. Chase who has not paid. 3. Answer day-off requests.
+ * Charts and totals live in Reports.
+ */
+useHead({ title: 'Today' });
 
 const api = useApi();
 const auth = useAuthStore();
 const f = useFormat();
 const toast = useToast();
 const { refresh: refreshCounts } = usePendingCounts();
+const { isHidden } = useOwnerNav();
 
 const { data, pending, error, refresh } = useApiQuery(() => api.get<OwnerDashboard>('/org/dashboard'));
-// Show the last saved dashboard instantly while the fresh one loads; save every fresh copy.
+// Show the last saved copy instantly while the fresh one loads.
 if (!data.value) data.value = readOwnerCache<OwnerDashboard>('dashboard');
-watch(data, (d) => {
-  if (d && !pending.value) writeOwnerCache('dashboard', d);
-});
 watch(pending, (p) => {
   if (!p && data.value) writeOwnerCache('dashboard', data.value);
 });
@@ -45,129 +47,137 @@ const today = computed(() => data.value?.today);
 const progress = computed(() => {
   if (!today.value) return 0;
   const exp = toCents(today.value.expected);
-  return exp > 0 ? toCents(today.value.collected) / exp : 0;
+  return exp > 0 ? Math.min(1, toCents(today.value.collected) / exp) : 0;
 });
 
-const todayMix = computed(() => {
-  if (!today.value) return [];
-  const exp = toCents(today.value.expected);
-  const col = toCents(today.value.collected);
-  const pen = toCents(today.value.pendingAmount);
+const toConfirm = computed(() => data.value?.pendingPayments ?? []);
+const notPaid = computed(() => data.value?.notPaidToday ?? []);
+const requests = computed(() => {
+  const d = data.value;
+  if (!d) return [];
   return [
-    { label: 'Approved', value: col / 100, tone: 'success' as const },
-    { label: 'Awaiting confirmation', value: pen / 100, tone: 'warning' as const },
-    { label: 'Not yet declared', value: Math.max(0, exp - col - pen) / 100, tone: 'neutral' as const },
+    ...d.pendingSickOffs.map((s) => ({ kind: 'sick-offs' as const, id: s.id, name: s.rider.fullName, what: 'Sick', when: `From ${f.date(s.startDate)}, back by ${f.date(s.expectedReturnDate)}`, note: s.description })),
+    ...d.pendingLeave.map((l) => ({
+      kind: 'leave' as const,
+      id: l.id,
+      name: l.rider.fullName,
+      what: l.leaveType.name,
+      when: `${f.date(l.startDate)}${l.endDate !== l.startDate ? ` to ${f.date(l.endDate)}` : ''} · ${l.days} ${l.days === 1 ? 'day' : 'days'}`,
+      note: l.reason,
+    })),
   ];
 });
-
-const trend = computed(() => {
-  const t = data.value?.trend ?? [];
-  return {
-    labels: t.map((p) => f.date(p.date, 'short')),
-    fullLabels: t.map((p) => f.date(p.date, 'long')),
-    series: [
-      { key: 'collected', label: 'Collected (approved)', slot: 1 as const, style: 'bar' as const, values: t.map((p) => num(p.collected)) },
-      { key: 'expected', label: 'Expected', slot: 2 as const, style: 'reference' as const, values: t.map((p) => num(p.expected)) },
-    ],
-  };
-});
-const trendTotals = computed(() => {
-  const t = data.value?.trend ?? [];
-  const exp = t.reduce((s, p) => s + toCents(p.expected), 0);
-  const col = t.reduce((s, p) => s + toCents(p.collected), 0);
-  return { exp, col, rate: exp ? col / exp : null };
+const attention = computed(() => {
+  const d = data.value;
+  if (!d) return [];
+  return [
+    ...(isHidden('maintenance') ? [] : d.maintenanceAlerts.map((m) => ({ key: `m${m.scheduleId}`, icon: Wrench, text: `${m.motorbike.registrationNumber}: ${m.title}${m.overdue ? " (overdue)" : ""}`, to: '/maintenance' }))),
+    ...d.expiringDocuments.map((e) => ({
+      key: `d${e.entityId}${e.label}`,
+      icon: FileText,
+      text: e.daysLeft <= 0 ? `${e.label} has expired` : `${e.label} expires in ${e.daysLeft} day${e.daysLeft === 1 ? '' : 's'}`,
+      to: e.entityType === 'Rider' ? `/riders/${e.entityId}` : `/motorbikes/${e.entityId}`,
+    })),
+  ].slice(0, 5);
 });
 
 const onboarding = computed(() => {
   const o = data.value?.onboarding;
   if (!o) return null;
   const steps = [
-    { done: o.hasMotorbike, label: 'Add your first motorbike', to: '/motorbikes/new' },
-    { done: o.hasRider, label: 'Register a rider', to: '/riders/new' },
-    { done: o.hasAssignment, label: 'Assign the rider to a bike', to: '/assignments' },
-    { done: o.hasSchedule, label: "Set the rider's daily target", to: '/riders' },
-    { done: o.hasApprovedPayment, label: 'Approve your first payment', to: '/payments' },
+    { done: o.hasMotorbike, label: 'Add a motorbike', to: '/motorbikes/new' },
+    { done: o.hasRider && o.hasAssignment && o.hasSchedule, label: 'Add a rider, their bike and daily amount', to: '/riders/new' },
+    { done: o.hasApprovedPayment, label: 'Confirm your first payment', to: '/payments' },
   ];
   return steps.every((s) => s.done) ? null : steps;
 });
 
-const deciding = ref<string | null>(null);
-async function approveLeave(kind: 'leave' | 'sick-offs', id: string) {
-  deciding.value = id;
+const METHOD: Record<string, string> = { MPESA: 'M-Pesa', CASH: 'Cash', BANK_TRANSFER: 'Bank', OTHER: 'Other' };
+
+// ── Actions ──
+const busy = ref<string | null>(null);
+async function after() {
+  await Promise.all([refresh(), refreshCounts()]);
+}
+
+async function confirmPayment(p: PaymentListItem) {
+  busy.value = p.id;
   try {
-    await api.post(`/org/${kind}/${id}/approve`, {});
-    toast.success(kind === 'leave' ? 'Leave approved' : 'Sick-off approved', 'The rider has been notified.');
-    await Promise.all([refresh(), refreshCounts()]);
+    await api.post(`/org/payments/${p.id}/approve`, {});
+    toast.success(`${f.money(p.amount)} confirmed`, `${p.rider.fullName} has been told.`);
+    await after();
   } catch (e) {
     toast.error(errorMessage(e));
+    await refresh();
   } finally {
-    deciding.value = null;
+    busy.value = null;
   }
 }
 
-const kpis = computed(() => {
-  const d = data.value;
-  if (!d) return [];
-  return [
-    { label: 'Motorbikes', value: f.number(d.motorbikes.total), hint: `${d.motorbikes.active} active · ${d.motorbikes.underMaintenance} in garage`, icon: Motorbike, to: '/motorbikes' },
-    { label: 'Riders', value: f.number(d.riders.total), hint: `${d.riders.active} active · ${d.riders.onLeave + d.riders.sickOff} away`, icon: Users, to: '/riders' },
-    { label: 'Outstanding balances', value: f.money(d.outstanding, { compact: toCents(d.outstanding) >= 10_000_000 }), hint: 'Owed by all riders', icon: HandCoins, to: '/reports?report=outstanding' },
-    { label: 'Net income this month', value: f.money(d.month.netIncome), hint: `${f.money(d.month.collected)} in · ${f.money(d.month.expenses)} out`, icon: PiggyBank, to: '/reports?report=net-income' },
-  ];
-});
+const sayNo = ref<{ kind: 'payment' | 'leave' | 'sick-offs'; id: string; name: string } | null>(null);
+const sayNoOpen = computed({ get: () => !!sayNo.value, set: (v) => { if (!v) sayNo.value = null; } });
+async function confirmSayNo(reason?: string) {
+  const t = sayNo.value;
+  if (!t) return;
+  busy.value = t.id;
+  try {
+    const path = t.kind === 'payment' ? `/org/payments/${t.id}/reject` : `/org/${t.kind}/${t.id}/reject`;
+    await api.post(path, { reason });
+    toast.info('Done', `${t.name} can see your reason.`);
+    sayNo.value = null;
+    await after();
+  } catch (e) {
+    toast.error(errorMessage(e));
+  } finally {
+    busy.value = null;
+  }
+}
+
+async function approveRequest(r: { kind: 'leave' | 'sick-offs'; id: string; name: string }) {
+  busy.value = r.id;
+  try {
+    await api.post(`/org/${r.kind}/${r.id}/approve`, {});
+    toast.success('Approved', `${r.name} has been told.`);
+    await after();
+  } catch (e) {
+    toast.error(errorMessage(e));
+  } finally {
+    busy.value = null;
+  }
+}
+
+const digits = (phone: string) => phone.replace(/\D/g, '');
+function whatsapp(n: NotPaidItem) {
+  const msg = `Habari ${n.riderName.split(' ')[0]}, today's ${f.money(n.left)} is due by ${f.time(n.dueAt)}. Please send it and tap "I've paid" in the app. Asante.`;
+  return `https://wa.me/${digits(n.phone)}?text=${encodeURIComponent(msg)}`;
+}
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <!-- Error -->
+  <div class="mx-auto flex max-w-5xl flex-col gap-6">
     <BmCard v-if="error && !data">
-      <BmEmptyState :icon="TriangleAlert" title="We couldn't load your dashboard" :description="error.message">
+      <BmEmptyState :icon="TriangleAlert" title="We couldn't load today" :description="error.message">
         <template #actions><BmButton variant="secondary" @click="refresh">Try again</BmButton></template>
       </BmEmptyState>
     </BmCard>
 
-    <!-- Hero -->
-    <section class="bm-gradient relative overflow-hidden rounded-hero p-6 text-white shadow-card sm:p-8">
+    <!-- Today's money in one line -->
+    <section class="bm-gradient relative overflow-hidden rounded-hero p-5 text-white shadow-card sm:p-7">
       <div class="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-white/5" aria-hidden="true" />
-      <div class="pointer-events-none absolute right-24 -bottom-28 size-56 rounded-full bg-brand-400/15" aria-hidden="true" />
-      <div class="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
-        <div>
-          <p class="text-small font-semibold text-white/70">{{ f.date(data?.date ?? new Date(), 'long') }}</p>
-          <h1 class="mt-1 text-h1 font-bold text-white">{{ greeting }}{{ firstName ? `, ${firstName}` : '' }}</h1>
-          <div class="mt-6">
-            <p class="text-small font-semibold text-white/75">Approved today</p>
-            <div v-if="pending && !data" class="mt-2 h-12 w-56 animate-pulse rounded-badge bg-white/15" />
-            <p v-else class="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span class="text-figure-xl font-extrabold tracking-tight">{{ f.money(today?.collected ?? '0') }}</span>
-              <span class="text-body-lg text-white/75">of {{ f.money(today?.expected ?? '0') }} expected</span>
-            </p>
-            <div class="mt-4 max-w-md">
-              <BmProgress :value="progress" tone="onDark" label="Share of today's expected collections approved" />
-              <p class="mt-2 text-small text-white/75">
-                {{ f.percent(progress) }} collected
-                <template v-if="today && today.pendingCount"> · {{ today.pendingCount }} waiting for you ({{ f.money(today.pendingAmount) }})</template>
-              </p>
-            </div>
-          </div>
-        </div>
-        <div class="flex flex-wrap gap-2 lg:flex-col lg:items-stretch">
-          <NuxtLink to="/payments" class="inline-flex h-11 items-center justify-between gap-3 rounded-full bg-white px-5 text-body font-bold text-brand-900 shadow-cta transition hover:bg-brand-50">
-            <span class="inline-flex items-center gap-2"><Wallet :size="18" /> Review payments</span>
-            <span v-if="today?.pendingCount" class="rounded-full bg-warning-bg px-2 py-0.5 text-caption font-bold text-warning">{{ today.pendingCount }}</span>
-          </NuxtLink>
-          <NuxtLink to="/attendance" class="inline-flex h-11 items-center gap-2 rounded-full bg-white/15 px-5 text-body font-semibold text-white transition hover:bg-white/25">
-            <CalendarCheck :size="18" /> Mark attendance
-          </NuxtLink>
-          <NuxtLink to="/riders/new" class="inline-flex h-11 items-center gap-2 rounded-full bg-white/15 px-5 text-body font-semibold text-white transition hover:bg-white/25">
-            <UserPlus :size="18" /> Add rider
-          </NuxtLink>
-        </div>
+      <p class="relative text-small font-semibold text-white/70">{{ f.date(data?.date ?? new Date(), 'long') }} · {{ greeting }}{{ firstName ? `, ${firstName}` : '' }}</p>
+      <div v-if="pending && !data" class="relative mt-3 h-12 w-56 animate-pulse rounded-badge bg-white/15" />
+      <p v-else class="relative mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span class="text-figure-xl font-extrabold tracking-tight">{{ f.money(today?.collected ?? '0') }}</span>
+        <span class="text-body-lg text-white/80">of {{ f.money(today?.expected ?? '0') }} collected today</span>
+      </p>
+      <div class="relative mt-4 max-w-md">
+        <BmProgress :value="progress" tone="onDark" label="Share of today's money collected" />
       </div>
     </section>
 
-    <!-- Onboarding -->
-    <BmCard v-if="onboarding" title="Get set up" description="Five steps to your first confirmed payment.">
-      <ol class="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+    <!-- Setup -->
+    <BmCard v-if="onboarding" title="Get set up" description="Three steps to your first confirmed payment.">
+      <ol class="grid gap-2 sm:grid-cols-3">
         <li v-for="(s, i) in onboarding" :key="s.label">
           <NuxtLink
             :to="s.to"
@@ -181,159 +191,119 @@ const kpis = computed(() => {
       </ol>
     </BmCard>
 
-    <!-- KPIs -->
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
-      <template v-if="pending && !data">
-        <BmStatTile v-for="i in 4" :key="i" label="Loading" :value="null" loading />
-      </template>
-      <BmStatTile v-for="k in kpis" v-else :key="k.label" :label="k.label" :value="k.value" :hint="k.hint" :icon="k.icon" :to="k.to" />
-    </div>
-
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">
-      <!-- Trend -->
-      <BmCard title="Collections, last 14 days" :description="trendTotals.rate !== null ? `${f.money(String(trendTotals.col / 100))} collected of ${f.money(String(trendTotals.exp / 100))} expected (${f.percent(trendTotals.rate)})` : undefined">
-        <template #actions><BmButton variant="ghost" size="sm" to="/reports" :icon-right="ArrowRight">Reports</BmButton></template>
-        <div v-if="pending && !data" class="bm-skeleton h-60" />
-        <BmTrendChart v-else :labels="trend.labels" :full-labels="trend.fullLabels" :series="trend.series" :format="(n) => f.money(String(n))" :height="260" title="Collected versus expected per day" />
-      </BmCard>
-
-      <!-- Today mix -->
-      <BmCard title="Today's target" :description="today ? `${f.percent(today.completionRate)} of today's obligations fully settled` : undefined">
-        <div v-if="pending && !data" class="bm-skeleton h-24" />
-        <template v-else-if="today">
-          <BmSegmentBar :segments="todayMix" :format="(n) => f.money(String(n))" />
-          <div class="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5">
-            <div>
-              <p class="bm-eyebrow">This month collected</p>
-              <p class="mt-1 text-h2 font-bold"><BmMoney :value="data?.month.collected" /></p>
-              <p class="text-small text-ink-faint">of <BmMoney :value="data?.month.expected" /> expected</p>
-            </div>
-            <div>
-              <p class="bm-eyebrow">This month expenses</p>
-              <p class="mt-1 text-h2 font-bold"><BmMoney :value="data?.month.expenses" /></p>
-              <NuxtLink to="/expenses" class="text-small font-semibold text-brand-700 dark:text-brand-300">View expenses</NuxtLink>
-            </div>
-          </div>
-        </template>
-      </BmCard>
-    </div>
-
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">
-      <!-- Recent payments -->
-      <BmCard title="Recent payments" padding="none">
-        <template #actions><BmButton variant="ghost" size="sm" to="/payments?tab=all" :icon-right="ArrowRight">All payments</BmButton></template>
-        <BmTable
-          :columns="[
-            { key: 'rider', label: 'Rider' },
-            { key: 'amount', label: 'Amount', align: 'right' },
-            { key: 'method', label: 'Method', hideBelow: 'md' },
-            { key: 'status', label: 'Status' },
-            { key: 'submittedAt', label: 'When', align: 'right', hideBelow: 'sm' },
-          ]"
-          :rows="data?.recentPayments"
-          :loading="pending"
-          :skeleton-rows="5"
-          empty-title="No payments yet"
-          empty-description="Riders' declarations appear here as they come in."
-          clickable
-          @row-click="(row) => navigateTo({ path: '/payments', query: { tab: 'all', open: row.id } })"
-        >
-          <template #cell-rider="{ row }">
-            <div class="flex items-center gap-3">
-              <BmAvatar :name="row.rider.fullName" size="sm" />
-              <div class="min-w-0">
-                <p class="truncate font-semibold text-ink">{{ row.rider.fullName }}</p>
-                <p class="truncate text-small text-ink-faint">{{ row.motorbike?.registrationNumber ?? 'No bike' }}</p>
-              </div>
-            </div>
-          </template>
-          <template #cell-amount="{ row }"><BmMoney :value="row.amount" class="font-bold" /></template>
-          <template #cell-method="{ row }"><span class="text-ink-muted">{{ METHOD_LABELS[row.method] }}</span></template>
-          <template #cell-status="{ row }"><BmStatusBadge kind="payment" :status="row.status" size="sm" /></template>
-          <template #cell-submittedAt="{ row }"><span class="text-small text-ink-muted"><BmDate :value="row.submittedAt" format="relative" /></span></template>
-        </BmTable>
-      </BmCard>
-
-      <!-- Requests -->
-      <BmCard title="Waiting for your decision" padding="none">
-        <template #actions><BmButton variant="ghost" size="sm" to="/leave" :icon-right="ArrowRight">All</BmButton></template>
-        <div v-if="pending && !data" class="space-y-3 p-5"><div v-for="i in 3" :key="i" class="bm-skeleton h-14" /></div>
-        <BmEmptyState
-          v-else-if="!data?.pendingLeave.length && !data?.pendingSickOffs.length"
-          :icon="CircleCheck"
-          compact
-          title="No pending requests"
-          description="Leave and sick-off requests from riders will show up here."
-        />
-        <ul v-else class="divide-y divide-line">
-          <li v-for="l in data?.pendingLeave" :key="l.id" class="flex items-center gap-3 px-5 py-3.5">
-            <BmAvatar :name="l.rider.fullName" size="sm" />
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-body font-semibold">{{ l.rider.fullName }}</p>
-              <p class="truncate text-small text-ink-muted">{{ l.leaveType.name }} · {{ f.date(l.startDate, 'short') }}–{{ f.date(l.endDate, 'short') }} · {{ l.days }} day{{ l.days === 1 ? '' : 's' }}</p>
-            </div>
-            <BmButton size="sm" variant="secondary" :loading="deciding === l.id" @click="approveLeave('leave', l.id)">Approve</BmButton>
-          </li>
-          <li v-for="s in data?.pendingSickOffs" :key="s.id" class="flex items-center gap-3 px-5 py-3.5">
-            <BmAvatar :name="s.rider.fullName" size="sm" />
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-body font-semibold">{{ s.rider.fullName }}</p>
-              <p class="truncate text-small text-ink-muted">Sick-off · from {{ f.date(s.startDate, 'short') }}, back {{ f.date(s.expectedReturnDate, 'short') }}</p>
-            </div>
-            <BmButton size="sm" variant="secondary" :loading="deciding === s.id" @click="approveLeave('sick-offs', s.id)">Approve</BmButton>
-          </li>
-        </ul>
-      </BmCard>
-    </div>
-
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3 [&>*]:min-w-0">
-      <BmCard title="Maintenance due" padding="none">
-        <div v-if="pending && !data" class="space-y-3 p-5"><div v-for="i in 2" :key="i" class="bm-skeleton h-10" /></div>
-        <BmEmptyState v-else-if="!data?.maintenanceAlerts.length" :icon="Wrench" compact title="Nothing due" description="Service reminders appear here." />
-        <ul v-else class="divide-y divide-line">
-          <li v-for="m in data?.maintenanceAlerts" :key="m.scheduleId">
-            <NuxtLink :to="`/motorbikes/${m.motorbike.id}?tab=maintenance`" class="flex items-center gap-3 px-5 py-3 hover:bg-hover">
-              <span :class="['flex size-9 shrink-0 items-center justify-center rounded-full', m.overdue ? 'bg-danger-bg text-danger' : 'bg-warning-bg text-warning']"><Wrench :size="16" /></span>
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-small font-semibold">{{ m.motorbike.registrationNumber }} · {{ m.title }}</p>
-                <p class="text-caption text-ink-muted">
-                  {{ m.overdue ? 'Overdue' : 'Due' }}<template v-if="m.nextDueOn"> {{ f.date(m.nextDueOn, 'short') }}</template><template v-if="m.nextDueKm"> · at {{ f.number(m.nextDueKm) }} km</template>
-                </p>
-              </div>
-            </NuxtLink>
-          </li>
-        </ul>
-      </BmCard>
-
-      <BmCard title="Expiring documents" padding="none">
-        <div v-if="pending && !data" class="space-y-3 p-5"><div v-for="i in 2" :key="i" class="bm-skeleton h-10" /></div>
-        <BmEmptyState v-else-if="!data?.expiringDocuments.length" :icon="FileText" compact title="All documents current" description="Insurance, inspection and licence expiries appear here." />
-        <ul v-else class="divide-y divide-line">
-          <li v-for="d in data?.expiringDocuments" :key="`${d.kind}-${d.entityId}`">
-            <NuxtLink :to="`/${d.entityType === 'Motorbike' ? 'motorbikes' : 'riders'}/${d.entityId}`" class="flex items-center gap-3 px-5 py-3 hover:bg-hover">
-              <span :class="['flex size-9 shrink-0 items-center justify-center rounded-full', d.daysLeft < 0 ? 'bg-danger-bg text-danger' : 'bg-warning-bg text-warning']"><TriangleAlert :size="16" /></span>
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-small font-semibold">{{ d.label }}</p>
-                <p class="text-caption text-ink-muted">{{ d.daysLeft < 0 ? `Expired ${-d.daysLeft} days ago` : d.daysLeft === 0 ? 'Expires today' : `Expires in ${d.daysLeft} days` }} · {{ f.date(d.expiresOn) }}</p>
-              </div>
-            </NuxtLink>
-          </li>
-        </ul>
-      </BmCard>
-
-      <BmCard title="Recent activity" padding="none">
-        <div v-if="pending && !data" class="space-y-3 p-5"><div v-for="i in 3" :key="i" class="bm-skeleton h-8" /></div>
-        <BmEmptyState v-else-if="!data?.recentActivity.length" :icon="Clock" compact title="No activity yet" />
-        <ol v-else class="relative px-5 py-4">
-          <li v-for="a in data?.recentActivity" :key="a.id" class="relative flex gap-3 pb-4 last:pb-0">
-            <CircleDot :size="14" class="mt-1 shrink-0 text-brand-500" />
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
+      <!-- 1. To confirm -->
+      <section aria-labelledby="confirm-h" class="flex flex-col gap-3">
+        <h2 id="confirm-h" class="flex items-center gap-2 px-1 text-h3 font-bold text-ink">
+          <Wallet :size="20" class="text-brand-600" aria-hidden="true" /> To confirm
+          <span v-if="toConfirm.length" class="rounded-full bg-warning-bg px-2 text-small font-bold text-warning">{{ toConfirm.length }}</span>
+        </h2>
+        <div v-if="pending && !data" class="bm-skeleton h-28 rounded-card" />
+        <p v-else-if="!toConfirm.length" class="bm-card flex items-center gap-3 p-4 text-body text-ink-muted">
+          <CircleCheck :size="20" class="shrink-0 text-success" aria-hidden="true" /> Nothing to confirm. You're up to date.
+        </p>
+        <article v-for="p in toConfirm.slice(0, 8)" :key="p.id" class="bm-card p-4">
+          <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <p class="text-small text-ink">{{ a.summary }}</p>
-              <p class="text-caption text-ink-faint">{{ a.actorName ?? 'System' }} · <BmDate :value="a.at" format="relative" /></p>
+              <p class="truncate font-bold text-ink">{{ p.rider.fullName }}</p>
+              <p class="text-small text-ink-muted">
+                {{ METHOD[p.method] ?? p.method }}<template v-if="p.transactionReference"> · <span class="font-mono font-semibold text-ink">{{ p.transactionReference }}</span></template>
+                · sent {{ p.paidOn === data?.date ? 'today' : f.date(p.paidOn) }}
+              </p>
             </div>
-          </li>
-        </ol>
-      </BmCard>
+            <p class="shrink-0 text-h2 font-extrabold text-ink">{{ f.money(p.amount) }}</p>
+          </div>
+          <p v-if="p.duplicateReference" class="mt-2 flex items-center gap-1.5 rounded-control bg-warning-bg px-3 py-2 text-small font-semibold text-warning">
+            <TriangleAlert :size="16" aria-hidden="true" /> This M-Pesa code was used on another payment. Check before you confirm.
+          </p>
+          <p v-if="p.note" class="mt-2 text-small text-ink-muted">“{{ p.note }}”</p>
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <BmButton variant="secondary" :icon="X" :disabled="busy === p.id" @click="sayNo = { kind: 'payment', id: p.id, name: p.rider.fullName }">Say no</BmButton>
+            <BmButton :icon="Check" :loading="busy === p.id" @click="confirmPayment(p)">Confirm</BmButton>
+          </div>
+        </article>
+        <NuxtLink v-if="toConfirm.length > 8" to="/payments" class="px-1 text-body font-bold text-brand-700 dark:text-brand-300">
+          See all {{ toConfirm.length }} <ArrowRight :size="16" class="inline" aria-hidden="true" />
+        </NuxtLink>
+      </section>
+
+      <div class="flex flex-col gap-6">
+        <!-- 2. Not paid yet -->
+        <section aria-labelledby="notpaid-h" class="flex flex-col gap-3">
+          <h2 id="notpaid-h" class="flex items-center gap-2 px-1 text-h3 font-bold text-ink">
+            <Clock :size="20" class="text-brand-600" aria-hidden="true" /> Not paid yet
+            <span v-if="notPaid.length" class="rounded-full bg-field px-2 text-small font-bold text-ink-muted">{{ notPaid.length }}</span>
+          </h2>
+          <div v-if="pending && !data" class="bm-skeleton h-20 rounded-card" />
+          <p v-else-if="!notPaid.length" class="bm-card flex items-center gap-3 p-4 text-body text-ink-muted">
+            <CircleCheck :size="20" class="shrink-0 text-success" aria-hidden="true" />
+            {{ toCents(today?.expected ?? '0') > 0 ? 'Everyone has paid today.' : 'Nobody has money due today.' }}
+          </p>
+          <ul v-else class="bm-card divide-y divide-line">
+            <li v-for="n in notPaid" :key="n.riderId" class="flex items-center gap-3 p-3 pl-4">
+              <NuxtLink :to="`/riders/${n.riderId}`" class="min-w-0 flex-1">
+                <span class="block truncate font-bold text-ink">{{ n.riderName }}</span>
+                <span class="block text-small text-ink-muted">
+                  {{ f.money(n.left) }} left<template v-if="toCents(n.pending) > 0"> · {{ f.money(n.pending) }} to confirm</template><template v-if="n.motorbike"> · {{ n.motorbike }}</template>
+                </span>
+              </NuxtLink>
+              <a :href="`tel:${n.phone}`" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-field text-ink hover:bg-hover" :aria-label="`Call ${n.riderName}`">
+                <Phone :size="18" aria-hidden="true" />
+              </a>
+              <a :href="whatsapp(n)" target="_blank" rel="noopener" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#25d366]/15 text-[#128c4a] hover:bg-[#25d366]/25" :aria-label="`WhatsApp ${n.riderName}`">
+                <MessageCircle :size="18" aria-hidden="true" />
+              </a>
+            </li>
+          </ul>
+        </section>
+
+        <!-- 3. Requests -->
+        <section aria-labelledby="req-h" class="flex flex-col gap-3">
+          <h2 id="req-h" class="flex items-center gap-2 px-1 text-h3 font-bold text-ink">
+            <CalendarClock :size="20" class="text-brand-600" aria-hidden="true" /> Days off to answer
+            <span v-if="requests.length" class="rounded-full bg-warning-bg px-2 text-small font-bold text-warning">{{ requests.length }}</span>
+          </h2>
+          <p v-if="data && !requests.length" class="bm-card flex items-center gap-3 p-4 text-body text-ink-muted">
+            <CircleCheck :size="20" class="shrink-0 text-success" aria-hidden="true" /> No requests waiting.
+          </p>
+          <article v-for="r in requests" :key="r.id" class="bm-card p-4">
+            <p class="flex items-center gap-2 font-bold text-ink">
+              <Thermometer v-if="r.kind === 'sick-offs'" :size="18" class="text-info" aria-hidden="true" />
+              {{ r.name }} · <span class="font-semibold text-ink-muted">{{ r.what }}</span>
+            </p>
+            <p class="text-small text-ink-muted">{{ r.when }}</p>
+            <p v-if="r.note" class="mt-1 line-clamp-2 text-small text-ink">{{ r.note }}</p>
+            <div class="mt-3 grid grid-cols-2 gap-2">
+              <BmButton variant="secondary" :icon="X" :disabled="busy === r.id" @click="sayNo = { kind: r.kind, id: r.id, name: r.name }">No</BmButton>
+              <BmButton :icon="Check" :loading="busy === r.id" @click="approveRequest(r)">Yes</BmButton>
+            </div>
+          </article>
+        </section>
+
+        <!-- Quiet reminders -->
+        <section v-if="attention.length" aria-label="Coming up" class="bm-card divide-y divide-line">
+          <NuxtLink v-for="a in attention" :key="a.key" :to="a.to" class="flex items-center gap-3 px-4 py-3 text-small hover:bg-hover">
+            <component :is="a.icon" :size="18" class="shrink-0 text-warning" aria-hidden="true" />
+            <span class="flex-1 text-ink">{{ a.text }}</span>
+            <ArrowRight :size="16" class="text-ink-faint" aria-hidden="true" />
+          </NuxtLink>
+        </section>
+
+        <BmButton variant="ghost" to="/reports" :icon-right="ArrowRight" class="self-start">Charts and totals in Reports</BmButton>
+      </div>
     </div>
+
+    <BmConfirmDialog
+      v-model:open="sayNoOpen"
+      :title="sayNo?.kind === 'payment' ? 'Say no to this payment?' : 'Say no to this request?'"
+      :message="sayNo ? `${sayNo.name} will see your reason in the rider app.` : undefined"
+      confirm-label="Say no"
+      tone="danger"
+      require-reason
+      reason-label="Reason for the rider"
+      :reason-placeholder="sayNo?.kind === 'payment' ? 'e.g. Not received on M-Pesa' : 'e.g. Too many riders off that day'"
+      :loading="!!busy"
+      @confirm="confirmSayNo"
+    />
   </div>
 </template>
