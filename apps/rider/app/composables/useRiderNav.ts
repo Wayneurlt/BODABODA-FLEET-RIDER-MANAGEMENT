@@ -1,4 +1,4 @@
-import { CalendarDays, Home, Megaphone, Bell, Plus, ReceiptText, Thermometer, UserRound } from 'lucide-vue-next';
+import { Bell, CalendarDays, HandCoins, Home, ReceiptText, UserRound } from 'lucide-vue-next';
 import type { Component } from 'vue';
 
 export interface RiderNavItem {
@@ -9,9 +9,11 @@ export interface RiderNavItem {
   badge?: () => number;
 }
 
+const isDayOff = (p: string) => p.startsWith('/leave') || p.startsWith('/sick-off') || p.startsWith('/time-off');
+
 /**
- * Laptop sidebar navigation, grouped like the owner dashboard. Phones keep RiderTabBar
- * (Home, Payments, I've paid, Leave, Profile), which reaches the same pages.
+ * Laptop sidebar. Phones use RiderTabBar (Home, History, I've paid, Me); both reach the same pages
+ * with the same names, so a rider who learns one learns both.
  */
 export function useRiderNav() {
   const { data } = useRiderDashboard();
@@ -20,27 +22,23 @@ export function useRiderNav() {
       label: 'Money',
       items: [
         { to: '/', label: 'Home', icon: Home, match: (p) => p === '/' },
-        { to: '/payments', label: 'My payments', icon: ReceiptText, match: (p) => p.startsWith('/payments') },
-        { to: '/pay', label: "I've paid", icon: Plus, match: (p) => p === '/pay' },
+        { to: '/pay', label: "I've paid", icon: HandCoins, match: (p) => p === '/pay' },
+        { to: '/payments', label: 'History', icon: ReceiptText, match: (p) => p.startsWith('/payments') },
       ],
     },
     {
-      label: 'Time off',
+      label: 'Me',
       items: [
-        { to: '/leave', label: 'Leave', icon: CalendarDays, match: (p) => p.startsWith('/leave') },
-        { to: '/sick-off', label: 'Sick-off', icon: Thermometer, match: (p) => p.startsWith('/sick-off') },
+        { to: '/leave', label: 'Days off', icon: CalendarDays, match: isDayOff },
+        {
+          to: '/notifications',
+          label: 'Messages',
+          icon: Bell,
+          match: (p) => p.startsWith('/notifications') || p.startsWith('/announcements'),
+          badge: () => data.value?.unreadNotifications ?? 0,
+        },
+        { to: '/profile', label: 'My account', icon: UserRound, match: (p) => p.startsWith('/profile') },
       ],
-    },
-    {
-      label: 'Updates',
-      items: [
-        { to: '/announcements', label: 'Messages from boss', icon: Megaphone, match: (p) => p.startsWith('/announcements') },
-        { to: '/notifications', label: 'Notifications', icon: Bell, match: (p) => p.startsWith('/notifications'), badge: () => data.value?.unreadNotifications ?? 0 },
-      ],
-    },
-    {
-      label: 'Account',
-      items: [{ to: '/profile', label: 'Profile', icon: UserRound, match: (p) => p.startsWith('/profile') }],
     },
   ];
   return { groups };

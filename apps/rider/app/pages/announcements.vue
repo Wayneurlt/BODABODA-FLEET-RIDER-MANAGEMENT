@@ -2,7 +2,7 @@
 import { Megaphone } from 'lucide-vue-next';
 import type { AnnouncementDto, Paginated } from '@endeshapay/shared';
 
-definePageMeta({ title: 'Messages from boss', back: true });
+definePageMeta({ title: 'News from boss', back: true });
 useHead({ title: 'Announcements · EndeshaPay Rider' });
 
 const api = useApi();

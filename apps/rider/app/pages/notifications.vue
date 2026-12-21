@@ -2,7 +2,7 @@
 import { BellOff, CheckCheck } from 'lucide-vue-next';
 import type { NotificationDto, NotificationList } from '@endeshapay/shared';
 
-definePageMeta({ title: 'Notifications', back: true });
+definePageMeta({ title: 'Messages', back: '/profile' });
 useHead({ title: 'Notifications · EndeshaPay Rider' });
 
 const api = useApi();
@@ -36,6 +36,7 @@ async function load(reset = true) {
 onMounted(() => load());
 
 const routes: Record<string, string> = {
+  PaymentObligation: '/pay',
   Payment: '/payments',
   LeaveRequest: '/leave',
   SickOffRequest: '/sick-off',
@@ -71,7 +72,7 @@ async function readAll() {
       <p class="text-body text-ink-muted">{{ unread ? `${unread} unread` : 'All caught up' }}</p>
       <BmButton v-if="unread" variant="ghost" size="sm" @click="readAll"><CheckCheck class="size-4" aria-hidden="true" /> Mark all read</BmButton>
     </div>
-    <BmPushCard who="confirmed payments, leave answers and announcements" />
+    <BmPushCard who="payment reminders and your boss's answers" />
     <BmSkeleton v-if="loading && !items.length" class="h-20 rounded-card" />
     <div v-else-if="error" class="rounded-card border border-line bg-surface p-5 text-center">
       <p>{{ error }}</p>

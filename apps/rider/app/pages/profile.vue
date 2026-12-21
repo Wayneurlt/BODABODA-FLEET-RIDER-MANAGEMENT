@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { Bell, Bike, ChevronRight, FileText, KeyRound, LogOut, Megaphone, Pencil, Phone, ShieldAlert } from 'lucide-vue-next';
+import { Bell, Bike, CalendarDays, ChevronRight, FileText, KeyRound, LogOut, Megaphone, Pencil, Phone, ShieldAlert } from 'lucide-vue-next';
 import { initials, type RiderProfileDto } from '@endeshapay/shared';
 import { fieldErrors, updateOwnProfileSchema } from '@endeshapay/validation';
 
-useHead({ title: 'Profile · EndeshaPay Rider' });
+useHead({ title: 'Me · EndeshaPay Rider' });
+const { data: dash } = useRiderDashboard();
+const unread = computed(() => dash.value?.unreadNotifications ?? 0);
 
 const api = useApi();
 const auth = useAuthStore();
@@ -131,6 +133,24 @@ const docLabel: Record<string, string> = {
         </div>
       </section>
 
+      <nav aria-label="Shortcuts" class="divide-y divide-line rounded-card border border-line bg-surface">
+        <NuxtLink v-for="l in [
+          { to: '/leave', label: 'Days off', hint: 'Ask for a day off, see answers', icon: CalendarDays, badge: 0 },
+          { to: '/notifications', label: 'Messages', hint: 'Updates about your payments and requests', icon: Bell, badge: unread },
+          { to: '/announcements', label: 'News from boss', hint: 'Announcements for all riders', icon: Megaphone, badge: 0 },
+        ]" :key="l.to" :to="l.to" class="flex min-h-16 items-center gap-3 px-5 py-2 hover:bg-hover">
+          <component :is="l.icon" class="size-6 text-brand-600" aria-hidden="true" />
+          <span class="min-w-0 flex-1">
+            <span class="block text-body-lg font-bold">{{ l.label }}</span>
+            <span class="block text-small text-ink-muted">{{ l.hint }}</span>
+          </span>
+          <span v-if="l.badge" class="min-w-6 rounded-full bg-danger px-1.5 text-center text-small font-bold leading-6 text-white">{{ l.badge }}</span>
+          <ChevronRight class="size-5 text-ink-faint" aria-hidden="true" />
+        </NuxtLink>
+      </nav>
+
+      <BmPushCard who="payment reminders and your boss's answers" />
+
       <section class="rounded-card border border-line bg-surface p-5">
         <h2 class="flex items-center gap-2 text-h3 font-bold"><Bike class="size-5 text-brand-600" aria-hidden="true" /> My work</h2>
         <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-body">
@@ -201,8 +221,6 @@ const docLabel: Record<string, string> = {
 
       <nav aria-label="More" class="divide-y divide-line rounded-card border border-line bg-surface">
         <NuxtLink v-for="l in [
-          { to: '/notifications', label: 'Notifications', icon: Bell },
-          { to: '/announcements', label: 'Messages from boss', icon: Megaphone },
           { to: '/change-password', label: 'Change password', icon: KeyRound },
         ]" :key="l.to" :to="l.to" class="flex min-h-14 items-center gap-3 px-5 hover:bg-hover">
           <component :is="l.icon" class="size-5 text-ink-muted" aria-hidden="true" />
