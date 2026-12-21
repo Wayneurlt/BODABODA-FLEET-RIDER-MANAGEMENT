@@ -3,7 +3,7 @@ import { ReceiptText } from 'lucide-vue-next';
 import type { Paginated, PaymentListItem, PaymentStatus } from '@endeshapay/shared';
 import { disputePaymentSchema, fieldErrors } from '@endeshapay/validation';
 
-useHead({ title: 'My payments · EndeshaPay Rider' });
+useHead({ title: 'History · EndeshaPay Rider' });
 
 const api = useApi();
 const fmt = useFormat();
@@ -14,7 +14,7 @@ const { data: dash, refresh: refreshDashboard } = useRiderDashboard();
 const tabs = [
   { key: 'waiting', label: 'Waiting' },
   { key: 'confirmed', label: 'Confirmed' },
-  { key: 'rejected', label: 'Not accepted' },
+  { key: 'rejected', label: 'Boss said no' },
   { key: 'all', label: 'All' },
 ];
 const tabStatuses: Record<string, PaymentStatus[] | null> = {
@@ -107,7 +107,7 @@ const emptyText: Record<string, string> = {
 <template>
   <div class="flex flex-col gap-4">
     <div class="flex items-center justify-between">
-      <h1 class="text-h1 font-extrabold tracking-tight">My payments</h1>
+      <h1 class="text-h1 font-extrabold tracking-tight">History</h1>
       <BmButton v-if="dash?.rider.canAct !== false" to="/pay" variant="primary">I've paid</BmButton>
     </div>
 

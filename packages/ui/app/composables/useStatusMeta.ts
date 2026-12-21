@@ -45,11 +45,11 @@ type Entry = [label: string, tone: Tone, icon: Component, riderLabel?: string];
 
 const MAP: Record<StatusKind, Record<string, Entry>> = {
   payment: {
-    PENDING: ['Awaiting confirmation', 'warning', Clock, 'Waiting for confirmation'],
-    APPROVED: ['Approved', 'success', CircleCheck, 'Confirmed'],
-    REJECTED: ['Rejected', 'danger', CircleX, 'Not accepted'],
-    DISPUTED: ['Disputed', 'info', MessageCircle, 'Under review'],
-    REVERSED: ['Reversed', 'neutral', RotateCcw, 'Reversed'],
+    PENDING: ['Awaiting confirmation', 'warning', Clock, 'Waiting for boss'],
+    APPROVED: ['Approved', 'success', CircleCheck, 'Boss confirmed'],
+    REJECTED: ['Rejected', 'danger', CircleX, 'Boss said no'],
+    DISPUTED: ['Disputed', 'info', MessageCircle, 'Being checked'],
+    REVERSED: ['Reversed', 'neutral', RotateCcw, 'Cancelled by boss'],
   },
   obligation: {
     OPEN: ['Unpaid', 'danger', CircleDot, 'Not paid'],
@@ -74,16 +74,16 @@ const MAP: Record<StatusKind, Record<string, Entry>> = {
     RETIRED: ['Retired', 'neutral', CircleSlash],
   },
   leave: {
-    PENDING: ['Pending', 'warning', Clock, 'Waiting for approval'],
-    APPROVED: ['Approved', 'success', CircleCheck],
-    REJECTED: ['Rejected', 'danger', CircleX, 'Not approved'],
+    PENDING: ['Pending', 'warning', Clock, 'Waiting for boss'],
+    APPROVED: ['Approved', 'success', CircleCheck, 'Boss said yes'],
+    REJECTED: ['Rejected', 'danger', CircleX, 'Boss said no'],
     CANCELLED: ['Cancelled', 'neutral', CircleSlash],
   },
   sickoff: {
-    PENDING: ['Pending', 'warning', Clock, 'Waiting for approval'],
+    PENDING: ['Pending', 'warning', Clock, 'Waiting for boss'],
     CLARIFICATION_REQUESTED: ['Needs info', 'info', MessageCircle, 'Boss has a question'],
-    APPROVED: ['Approved', 'success', CircleCheck],
-    REJECTED: ['Rejected', 'danger', CircleX, 'Not approved'],
+    APPROVED: ['Approved', 'success', CircleCheck, 'Boss said yes'],
+    REJECTED: ['Rejected', 'danger', CircleX, 'Boss said no'],
     CLOSED: ['Returned', 'neutral', CircleCheck, 'Back at work'],
     CANCELLED: ['Cancelled', 'neutral', CircleSlash],
   },

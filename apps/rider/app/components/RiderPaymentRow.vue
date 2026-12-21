@@ -62,7 +62,7 @@ async function receipt() {
         You asked your boss to check this again. Waiting for their answer.
       </p>
       <div v-if="p.rejectionReason && (p.status === 'REJECTED' || p.status === 'DISPUTED')" class="mb-3 rounded-control bg-danger-bg px-3 py-2 text-danger">
-        <p class="font-semibold">Not accepted. Reason:</p>
+        <p class="font-semibold">Boss said no. Reason:</p>
         <p>{{ p.rejectionReason }}</p>
       </div>
       <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
