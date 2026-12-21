@@ -5,6 +5,7 @@ export * from './finance';
 export * from './hr';
 export * from './org';
 export * from './self';
+export * from './tracking';
 
 import type { z } from 'zod';
 

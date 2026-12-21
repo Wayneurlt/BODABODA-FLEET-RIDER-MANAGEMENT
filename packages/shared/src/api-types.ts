@@ -892,3 +892,40 @@ export interface AddMemberResponse {
   /** Set only when a new account was created: shown once, like rider credentials. */
   credentials: { phone: string; temporaryPassword: string } | null;
 }
+
+// ── Tracking ──────────────────────────────────────────────
+
+export interface TrackingSettingsDto {
+  enabled: boolean;
+  /** Work area: leaving it alerts owners and managers. Null = no area. */
+  zone: { lat: number; lng: number; radiusKm: number } | null;
+  /** Alert when a sharing rider has not moved for this many hours. Null = off. */
+  idleAlertHours: number | null;
+}
+
+/** One rider on the live map. `location` is null until their phone has shared a position. */
+export interface TrackingLiveItem {
+  riderId: string;
+  riderName: string;
+  riderCode: string;
+  sharing: boolean;
+  motorbike: { id: string; registrationNumber: string } | null;
+  location: { lat: number; lng: number; accuracyM: number | null; speedKmh: number | null; recordedAt: Instant; outsideZone: boolean } | null;
+}
+
+export interface TrackingHistory {
+  date: DateOnly;
+  riderId: string | null;
+  motorbikeId: string | null;
+  /** [lat, lng, ISO time] in time order, thinned to at most 2,000 points. */
+  points: Array<[number, number, Instant]>;
+  summary: { distanceKm: number; firstAt: Instant | null; lastAt: Instant | null; pointCount: number };
+}
+
+/** What the rider app needs to decide whether to share location. */
+export interface MyTrackingDto {
+  /** The fleet has turned tracking on. */
+  enabled: boolean;
+  /** The rider has agreed to share while working. */
+  consent: boolean;
+}

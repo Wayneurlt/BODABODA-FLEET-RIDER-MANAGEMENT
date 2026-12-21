@@ -31,6 +31,7 @@ export const ORG_PERMISSIONS = [
   'expenses.void',
   'reports.read',
   'reports.export',
+  'tracking.read', // live map, trip history
   'announcements.write',
   'audit.read',
   'files.upload',

@@ -1,6 +1,7 @@
 export * from './money';
 export * from './dates';
 export * from './schedule';
+export * from './geo';
 export * from './allocation';
 export * from './permissions';
 export * from './state-machines';
