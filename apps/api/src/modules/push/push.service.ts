@@ -18,7 +18,7 @@ export function pushUrl(app: string, entityType?: string | null, entityId?: stri
   if (app === 'owner') {
     if (entityType === 'Payment') return entityId ? `/payments?tab=all&open=${encodeURIComponent(entityId)}` : '/payments';
     if ((entityType === 'Rider' || entityType === 'Motorbike') && entityId) return `/${entityType === 'Rider' ? 'riders' : 'motorbikes'}/${encodeURIComponent(entityId)}`;
-    const owner: Record<string, string> = { LeaveRequest: '/leave', SickOffRequest: '/leave?tab=sickoff', Incident: '/incidents', MaintenanceSchedule: '/maintenance', Announcement: '/announcements' };
+    const owner: Record<string, string> = { DailySummary: '/', LeaveRequest: '/leave', SickOffRequest: '/leave?tab=sickoff', Incident: '/incidents', MaintenanceSchedule: '/maintenance', Announcement: '/announcements' };
     return (entityType && owner[entityType]) || '/notifications';
   }
   if (app === 'rider') {

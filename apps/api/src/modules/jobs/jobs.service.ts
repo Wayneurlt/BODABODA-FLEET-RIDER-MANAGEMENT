@@ -184,6 +184,47 @@ export class JobsService {
     return sent;
   }
 
+  /** At 8pm in each organisation's own time zone, owners and managers get the day in one line. */
+  @Cron('0 * * * *', { timeZone: TZ })
+  async dailySummaries(): Promise<number> {
+    if (!this.enabled) return 0;
+    return this.sendDailySummaries();
+  }
+
+  async sendDailySummaries(atHour = 20): Promise<number> {
+    let sent = 0;
+    const now = this.clock.now();
+    const orgs = await this.prisma.organization.findMany({ where: { status: { in: ['TRIAL', 'ACTIVE'] } }, select: { id: true, timezone: true, currency: true } });
+    for (const org of orgs) {
+      const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: org.timezone }).format(now));
+      if (hour !== atHour) continue;
+      try {
+        const day = await this.dashboard.daySummary(org.id, org.timezone);
+        if (day.expected <= 0) continue;
+        const entityId = `${org.id}:${day.date}`;
+        if (await this.prisma.notification.count({ where: { type: 'DAILY_SUMMARY', entityType: 'DailySummary', entityId } })) continue;
+        const kes = (c: number) => `${org.currency} ${(c / 100).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`;
+        const parts = [
+          day.notPaid ? `${day.notPaid} rider${day.notPaid === 1 ? '' : 's'} still to pay` : 'Everyone has paid',
+          ...(day.toConfirm ? [`${day.toConfirm} payment${day.toConfirm === 1 ? '' : 's'} to confirm`] : []),
+        ];
+        await this.notifications.notify({
+          organizationId: org.id,
+          userIds: await this.notifications.managersOf(org.id),
+          type: 'DAILY_SUMMARY',
+          title: `Today: ${kes(day.collected)} of ${kes(day.expected)} collected`,
+          body: parts.join(' · ') + '.',
+          entityType: 'DailySummary',
+          entityId,
+        });
+        sent++;
+      } catch (e) {
+        this.logger.error(`Daily summary failed for ${org.id}: ${(e as Error).message}`);
+      }
+    }
+    return sent;
+  }
+
   @Cron('0 7 * * *', { timeZone: TZ })
   async expiryReminders(): Promise<number> {
     if (!this.enabled) return 0;
