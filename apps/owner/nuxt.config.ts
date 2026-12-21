@@ -11,7 +11,10 @@ export default defineNuxtConfig({
   app: {
     head: {
       title: 'EndeshaPay',
-      meta: [{ name: 'description', content: 'Manage your bodaboda fleet, riders and daily remittances in one place.' }],
+      meta: [
+        { name: 'description', content: 'Manage your bodaboda fleet, riders and daily remittances in one place.' },
+        { name: 'apple-mobile-web-app-title', content: 'EndeshaPay' },
+      ],
     },
   },
 });

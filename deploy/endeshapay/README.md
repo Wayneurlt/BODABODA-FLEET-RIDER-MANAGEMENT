@@ -78,6 +78,17 @@ mode, then `nginx -t` and a reload). To add a domain, add an A record to 13.140.
 name to `nginx/bodamanager.conf` (the port-80 block first), deploy, then re-run certbot with
 every `-d` name and `--cert-name bodamanager --expand`.
 
+## Push notifications
+
+Phone notifications (Web Push) are on when `/srv/bodamanager/.env` has `VAPID_PUBLIC_KEY`,
+`VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`. Without them the API keeps in-app notifications and the
+"Get alerts on this phone" card stays hidden. Make a key pair once:
+
+    docker run --rm bodamanager-api:latest node -e "const c=require('crypto');const k=c.generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({format:'jwk'});const p=c.createPublicKey(c.createPrivateKey({key:k,format:'jwk'})).export({format:'jwk'});console.log('VAPID_PUBLIC_KEY='+Buffer.concat([Buffer.from([4]),Buffer.from(p.x,'base64url'),Buffer.from(p.y,'base64url')]).toString('base64url'));console.log('VAPID_PRIVATE_KEY='+k.d)" >> /srv/bodamanager/.env
+
+Keep the pair forever: changing it silently ends every phone's subscription (people have to
+turn alerts on again). iPhones get push only from the app added to the Home Screen (iOS 16.4+).
+
 ## Rules for the shared server
 
 - Never publish ports from our containers: 80/443 belong to the book store's nginx.

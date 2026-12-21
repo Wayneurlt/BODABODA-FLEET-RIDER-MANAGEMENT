@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "EndeshaPay",
+  "short_name": "EndeshaPay",
+  "description": "Manage your bodaboda fleet, riders and daily remittances in one place.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#24360d",
+  "background_color": "#f2f4ee",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

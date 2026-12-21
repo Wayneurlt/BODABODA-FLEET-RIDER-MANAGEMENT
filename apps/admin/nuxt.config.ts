@@ -16,6 +16,7 @@ export default defineNuxtConfig({
       meta: [
         { name: 'robots', content: 'noindex, nofollow' },
         { name: 'theme-color', content: '#12150f' },
+        { name: 'apple-mobile-web-app-title', content: 'Console' },
       ],
     },
   },

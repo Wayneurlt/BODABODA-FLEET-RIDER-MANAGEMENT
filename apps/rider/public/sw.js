@@ -3,11 +3,14 @@
  * - API: network-first; only GET /api/v1/me/dashboard is kept so the home screen
  *   can show "your last update" while offline. Nothing else from the API is cached,
  *   and nothing is ever replayed: payments are never submitted offline.
+ * - Phone notifications: sw-push.js (shared with the other apps).
  */
-const VERSION = 'bm-rider-v1';
+importScripts('/sw-push.js'); // phone notifications
+
+const VERSION = 'bm-rider-v2';
 const SHELL_CACHE = `${VERSION}-shell`;
 const DATA_CACHE = `${VERSION}-data`;
-const SHELL = ['/', '/manifest.webmanifest', '/icon.svg'];
+const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png'];
 const CACHEABLE_API = ['/api/v1/me/dashboard'];
 
 self.addEventListener('install', (event) => {
