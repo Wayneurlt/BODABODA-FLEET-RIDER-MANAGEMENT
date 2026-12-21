@@ -19,11 +19,13 @@ export default defineNuxtPlugin(() => {
   if (!('serviceWorker' in navigator)) return;
 
   if (!import.meta.dev) {
-    window.addEventListener('load', () => {
+    const register = () =>
       navigator.serviceWorker.register('/sw.js').catch(() => {
         /* non-fatal: the app works without offline support */
       });
-    });
+    // The SPA often boots after 'load' has already fired: register now in that case.
+    if (document.readyState === 'complete') void register();
+    else window.addEventListener('load', () => void register(), { once: true });
   }
 
   const router = useRouter();
