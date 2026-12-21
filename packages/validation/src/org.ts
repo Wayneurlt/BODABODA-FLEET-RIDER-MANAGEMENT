@@ -134,6 +134,8 @@ export const platformSettingsSchema = z.object({
   defaultTimezone: timezone,
   maintenanceMode: z.boolean(),
   maintenanceMessage: optionalText(300),
+  /** Off while EndeshaPay is free: trials never end and plan size limits are not applied. */
+  billingEnforced: z.boolean().default(false),
   notifications: z.object({
     ownerNewDeclaration: z.boolean(),
     riderDecision: z.boolean(),

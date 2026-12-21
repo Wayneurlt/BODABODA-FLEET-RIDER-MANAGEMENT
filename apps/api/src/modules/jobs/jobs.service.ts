@@ -91,6 +91,8 @@ export class JobsService {
   @Cron('0 1 * * *', { timeZone: TZ })
   async expireSubscriptions(): Promise<number> {
     if (!this.enabled) return 0;
+    // EndeshaPay is free while billing is off: trials and subscriptions are left as they are.
+    if (!(await this.settings.get()).billingEnforced) return 0;
     const now = this.clock.now();
     const graceCutoff = new Date(now.getTime() - PAST_DUE_GRACE_DAYS * 86_400_000);
     const [pastDue, expired, trials] = await this.prisma.$transaction([

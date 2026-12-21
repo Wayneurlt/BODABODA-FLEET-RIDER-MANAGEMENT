@@ -4,6 +4,7 @@ import { addDays, orgToday, zonedDateTimeToInstant, type DateOnly } from '@endes
 import { createApp } from '../src/bootstrap';
 import { ClockService, PrismaService } from '../src/common/prisma.service';
 import { hashPassword } from '../src/services/org-factory.service';
+import { DEFAULT_PLATFORM_SETTINGS, PlatformSettingsCache } from '../src/common/platform-settings.cache';
 
 export const TZ = 'Africa/Nairobi';
 export const PASSWORD = 'Owner2026pass';
@@ -160,3 +161,10 @@ export async function declare(r: RiderFixture, amount: string, extra: object = {
 }
 
 export { addDays };
+
+/** Turns subscription enforcement (trial end, plan limits) on or off; it is off by default. */
+export async function setBillingEnforced(t: TestApp, on: boolean): Promise<void> {
+  const value = { ...DEFAULT_PLATFORM_SETTINGS, billingEnforced: on };
+  await t.prisma.platformSetting.upsert({ where: { key: 'platform' }, create: { key: 'platform', value }, update: { value } });
+  t.app.get(PlatformSettingsCache).invalidate();
+}

@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { addManager, bootApp, declare, login, PASSWORD, registerOwner, riderWithSchedule, type Owner, type RiderFixture, type TestApp } from './helpers';
+import { addManager, bootApp, declare, login, PASSWORD, registerOwner, riderWithSchedule, setBillingEnforced, type Owner, type RiderFixture, type TestApp } from './helpers';
 import { hashPassword } from '../src/services/org-factory.service';
 
 describe('tenant isolation', () => {
@@ -136,6 +136,7 @@ describe('permissions', () => {
   });
 
   it('plan limits return 402 PLAN_LIMIT_REACHED', async () => {
+    await setBillingEnforced(t, true);
     const small = await registerOwner(t, 'Tiny Fleet');
     const plan = await t.prisma.subscriptionPlan.create({ data: { code: `TINY${Date.now() % 100000}`, name: 'Tiny', monthlyPrice: '100.00', annualPrice: '1000.00', maxMotorbikes: 1 } });
     await t.prisma.subscription.updateMany({ where: { organizationId: small.orgId }, data: { planId: plan.id } });
@@ -158,6 +159,18 @@ describe('permissions', () => {
     await lapsed.post('/org/motorbikes', { registrationNumber: 'KMZY 003Z', make: 'TVS', model: 'HLX' }).expect(402);
     // Existing data stays readable.
     await lapsed.get('/org/motorbikes').expect(200);
+    await setBillingEnforced(t, false);
+  });
+
+  it('while billing is off (the default), ended trials and plan sizes block nothing', async () => {
+    await setBillingEnforced(t, false);
+    const free = await registerOwner(t, 'Free Fleet');
+    const plan = await t.prisma.subscriptionPlan.create({ data: { code: `FREE${Date.now() % 100000}`, name: 'Tiny', monthlyPrice: '100.00', annualPrice: '1000.00', maxMotorbikes: 1 } });
+    await t.prisma.subscription.updateMany({ where: { organizationId: free.orgId }, data: { planId: plan.id, currentPeriodEnd: new Date(t.clock.now().getTime() - 86_400_000) } });
+    await free.post('/org/motorbikes', { registrationNumber: 'KMZX 001Z', make: 'TVS', model: 'HLX' }).expect(201);
+    await free.post('/org/motorbikes', { registrationNumber: 'KMZX 002Z', make: 'TVS', model: 'HLX' }).expect(201);
+    const org = await free.get('/org').expect(200);
+    expect(org.body.usage).toMatchObject({ billingEnforced: false, maxMotorbikes: null });
   });
 
   it('maintenance mode blocks tenants with 503 but not platform staff or auth', async () => {

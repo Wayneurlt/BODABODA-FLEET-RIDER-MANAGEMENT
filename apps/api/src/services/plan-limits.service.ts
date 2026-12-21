@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { SubscriptionSummary } from '@endeshapay/shared';
 import { AppException } from '../common/errors';
 import { iso, isoOrNull, money } from '../common/format';
+import { PlatformSettingsCache } from '../common/platform-settings.cache';
 import { ClockService, type Db } from '../common/prisma.service';
 
 /** A lapsed paid period stays usable (PAST_DUE) for this long before it expires. */
@@ -20,7 +21,10 @@ export function subscriptionLive(s: { status: string; currentPeriodEnd: Date }, 
 
 @Injectable()
 export class PlanLimitsService {
-  constructor(private readonly clock: ClockService) {}
+  constructor(
+    private readonly clock: ClockService,
+    private readonly settings: PlatformSettingsCache,
+  ) {}
 
   async currentSubscription(db: Db, organizationId: string) {
     return db.subscription.findFirst({
@@ -31,17 +35,21 @@ export class PlanLimitsService {
   }
 
   async usage(db: Db, organizationId: string) {
-    const [motorbikes, riders, sub] = await Promise.all([
+    const [motorbikes, riders, sub, platform] = await Promise.all([
       db.motorbike.count({ where: { organizationId, archivedAt: null, status: { notIn: ['SOLD', 'RETIRED'] } } }),
       db.rider.count({ where: { organizationId, archivedAt: null, status: { not: 'TERMINATED' } } }),
       this.currentSubscription(db, organizationId),
+      this.settings.get(),
     ]);
+    // While billing is off (EndeshaPay is free for now) nothing expires and plans set no limits.
+    const enforced = platform.billingEnforced;
     return {
       motorbikes,
       riders,
-      live: !!sub && subscriptionLive(sub, this.clock.now()),
-      maxMotorbikes: sub?.plan.maxMotorbikes ?? null,
-      maxRiders: sub?.plan.maxRiders ?? null,
+      live: !enforced || (!!sub && subscriptionLive(sub, this.clock.now())),
+      maxMotorbikes: enforced ? (sub?.plan.maxMotorbikes ?? null) : null,
+      maxRiders: enforced ? (sub?.plan.maxRiders ?? null) : null,
+      billingEnforced: enforced,
     };
   }
 

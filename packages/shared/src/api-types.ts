@@ -123,7 +123,8 @@ export interface OrganizationDto {
   trialEndsAt: Instant | null;
   settings: OrganizationSettingsDto;
   subscription: SubscriptionSummary | null;
-  usage: { motorbikes: number; riders: number; maxMotorbikes: number | null; maxRiders: number | null };
+  /** billingEnforced false: EndeshaPay is free for now, so there is no trial end and no plan limit. */
+  usage: { motorbikes: number; riders: number; maxMotorbikes: number | null; maxRiders: number | null; billingEnforced: boolean };
 }
 
 export interface LeaveTypeDto {

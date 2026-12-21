@@ -9,6 +9,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   defaultTimezone: 'Africa/Nairobi',
   maintenanceMode: false,
   maintenanceMessage: null,
+  billingEnforced: false,
   notifications: { ownerNewDeclaration: true, riderDecision: true, expiryReminders: true },
 };
 
