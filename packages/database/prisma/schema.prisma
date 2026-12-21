@@ -398,6 +398,14 @@ model OrganizationSettings {
   receiptPrefix           String   @default("RCP")
   riderCodePrefix         String   @default("R")
   expiryReminderDays      Int      @default(14)
+  /// Live tracking from riders' phones (only riders who agreed share their location).
+  trackingEnabled         Boolean  @default(false)
+  /// Optional work area; leaving it alerts owners and managers.
+  trackingZoneLat         Float?
+  trackingZoneLng         Float?
+  trackingZoneRadiusKm    Float?
+  /// Alert when a sharing rider has not moved for this many hours (null = off).
+  idleAlertHours          Int?
   updatedAt               DateTime @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -577,9 +585,13 @@ model Rider {
   createdAt                DateTime    @default(now())
   updatedAt                DateTime    @updatedAt
   archivedAt               DateTime?
+  /// When the rider agreed to share their location while working; null = not sharing.
+  locationConsentAt        DateTime?
 
   organization  Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   user          User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  lastLocation  RiderLocation?
+  locationPings LocationPing[]
   documents     RiderDocument[]
   assignments   RiderAssignment[]
   schedules     RemittanceSchedule[]
@@ -1145,4 +1157,47 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([actorUserId, createdAt])
   @@index([action, createdAt])
+}
+
+// ───────────────────────────── Tracking ─────────────────────────────
+
+/// The latest known position of a rider (one row per rider), for the owner's live map.
+model RiderLocation {
+  riderId        String    @id
+  organizationId String
+  motorbikeId    String?
+  lat            Float
+  lng            Float
+  accuracyM      Float?
+  speedKmh       Float?
+  recordedAt     DateTime
+  /// Outside the organisation's work area at the last position (alerts fire on the change).
+  outsideZone    Boolean   @default(false)
+  /// Set when a "not moving" alert was sent; cleared once the rider moves again.
+  idleAlertedAt  DateTime?
+  updatedAt      DateTime  @updatedAt
+
+  rider Rider @relation(fields: [riderId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+}
+
+/// Positions sent by a rider's phone while sharing. Kept for 90 days, then deleted.
+model LocationPing {
+  id             String   @id @default(cuid())
+  organizationId String
+  riderId        String
+  motorbikeId    String?
+  lat            Float
+  lng            Float
+  accuracyM      Float?
+  speedKmh       Float?
+  recordedAt     DateTime
+  createdAt      DateTime @default(now())
+
+  rider Rider @relation(fields: [riderId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, riderId, recordedAt])
+  @@index([organizationId, motorbikeId, recordedAt])
+  @@index([recordedAt])
 }
