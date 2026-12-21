@@ -190,7 +190,7 @@ function onSaved(s: TrackingSettingsDto) {
                 {{ r.riderName }} <span class="text-ink-muted">· {{ r.motorbike?.registrationNumber ?? 'No bike' }}</span>
               </p>
             </div>
-            <p class="px-1 text-small text-ink-faint">Grey dots are older than 10 minutes: the rider’s app is probably closed. Phones only share while the app is open.</p>
+            <p class="px-1 text-small text-ink-faint">Grey bikes were last seen more than 10 minutes ago: the rider’s app is probably closed. Phones only share while the app is open.</p>
           </template>
 
           <template v-else>
