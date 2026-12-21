@@ -72,10 +72,14 @@ function openNotification(n: NotificationDto) {
 }
 
 const usage = computed(() => org.value?.usage);
-const planName = computed(() => org.value?.subscription?.plan.name ?? (org.value?.status === 'TRIAL' ? 'Trial' : 'No plan'));
+// While EndeshaPay is free (billing not enforced) there is no plan or trial to show.
+const planName = computed(() =>
+  usage.value && !usage.value.billingEnforced ? 'Free' : (org.value?.subscription?.plan.name ?? (org.value?.status === 'TRIAL' ? 'Trial' : 'No plan')),
+);
 const usagePct = (used: number, max: number | null) => (max ? Math.min(1, used / max) : 0);
 const trialDaysLeft = computed(() => {
   const end = org.value?.subscription?.trialEndsAt ?? org.value?.trialEndsAt;
+  if (!usage.value?.billingEnforced) return null;
   if (!end || (org.value?.subscription && org.value.subscription.status !== 'TRIALING')) return null;
   return Math.max(0, Math.ceil((new Date(end).getTime() - Date.now()) / 86_400_000));
 });

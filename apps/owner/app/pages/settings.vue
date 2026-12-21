@@ -155,10 +155,11 @@ const timezones = ['Africa/Nairobi', 'Africa/Kampala', 'Africa/Dar_es_Salaam', '
           <div v-if="!org" class="bm-skeleton h-28" />
           <template v-else>
             <div class="flex flex-wrap items-center gap-2">
-              <p class="text-h3 font-bold">{{ org.subscription?.plan.name ?? (org.status === 'TRIAL' ? 'Free trial' : 'No plan') }}</p>
-              <BmStatusBadge v-if="org.subscription" kind="subscription" :status="org.subscription.status" size="sm" />
+              <p class="text-h3 font-bold">{{ !org.usage.billingEnforced ? 'Free' : (org.subscription?.plan.name ?? (org.status === 'TRIAL' ? 'Free trial' : 'No plan')) }}</p>
+              <BmStatusBadge v-if="org.subscription && org.usage.billingEnforced" kind="subscription" :status="org.subscription.status" size="sm" />
             </div>
-            <p v-if="org.subscription" class="mt-1 text-small text-ink-muted">
+            <p v-if="!org.usage.billingEnforced" class="mt-1 text-small text-ink-muted">EndeshaPay is free to use. There are no limits on motorbikes or riders.</p>
+            <p v-else-if="org.subscription" class="mt-1 text-small text-ink-muted">
               {{ f.money(org.subscription.amount) }} {{ org.subscription.billingCycle === 'ANNUAL' ? 'a year' : 'a month' }} · renews {{ f.date(org.subscription.currentPeriodEnd) }}
             </p>
             <p v-else-if="org.trialEndsAt" class="mt-1 text-small text-ink-muted">Trial ends {{ f.date(org.trialEndsAt) }}</p>
@@ -172,7 +173,7 @@ const timezones = ['Africa/Nairobi', 'Africa/Kampala', 'Africa/Dar_es_Salaam', '
                 <BmProgress v-if="usage.maxRiders" :value="pctOf(usage.riders, usage.maxRiders)" label="Rider limit used" />
               </div>
             </div>
-            <p class="mt-5 text-small text-ink-faint">To change plan, contact EndeshaPay support.</p>
+            <p v-if="org.usage.billingEnforced" class="mt-5 text-small text-ink-faint">To change plan, contact EndeshaPay support.</p>
           </template>
         </BmCard>
 
