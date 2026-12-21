@@ -64,6 +64,7 @@ export class DashboardService {
       this.ops.alerts(ctx),
       this.expiring(orgId, today),
       this.onboarding(orgId),
+      this.payments.list(ctx, paymentListQuery.parse({ status: 'PENDING', pageSize: 25 })),
     ]);
     lists.catch(() => undefined); // awaited below; avoid an unhandled rejection if the batch above throws first
 
@@ -121,7 +122,8 @@ export class DashboardService {
       collected: fromCents(trendCollected.get(d) ?? 0),
     }));
 
-    const [recentPayments, pendingLeave, pendingSick, maintenanceAlerts, expiringDocuments, onboarding] = await lists;
+    const [recentPayments, pendingLeave, pendingSick, maintenanceAlerts, expiringDocuments, onboarding, pendingPayments] = await lists;
+    const notPaidToday = day === today ? await this.notPaid(orgId, dueToday) : [];
 
     return {
       date: day,
@@ -161,7 +163,67 @@ export class DashboardService {
       maintenanceAlerts,
       expiringDocuments,
       onboarding,
+      pendingPayments: pendingPayments.data,
+      notPaidToday,
     };
+  }
+
+  /** Figures for the owner's evening summary. */
+  async daySummary(organizationId: string, timezone: string): Promise<{ date: DateOnly; expected: number; collected: number; notPaid: number; toConfirm: number }> {
+    await this.ledger.ensureObligations(organizationId, { timezone });
+    const date = this.ledger.today(timezone);
+    const range = zonedDayRange(date, timezone);
+    const [due, approved, toConfirm] = await Promise.all([
+      this.prisma.paymentObligation.findMany({ where: { organizationId, dueAt: { gte: range.start, lt: range.end }, status: { not: 'WAIVED' } } }),
+      this.prisma.payment.aggregate({ where: { organizationId, status: 'APPROVED', reviewedAt: { gte: range.start, lt: range.end } }, _sum: { amount: true } }),
+      this.prisma.payment.count({ where: { organizationId, status: 'PENDING' } }),
+    ]);
+    const owing = new Set(due.filter((o) => effective(o) - cents(o.amountSettled) > 0).map((o) => o.riderId));
+    return { date, expected: due.reduce((s, o) => s + effective(o), 0), collected: cents(approved._sum.amount), notPaid: owing.size, toConfirm };
+  }
+
+  /** Riders who still owe money for today's obligations, with what they have declared so far. */
+  private async notPaid(
+    organizationId: string,
+    dueToday: Array<{ riderId: string; status: string; dueAt: Date; amountDue: unknown; amountAdjusted: unknown; amountSettled: unknown }>,
+  ): Promise<OwnerDashboard['notPaidToday']> {
+    const open = dueToday.filter((o) => o.status === 'OPEN' || o.status === 'PARTIALLY_SETTLED');
+    const byRider = new Map<string, { left: number; dueAt: Date }>();
+    for (const o of open) {
+      const left = effective(o) - cents(o.amountSettled as never);
+      if (left <= 0) continue;
+      const prev = byRider.get(o.riderId);
+      byRider.set(o.riderId, { left: (prev?.left ?? 0) + left, dueAt: prev && prev.dueAt < o.dueAt ? prev.dueAt : o.dueAt });
+    }
+    if (!byRider.size) return [];
+    const ids = [...byRider.keys()];
+    const [riders, pending] = await Promise.all([
+      this.prisma.rider.findMany({
+        where: { organizationId, id: { in: ids } },
+        select: {
+          id: true,
+          fullName: true,
+          phone: true,
+          assignments: { where: { endsAt: null }, take: 1, select: { motorbike: { select: { registrationNumber: true } } } },
+        },
+      }),
+      this.prisma.payment.groupBy({ by: ['riderId'], where: { organizationId, riderId: { in: ids }, status: 'PENDING' }, _sum: { amount: true } }),
+    ]);
+    const pendingBy = new Map(pending.map((p) => [p.riderId, cents(p._sum.amount)]));
+    return riders
+      .map((r) => {
+        const x = byRider.get(r.id)!;
+        return {
+          riderId: r.id,
+          riderName: r.fullName,
+          phone: r.phone,
+          motorbike: r.assignments[0]?.motorbike.registrationNumber ?? null,
+          left: fromCents(x.left),
+          pending: fromCents(pendingBy.get(r.id) ?? 0),
+          dueAt: iso(x.dueAt),
+        };
+      })
+      .sort((a, b) => cents(b.left as never) - cents(a.left as never) || a.riderName.localeCompare(b.riderName));
   }
 
   private async onboarding(organizationId: string): Promise<OwnerDashboard['onboarding']> {
