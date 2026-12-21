@@ -23,7 +23,9 @@ const themeOptions: Array<{ key: 'light' | 'dark' | 'system'; icon: Component; l
 ];
 
 const usage = computed(() => org.value?.usage);
-const planName = computed(() => org.value?.subscription?.plan.name ?? (org.value?.status === 'TRIAL' ? 'Trial' : 'No plan'));
+const planName = computed(() =>
+  org.value?.usage && !org.value.usage.billingEnforced ? 'Free' : (org.value?.subscription?.plan.name ?? (org.value?.status === 'TRIAL' ? 'Trial' : 'No')),
+);
 
 function switchOrg(id: string) {
   auth.setOrg(id);

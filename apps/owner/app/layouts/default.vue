@@ -5,14 +5,9 @@ import {
   LogOut,
   Monitor,
   Moon,
-  Motorbike,
   Plus,
-  Receipt,
   Settings,
-  ShieldAlert,
   Sun,
-  UserPlus,
-  Banknote,
   Check,
   Search as SearchIcon,
 } from 'lucide-vue-next';
@@ -27,15 +22,9 @@ const { org, load: loadOrg } = useOrg();
 const { counts, refresh: refreshCounts } = usePendingCounts();
 const search = ref('');
 
-const { groups } = useOwnerNav();
+const { groups, quickItems } = useOwnerNav();
 
-const quickItems = [
-  { key: 'payment', label: 'Record a payment', icon: Banknote, to: '/payments?record=1' },
-  { key: 'rider', label: 'Add a rider', icon: UserPlus, to: '/riders/new' },
-  { key: 'bike', label: 'Add a motorbike', icon: Motorbike, to: '/motorbikes/new' },
-  { key: 'expense', label: 'Record an expense', icon: Receipt, to: '/expenses?new=1' },
-  { key: 'incident', label: 'Report an incident', icon: ShieldAlert, to: '/incidents?new=1' },
-];
+
 
 const userItems = computed(() => [
   { key: 'password', label: 'Change password', icon: KeyRound, to: '/change-password' },
@@ -63,7 +52,7 @@ function submitSearch() {
 }
 
 function openNotification(n: NotificationDto) {
-  const map: Record<string, string> = { Payment: '/payments', LeaveRequest: '/leave', SickOffRequest: '/leave?tab=sickoff', Motorbike: '/motorbikes', Rider: '/riders', Incident: '/incidents' };
+  const map: Record<string, string> = { DailySummary: '/', Payment: '/payments', LeaveRequest: '/leave', SickOffRequest: '/leave?tab=sickoff', Motorbike: '/motorbikes', Rider: '/riders', Incident: '/incidents' };
   const base = n.entityType ? map[n.entityType] : undefined;
   if (!base) return void router.push('/notifications');
   if ((n.entityType === 'Motorbike' || n.entityType === 'Rider') && n.entityId) return void router.push(`${base}/${n.entityId}`);
@@ -175,7 +164,7 @@ onBeforeUnmount(() => {
         <BmInput v-model="search" placeholder="Search riders or plates…" size="sm" :icon="SearchIcon" aria-label="Search riders or motorbikes" />
       </form>
       <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
-        <BmMenu :items="quickItems" width="w-60">
+        <BmMenu :items="quickItems" width="w-60" class="max-lg:hidden">
           <template #trigger>
             <BmButton size="sm" :icon="Plus" class="max-sm:size-10 max-sm:px-0" aria-label="New"><span class="max-sm:sr-only">New</span></BmButton>
           </template>
@@ -215,6 +204,7 @@ onBeforeUnmount(() => {
     </div>
 
     <main class="mx-auto w-full max-w-[1600px] px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-8 lg:px-8 lg:pb-8">
+      <OwnerSectionSwitcher />
       <slot />
     </main>
 
