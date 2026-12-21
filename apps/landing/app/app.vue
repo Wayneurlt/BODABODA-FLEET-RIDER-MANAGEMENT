@@ -176,7 +176,7 @@ const faqs = [
               </div>
             </details>
 
-            <a :href="registerUrl" class="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-deep px-3.5 text-small font-extrabold whitespace-nowrap text-white sm:px-4 transition-colors hover:bg-deep-3">
+            <a :href="registerUrl" class="hidden min-h-10 items-center gap-1.5 rounded-full bg-deep min-[360px]:inline-flex px-3.5 text-small font-extrabold whitespace-nowrap text-white sm:px-4 transition-colors hover:bg-deep-3">
               Get started
               <ArrowRight class="hidden size-4 sm:block" aria-hidden="true" />
             </a>
@@ -217,7 +217,7 @@ const faqs = [
               <span class="rounded-full bg-accent px-2 py-0.5 text-caption font-extrabold text-deep">New</span>
               Phone alerts and a live rider map
             </p>
-            <h1 class="text-[2.5rem] leading-[1] min-[400px]:text-[2.875rem] font-extrabold tracking-[-0.045em] sm:text-[4rem] lg:text-[4.75rem]">
+            <h1 class="text-[2.25rem] leading-[1] min-[360px]:text-[2.5rem] min-[400px]:text-[2.875rem] font-extrabold tracking-[-0.045em] sm:text-[4rem] lg:text-[4.25rem] xl:text-[4.75rem]">
               <span class="whitespace-nowrap">Know who paid.</span><br />
               <span class="text-accent">Every day.</span>
             </h1>
@@ -225,12 +225,12 @@ const faqs = [
               <span class="sm:hidden">Riders report M-Pesa payments from their phone. You approve in one tap.</span>
               <span class="hidden sm:inline">The simple app for Kenyan bodaboda owners. Riders report M-Pesa payments from their phone, you approve in one tap, and every balance stays up to date.</span>
             </p>
-            <div class="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:flex sm:gap-3">
-              <a :href="registerUrl" class="lp-btn lp-btn-accent px-4 sm:px-6">
+            <div class="mt-6 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:mt-8 sm:flex sm:gap-3">
+              <a :href="registerUrl" class="lp-btn lp-btn-accent px-4 whitespace-nowrap sm:px-6">
                 Get started
                 <ArrowRight class="size-4.5" aria-hidden="true" />
               </a>
-              <a :href="riderLogin" class="lp-btn lp-btn-ghost-dark px-4 sm:px-6">
+              <a :href="riderLogin" class="lp-btn lp-btn-ghost-dark px-4 whitespace-nowrap sm:px-6">
                 <Bike class="size-4.5 text-accent-2" aria-hidden="true" />
                 I’m a rider
               </a>
