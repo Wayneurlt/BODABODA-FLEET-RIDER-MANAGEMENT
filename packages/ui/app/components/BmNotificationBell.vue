@@ -48,12 +48,22 @@ watch(open, (v) => {
     document.addEventListener('mousedown', onDoc);
   } else document.removeEventListener('mousedown', onDoc);
 });
+function onPush() {
+  void load();
+}
+// Home-screen icon badge (installed app, where supported) follows the unread count.
+watch(unread, (n) => {
+  const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+  void (n > 0 ? nav.setAppBadge?.(n) : nav.clearAppBadge?.())?.catch(() => undefined);
+});
 onMounted(() => {
+  window.addEventListener('bm:push', onPush);
   void load();
   timer = setInterval(() => void load(), 60_000);
 });
 onBeforeUnmount(() => {
   clearInterval(timer);
+  window.removeEventListener('bm:push', onPush);
   document.removeEventListener('mousedown', onDoc);
 });
 defineExpose({ refresh: load });

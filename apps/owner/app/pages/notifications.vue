@@ -51,6 +51,8 @@ async function open(n: NotificationDto) {
       </template>
     </BmPageHeader>
 
+    <BmPushCard class="mb-4" who="rider payments, requests and incidents" />
+
     <BmSegmented
       v-model="show"
       class="mb-4"

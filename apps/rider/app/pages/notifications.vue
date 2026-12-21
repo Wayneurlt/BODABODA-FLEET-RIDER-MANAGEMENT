@@ -71,6 +71,7 @@ async function readAll() {
       <p class="text-body text-ink-muted">{{ unread ? `${unread} unread` : 'All caught up' }}</p>
       <BmButton v-if="unread" variant="ghost" size="sm" @click="readAll"><CheckCheck class="size-4" aria-hidden="true" /> Mark all read</BmButton>
     </div>
+    <BmPushCard who="confirmed payments, leave answers and announcements" />
     <BmSkeleton v-if="loading && !items.length" class="h-20 rounded-card" />
     <div v-else-if="error" class="rounded-card border border-line bg-surface p-5 text-center">
       <p>{{ error }}</p>

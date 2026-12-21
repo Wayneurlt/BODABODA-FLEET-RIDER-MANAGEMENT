@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { hasPermission, type AuthResponse, type MeResponse, type Permission, type SessionUser } from '@endeshapay/shared';
 import { ApiError } from '../utils/api-error';
+import { unsubscribePushOnLogout } from '../composables/usePush';
 
 type RoleName = 'OWNER' | 'MANAGER' | 'RIDER' | 'SUPER_ADMIN' | 'SUPPORT';
 
@@ -160,6 +161,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout(silent = false) {
+    if (import.meta.client) await unsubscribePushOnLogout(config.public.apiBase as string, accessToken.value);
     try {
       await $fetch('/auth/logout', {
         baseURL: config.public.apiBase as string,
