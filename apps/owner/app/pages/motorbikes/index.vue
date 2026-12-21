@@ -2,7 +2,7 @@
 import { Motorbike, Plus, TriangleAlert } from 'lucide-vue-next';
 import type { MotorbikeListItem, Paginated } from '@endeshapay/shared';
 
-useHead({ title: 'Motorbikes' });
+useHead({ title: 'Bikes' });
 
 const api = useApi();
 const auth = useAuthStore();
@@ -40,7 +40,7 @@ function expiryWarning(m: MotorbikeListItem) {
 
 <template>
   <div>
-    <BmPageHeader title="Motorbikes" description="Your fleet, who rides each bike and what it brought in this month.">
+    <BmPageHeader title="Bikes" description="Your fleet, who rides each bike and what it brought in this month.">
       <template #actions>
         <BmButton v-if="auth.can('motorbikes.write')" :icon="Plus" to="/motorbikes/new">Add motorbike</BmButton>
       </template>

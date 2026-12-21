@@ -2,7 +2,7 @@
 import { CalendarClock, Check, CheckCheck, HeartPulse, MessageCircleQuestion, Paperclip, TriangleAlert, Undo2, X } from 'lucide-vue-next';
 import { LEAVE_STATUSES, SICK_OFF_STATUSES, type AttachmentDto, type FileUrl, type LeaveRequestDto, type Paginated, type SickOffDto } from '@endeshapay/shared';
 
-useHead({ title: 'Leave & sick-off' });
+useHead({ title: 'Days off' });
 
 const api = useApi();
 const auth = useAuthStore();
@@ -153,7 +153,7 @@ const days = (from: string, to: string) => Math.round((new Date(`${to}T00:00:00Z
 
 <template>
   <div>
-    <BmPageHeader title="Leave & sick-off" description="Approve time off. Approved days are marked on the register and can waive the rider's target." />
+    <BmPageHeader title="Days off" description="Leave and sick days. Say yes and the day is marked on the register; it can also cancel that day's amount." />
 
     <BmTabs v-model="tab" :tabs="tabs" class="mb-5" />
 
@@ -204,8 +204,8 @@ const days = (from: string, to: string) => Math.round((new Date(`${to}T00:00:00Z
         </p>
         <p v-else class="text-small text-ink-faint">Applied <BmDate :value="l.createdAt" format="relative" /></p>
         <div v-if="l.status === 'PENDING' && canDecide" class="grid grid-cols-2 gap-2 border-t border-line pt-4">
-          <BmButton variant="secondary" :icon="X" :disabled="busyId === l.id" @click="askReject('leave', l.id, l.rider.fullName)">Reject</BmButton>
-          <BmButton :icon="Check" :loading="busyId === l.id" @click="approve('leave', l.id, l.rider.fullName)">Approve</BmButton>
+          <BmButton variant="secondary" :icon="X" :disabled="busyId === l.id" @click="askReject('leave', l.id, l.rider.fullName)">No</BmButton>
+          <BmButton :icon="Check" :loading="busyId === l.id" @click="approve('leave', l.id, l.rider.fullName)">Yes</BmButton>
         </div>
       </li>
     </ul>
@@ -243,8 +243,8 @@ const days = (from: string, to: string) => Math.round((new Date(`${to}T00:00:00Z
         <p v-else class="text-small text-ink-faint">Reported <BmDate :value="s.createdAt" format="relative" /></p>
 
         <div v-if="canDecide && (s.status === 'PENDING' || s.status === 'CLARIFICATION_REQUESTED')" class="grid grid-cols-2 gap-2 border-t border-line pt-4">
-          <BmButton variant="secondary" :icon="X" :disabled="busyId === s.id" @click="askReject('sick-offs', s.id, s.rider.fullName)">Reject</BmButton>
-          <BmButton :icon="Check" :loading="busyId === s.id" @click="approve('sick-offs', s.id, s.rider.fullName)">Approve</BmButton>
+          <BmButton variant="secondary" :icon="X" :disabled="busyId === s.id" @click="askReject('sick-offs', s.id, s.rider.fullName)">No</BmButton>
+          <BmButton :icon="Check" :loading="busyId === s.id" @click="approve('sick-offs', s.id, s.rider.fullName)">Yes</BmButton>
           <BmButton v-if="s.status === 'PENDING'" variant="ghost" class="col-span-2" :icon="MessageCircleQuestion" :disabled="busyId === s.id" @click="clarifyTarget = s; clarifyOpen = true">Ask a question</BmButton>
         </div>
         <div v-else-if="canDecide && s.status === 'APPROVED' && !s.actualReturnDate" class="border-t border-line pt-4">

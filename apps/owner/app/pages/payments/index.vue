@@ -56,8 +56,8 @@ watch(
 
 const counts = computed(() => summary.data.value?.byStatus);
 const tabs = computed(() => [
-  { key: 'pending', label: 'Awaiting confirmation', count: counts.value?.PENDING.count ?? null },
-  { key: 'disputed', label: 'Disputed', count: counts.value?.DISPUTED.count ?? null },
+  { key: 'pending', label: 'To confirm', count: counts.value?.PENDING.count ?? null },
+  { key: 'disputed', label: 'Rider disagrees', count: counts.value?.DISPUTED.count ?? null },
   { key: 'all', label: 'All payments' },
 ]);
 
@@ -184,24 +184,24 @@ onMounted(() => void lookups.loadRiders().catch(() => undefined));
 const statusTiles = computed(() => {
   const c = counts.value;
   return [
-    { label: 'Awaiting confirmation', value: c ? f.money(c.PENDING.amount) : null, hint: c ? `${c.PENDING.count} declarations` : undefined, icon: Clock },
-    { label: 'Approved', value: c ? f.money(c.APPROVED.amount) : null, hint: c ? `${c.APPROVED.count} payments` : undefined, icon: Check },
-    { label: 'Rejected', value: c ? f.money(c.REJECTED.amount) : null, hint: c ? `${c.REJECTED.count} declarations` : undefined, icon: X },
-    { label: 'Disputed', value: c ? String(c.DISPUTED.count) : null, hint: c ? `${f.money(c.DISPUTED.amount)} under review` : undefined, icon: MessageCircle },
+    { label: 'To confirm', value: c ? f.money(c.PENDING.amount) : null, hint: c ? `${c.PENDING.count} payments` : undefined, icon: Clock },
+    { label: 'Confirmed', value: c ? f.money(c.APPROVED.amount) : null, hint: c ? `${c.APPROVED.count} payments` : undefined, icon: Check },
+    { label: 'Said no', value: c ? f.money(c.REJECTED.amount) : null, hint: c ? `${c.REJECTED.count} payments` : undefined, icon: X },
+    { label: 'Rider disagrees', value: c ? String(c.DISPUTED.count) : null, hint: c ? `${f.money(c.DISPUTED.amount)} to look at again` : undefined, icon: MessageCircle },
   ];
 });
 </script>
 
 <template>
   <div>
-    <BmPageHeader title="Payments" description="Riders declare what they've sent. Only money you approve counts as collected.">
+    <BmPageHeader title="Payments" description="What riders say they sent. Only money you confirm counts as collected.">
       <template #actions>
         <BmButton variant="outline" :icon="Download" @click="exportCsv">Export CSV</BmButton>
         <BmButton v-if="auth.can('payments.record')" :icon="Banknote" @click="recordOpen = true">Record payment</BmButton>
       </template>
     </BmPageHeader>
 
-    <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 [&>*]:min-w-0">
       <BmStatTile v-for="t in statusTiles" :key="t.label" :label="t.label" :value="t.value" :hint="t.hint ? `${t.hint} · ${f.date(filters.from, 'short')}–${f.date(filters.to, 'short')}` : undefined" :icon="t.icon" :loading="summary.pending.value && !summary.data.value" />
     </div>
 
@@ -239,8 +239,8 @@ const statusTiles = computed(() => {
       <BmCard v-else-if="!list.data.value?.data.length">
         <BmEmptyState
           :icon="tab === 'pending' ? CheckCheck : Inbox"
-          :title="tab === 'pending' ? 'All caught up' : 'No open disputes'"
-          :description="tab === 'pending' ? 'No payments are waiting for confirmation. New declarations from riders appear here.' : 'When a rider disputes a rejected payment, it shows up here for a final decision.'"
+          :title="tab === 'pending' ? 'All caught up' : 'Nothing to look at again'"
+          :description="tab === 'pending' ? 'No payments are waiting for you. When a rider says they paid, it appears here.' : 'When a rider disagrees with a payment you said no to, it comes back here for a final answer.'"
         />
       </BmCard>
       <TransitionGroup v-else tag="ul" class="flex flex-col gap-3" move-class="transition duration-200" leave-active-class="transition duration-200 absolute" leave-to-class="opacity-0 translate-x-4">
@@ -275,9 +275,9 @@ const statusTiles = computed(() => {
           <div class="flex items-center justify-between gap-4 border-t border-line pt-3 lg:border-0 lg:pt-0">
             <BmMoney :value="p.amount" class="text-h2 font-extrabold text-ink" />
             <div v-if="auth.can('payments.approve')" class="flex gap-2">
-              <BmButton v-if="tab === 'pending'" variant="outline" size="sm" :icon="X" :disabled="busyId === p.id" @click="askReject(p)">Reject</BmButton>
-              <BmButton v-else variant="outline" size="sm" :disabled="busyId === p.id" @click="askUphold(p)">Uphold</BmButton>
-              <BmButton size="sm" :icon="Check" :loading="busyId === p.id" @click="approve(p)">Approve</BmButton>
+              <BmButton v-if="tab === 'pending'" variant="outline" size="sm" :icon="X" :disabled="busyId === p.id" @click="askReject(p)">Say no</BmButton>
+              <BmButton v-else variant="outline" size="sm" :disabled="busyId === p.id" @click="askUphold(p)">Keep no</BmButton>
+              <BmButton size="sm" :icon="Check" :loading="busyId === p.id" @click="approve(p)">Confirm</BmButton>
             </div>
           </div>
         </li>

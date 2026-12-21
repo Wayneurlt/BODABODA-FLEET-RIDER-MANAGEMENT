@@ -161,18 +161,18 @@ const details = computed(() =>
       <BmButton v-if="p.status === 'APPROVED'" variant="secondary" :icon="Download" @click="receipt">Receipt</BmButton>
       <BmButton v-if="p.status === 'APPROVED' && auth.can('payments.reverse')" variant="ghost" :icon="RotateCcw" @click="reverseOpen = true">Reverse</BmButton>
       <template v-if="auth.can('payments.approve')">
-        <BmButton v-if="p.status === 'PENDING'" variant="outline" :icon="X" @click="rejectOpen = true">Reject</BmButton>
+        <BmButton v-if="p.status === 'PENDING'" variant="outline" :icon="X" @click="rejectOpen = true">Say no</BmButton>
         <BmButton v-if="p.status === 'DISPUTED'" variant="outline" @click="upholdOpen = true">Uphold rejection</BmButton>
-        <BmButton v-if="p.status === 'PENDING' || p.status === 'DISPUTED'" :icon="Check" :loading="busy" @click="act('approve', {}, 'Payment approved')">Approve</BmButton>
+        <BmButton v-if="p.status === 'PENDING' || p.status === 'DISPUTED'" :icon="Check" :loading="busy" @click="act('approve', {}, 'Payment confirmed')">Confirm</BmButton>
       </template>
     </template>
   </BmDrawer>
 
   <BmConfirmDialog
     v-model:open="rejectOpen"
-    title="Reject this payment?"
+    title="Say no to this payment?"
     message="The rider will see your reason. Rejected money never reduces their balance."
-    confirm-label="Reject payment"
+    confirm-label="Say no"
     tone="danger"
     require-reason
     reason-label="Reason for the rider"

@@ -3,7 +3,7 @@ import { Megaphone, Send, TriangleAlert } from 'lucide-vue-next';
 import type { AnnouncementDto, Paginated } from '@endeshapay/shared';
 import { announcementSchema } from '@endeshapay/validation';
 
-useHead({ title: 'Announcements' });
+useHead({ title: 'Messages' });
 
 const api = useApi();
 const auth = useAuthStore();
@@ -36,7 +36,7 @@ async function publish() {
 
 <template>
   <div>
-    <BmPageHeader title="Announcements" description="Messages to all your riders. They appear on the rider app home screen.">
+    <BmPageHeader title="Messages to riders" description="One message to all your riders. It appears on their app home screen.">
       <template v-if="canWrite" #actions>
         <BmButton :icon="Send" @click="composeOpen = true">New announcement</BmButton>
       </template>

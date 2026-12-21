@@ -45,14 +45,14 @@ type Entry = [label: string, tone: Tone, icon: Component, riderLabel?: string];
 
 const MAP: Record<StatusKind, Record<string, Entry>> = {
   payment: {
-    PENDING: ['Awaiting confirmation', 'warning', Clock, 'Waiting for boss'],
-    APPROVED: ['Approved', 'success', CircleCheck, 'Boss confirmed'],
-    REJECTED: ['Rejected', 'danger', CircleX, 'Boss said no'],
-    DISPUTED: ['Disputed', 'info', MessageCircle, 'Being checked'],
+    PENDING: ['To confirm', 'warning', Clock, 'Waiting for boss'],
+    APPROVED: ['Confirmed', 'success', CircleCheck, 'Boss confirmed'],
+    REJECTED: ['Said no', 'danger', CircleX, 'Boss said no'],
+    DISPUTED: ['Rider disagrees', 'info', MessageCircle, 'Being checked'],
     REVERSED: ['Reversed', 'neutral', RotateCcw, 'Cancelled by boss'],
   },
   obligation: {
-    OPEN: ['Unpaid', 'danger', CircleDot, 'Not paid'],
+    OPEN: ['Not paid', 'danger', CircleDot, 'Not paid'],
     PARTIALLY_SETTLED: ['Part paid', 'warning', Hourglass, 'Part paid'],
     SETTLED: ['Paid', 'success', CircleCheck, 'Paid'],
     WAIVED: ['Waived', 'neutral', CircleSlash, 'Not required'],
@@ -74,14 +74,14 @@ const MAP: Record<StatusKind, Record<string, Entry>> = {
     RETIRED: ['Retired', 'neutral', CircleSlash],
   },
   leave: {
-    PENDING: ['Pending', 'warning', Clock, 'Waiting for boss'],
+    PENDING: ['To answer', 'warning', Clock, 'Waiting for boss'],
     APPROVED: ['Approved', 'success', CircleCheck, 'Boss said yes'],
     REJECTED: ['Rejected', 'danger', CircleX, 'Boss said no'],
     CANCELLED: ['Cancelled', 'neutral', CircleSlash],
   },
   sickoff: {
-    PENDING: ['Pending', 'warning', Clock, 'Waiting for boss'],
-    CLARIFICATION_REQUESTED: ['Needs info', 'info', MessageCircle, 'Boss has a question'],
+    PENDING: ['To answer', 'warning', Clock, 'Waiting for boss'],
+    CLARIFICATION_REQUESTED: ['Question sent', 'info', MessageCircle, 'Boss has a question'],
     APPROVED: ['Approved', 'success', CircleCheck, 'Boss said yes'],
     REJECTED: ['Rejected', 'danger', CircleX, 'Boss said no'],
     CLOSED: ['Returned', 'neutral', CircleCheck, 'Back at work'],

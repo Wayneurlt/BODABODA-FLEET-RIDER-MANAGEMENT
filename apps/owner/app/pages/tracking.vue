@@ -3,7 +3,7 @@ import type { TrackingHistory, TrackingLiveItem, TrackingSettingsDto } from '@en
 import { MapPin, MapPinOff, Route, Settings2 } from 'lucide-vue-next';
 import type { MapMarker } from '~/components/tracking/TrackingMap.vue';
 
-useHead({ title: 'Tracking' });
+useHead({ title: 'Map' });
 
 const api = useApi();
 const auth = useAuthStore();
@@ -106,7 +106,7 @@ function onSaved(s: TrackingSettingsDto) {
 
 <template>
   <div class="flex flex-col gap-5">
-    <BmPageHeader title="Tracking" description="Where your riders and bikes are, from the riders’ phones.">
+    <BmPageHeader title="Map" description="Where your riders and bikes are, from the riders’ phones.">
       <template v-if="canManage && settings?.enabled" #actions>
         <BmButton variant="secondary" :icon="Settings2" @click="settingsOpen = true">Settings</BmButton>
       </template>
