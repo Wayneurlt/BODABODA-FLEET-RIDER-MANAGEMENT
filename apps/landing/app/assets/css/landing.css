@@ -62,12 +62,6 @@
   .lp-btn-lime {
     @apply bg-lime text-brand-950 shadow-[0_8px_20px_rgb(0_0_0/0.18)] hover:bg-brand-300;
   }
-  .lp-btn-ghost-light {
-    @apply border border-white/30 bg-white/10 text-white hover:bg-white/20;
-  }
-  .lp-card {
-    @apply rounded-card border border-line bg-surface shadow-card;
-  }
   /* Hero: fine grid that fades out, with a soft lime glow behind the headline. */
   .lp-hero {
     background:
@@ -84,16 +78,6 @@
       linear-gradient(to bottom, rgb(36 54 13 / 0.06) 1px, transparent 1px);
     background-size: 44px 44px;
     mask-image: radial-gradient(70% 60% at 50% 20%, #000 30%, transparent 75%);
-  }
-  .lp-cta::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(50% 70% at 50% 0%, rgb(141 198 63 / 0.28), transparent 70%),
-      linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px) 0 0 / 40px 40px,
-      linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px) 0 0 / 40px 40px;
   }
 }
 
