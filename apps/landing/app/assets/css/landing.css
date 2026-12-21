@@ -6,18 +6,17 @@
 @source '../../';
 
 /*
- * "Night ride": the rider app's identity (deep navy, boda orange, warm cream) used boldly.
- * Navy sections carry the story, orange is for the one thing to tap, cream is for reading.
+ * EndeshaPay greens used boldly: deep olive sections, lime for the one thing to tap,
+ * and the apps' soft canvas for reading.
  */
 @theme {
-  --color-night: #0e1424;
-  --color-night-2: #161e36;
-  --color-night-3: #232d4d;
-  --color-boda: #f26b1d;
-  --color-boda-2: #fb8a3c;
-  --color-boda-soft: #fff1e6;
-  --color-cream: #f6f1ea;
-  --color-cream-2: #efe7dc;
+  --color-deep: #141f08;
+  --color-deep-2: #1d2c0c;
+  --color-deep-3: #2a3f12;
+  --color-accent: #8dc63f;
+  --color-accent-2: #a6d65f;
+  --color-accent-soft: #eaf5d8;
+  --color-canvas-2: #e6ebdd;
   --color-paid: #3fa535;
 }
 
@@ -37,7 +36,7 @@
     overflow-x: clip;
   }
   body {
-    @apply bg-cream font-sans text-body text-night;
+    @apply bg-canvas font-sans text-body text-deep;
     font-feature-settings: 'cv11', 'ss01';
   }
   h1, h2, h3 {
@@ -48,12 +47,12 @@
     text-wrap: pretty;
   }
   :focus-visible {
-    outline: 2px solid var(--color-boda-2);
+    outline: 2px solid var(--color-accent-2);
     outline-offset: 3px;
   }
   ::selection {
-    background: var(--color-boda-2);
-    color: var(--color-night);
+    background: var(--color-accent-2);
+    color: var(--color-deep);
   }
   summary {
     list-style: none;
@@ -69,7 +68,7 @@
     @apply mx-auto w-full max-w-6xl px-5 sm:px-6 lg:px-8;
   }
   .lp-kicker {
-    @apply text-caption font-extrabold uppercase tracking-[0.14em] text-boda;
+    @apply text-caption font-extrabold uppercase tracking-[0.14em] text-brand-600;
   }
   .lp-h2 {
     @apply text-[2rem] leading-[1.08] font-extrabold tracking-[-0.035em] sm:text-[2.75rem] lg:text-[3.25rem];
@@ -77,25 +76,25 @@
   .lp-btn {
     @apply inline-flex min-h-13 items-center justify-center gap-2 rounded-full px-6 text-body font-extrabold transition-[transform,background-color,box-shadow] duration-150 active:scale-[0.97];
   }
-  .lp-btn-boda {
-    @apply bg-boda text-white shadow-[0_10px_28px_-8px_rgb(242_107_29/0.7)] hover:bg-[#e05d12];
+  .lp-btn-accent {
+    @apply bg-accent text-deep shadow-[0_10px_28px_-8px_rgb(141_198_63/0.6)] hover:bg-brand-300;
   }
   .lp-btn-ghost-dark {
     @apply border border-white/20 bg-white/8 text-white hover:bg-white/14;
   }
-  .lp-btn-night {
-    @apply bg-night text-white hover:bg-night-2;
+  .lp-btn-deep {
+    @apply bg-deep text-white hover:bg-deep-2;
   }
 
   /* Navy bands: a soft orange sunrise low on the right, a cool glow top left. */
-  .lp-night {
+  .lp-deep {
     background:
-      radial-gradient(80% 60% at 85% 85%, rgb(242 107 29 / 0.28), transparent 65%),
-      radial-gradient(60% 50% at 10% 0%, rgb(70 92 170 / 0.35), transparent 70%),
-      var(--color-night);
+      radial-gradient(80% 60% at 85% 85%, rgb(141 198 63 / 0.22), transparent 65%),
+      radial-gradient(60% 50% at 10% 0%, rgb(111 166 48 / 0.28), transparent 70%),
+      var(--color-deep);
   }
   /* Faint road grid that fades out. */
-  .lp-night-grid::before {
+  .lp-deep-grid::before {
     content: '';
     position: absolute;
     inset: 0;
