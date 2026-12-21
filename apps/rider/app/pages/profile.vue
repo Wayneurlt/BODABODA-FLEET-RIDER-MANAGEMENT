@@ -197,6 +197,8 @@ const docLabel: Record<string, string> = {
         </ul>
       </section>
 
+      <RiderLocationCard />
+
       <nav aria-label="More" class="divide-y divide-line rounded-card border border-line bg-surface">
         <NuxtLink v-for="l in [
           { to: '/notifications', label: 'Notifications', icon: Bell },

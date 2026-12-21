@@ -74,6 +74,7 @@ const activityIcon = { payment: ReceiptText, leave: CalendarClock, sickoff: Aler
       <!-- Phones: one column in this order. Laptops: money on the left, news on the right. -->
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6 [&>*]:min-w-0">
       <div class="flex flex-col gap-4 lg:col-span-7">
+      <RiderLocationCard compact />
       <!-- Today -->
       <section aria-labelledby="today-h" class="rider-night rounded-[28px] p-5 shadow-[0_12px_32px_rgb(20_26_46/0.28)]">
         <div class="flex items-center justify-between">

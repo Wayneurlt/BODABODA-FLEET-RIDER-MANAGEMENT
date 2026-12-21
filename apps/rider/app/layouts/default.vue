@@ -13,7 +13,11 @@ const route = useRoute();
 // signed-in shell; sign-in screens keep the shared brand look.
 useHead({ htmlAttrs: { class: 'rider-app' }, meta: [{ name: 'theme-color', content: '#141a2e' }] });
 const { refresh } = useRiderDashboard();
+// Location sharing runs while the signed-in app is open, on every page; it stops on sign-out.
+const sharing = useLocationSharing();
+onBeforeUnmount(() => sharing.stop());
 onMounted(() => {
+  void sharing.load();
   // Shows the saved copy at once (if any) and revalidates; shared with the home page's call.
   void refresh();
 });
