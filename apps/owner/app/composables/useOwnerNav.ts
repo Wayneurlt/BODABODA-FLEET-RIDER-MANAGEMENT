@@ -6,6 +6,7 @@ import {
   ChartColumn,
   Ellipsis,
   LayoutDashboard,
+  MapPin,
   Megaphone,
   Motorbike,
   Receipt,
@@ -52,6 +53,7 @@ export function useOwnerNav() {
     {
       label: 'Fleet',
       items: [
+        { to: '/tracking', label: 'Tracking', icon: MapPin, description: 'Where your bikes are' },
         { to: '/motorbikes', label: 'Motorbikes', icon: Motorbike, description: 'Bikes, documents, performance' },
         { to: '/assignments', label: 'Assignments', icon: ArrowRightLeft, description: 'Who rides which bike' },
         { to: '/maintenance', label: 'Maintenance', icon: Wrench, description: 'Services and repairs' },
