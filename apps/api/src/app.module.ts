@@ -45,6 +45,8 @@ import { LookupService } from './services/lookup.service';
 import { NotificationService } from './services/notification.service';
 import { OrgFactoryService } from './services/org-factory.service';
 import { PlanLimitsService } from './services/plan-limits.service';
+import { MyTrackingController, TrackingController } from './modules/tracking/tracking.controller';
+import { TrackingService } from './modules/tracking/tracking.service';
 
 /** Domain services shared by controllers, jobs and the seed script. */
 export const DOMAIN_PROVIDERS = [
@@ -72,6 +74,7 @@ export const DOMAIN_PROVIDERS = [
   ReportsService,
   MeService,
   AdminService,
+  TrackingService,
   JobsService,
 ];
 
@@ -104,6 +107,8 @@ export const DOMAIN_PROVIDERS = [
     FleetOpsController,
     ReportsController,
     MeController,
+    TrackingController,
+    MyTrackingController,
     AdminController,
   ],
   providers: [

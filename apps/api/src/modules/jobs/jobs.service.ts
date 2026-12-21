@@ -10,6 +10,7 @@ import { NotificationService } from '../../services/notification.service';
 import { PAST_DUE_GRACE_DAYS } from '../../services/plan-limits.service';
 import { DashboardService } from '../dashboard/dashboard.service';
 import { LeaveService } from '../leave/leave.service';
+import { TrackingService } from '../tracking/tracking.service';
 
 const TZ = 'Africa/Nairobi';
 
@@ -30,6 +31,7 @@ export class JobsService {
     private readonly dashboard: DashboardService,
     private readonly notifications: NotificationService,
     private readonly settings: PlatformSettingsCache,
+    private readonly tracking: TrackingService,
   ) {}
 
   private get enabled(): boolean {
@@ -104,6 +106,20 @@ export class JobsService {
   }
 
   /** Reminds owners/managers about documents expiring in exactly N days (N = org setting, 7, 1, 0). */
+  /** Location tracking: not-moving alerts, every 15 minutes. */
+  @Cron('*/15 * * * *', { timeZone: TZ })
+  async trackingIdleAlerts(): Promise<number> {
+    if (!this.enabled) return 0;
+    return this.tracking.idleAlerts();
+  }
+
+  /** Location points are kept for 90 days. */
+  @Cron('30 2 * * *', { timeZone: TZ })
+  async purgeOldLocations(): Promise<number> {
+    if (!this.enabled) return 0;
+    return this.tracking.purgeOld();
+  }
+
   @Cron('0 7 * * *', { timeZone: TZ })
   async expiryReminders(): Promise<number> {
     if (!this.enabled) return 0;
