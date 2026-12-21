@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Building2, CalendarClock, KeyRound, LogOut, Monitor, Moon, Sun, TriangleAlert } from 'lucide-vue-next';
 import type { Component } from 'vue';
-import type { LeaveTypeDto, OrganizationDto } from '@endeshapay/shared';
+import type { LeaveTypeDto, OptionalFeature, OrganizationDto } from '@endeshapay/shared';
 import { updateOrganizationSchema, updateOrgSettingsSchema } from '@endeshapay/validation';
 
 useHead({ title: 'Settings' });
@@ -15,6 +15,32 @@ const { org, load, loading } = useOrg();
 const lookups = useLookups();
 
 const canEdit = computed(() => auth.can('org.update'));
+
+// What I use: switching a part off hides it from the menu for everyone in this business. Nothing is deleted.
+const FEATURES: Array<{ key: OptionalFeature; label: string; hint: string }> = [
+  { key: 'attendance', label: 'Attendance', hint: 'Mark who worked each day' },
+  { key: 'tracking', label: 'Map', hint: 'See bikes on a map from riders’ phones' },
+  { key: 'expenses', label: 'Expenses', hint: 'Record money going out' },
+  { key: 'maintenance', label: 'Maintenance', hint: 'Services and repair reminders' },
+  { key: 'incidents', label: 'Incidents', hint: 'Accidents, offences and damage' },
+  { key: 'announcements', label: 'Messages to riders', hint: 'Send one message to all riders' },
+];
+const savingFeature = ref<string | null>(null);
+async function toggleFeature(key: OptionalFeature, on: boolean) {
+  const current = new Set(org.value?.settings.hiddenFeatures ?? []);
+  if (on) current.delete(key);
+  else current.add(key);
+  savingFeature.value = key;
+  try {
+    org.value = await api.patch<OrganizationDto>('/org/settings', { hiddenFeatures: [...current] });
+    writeOwnerCache('org', org.value);
+    toast.success(on ? 'Shown in the menu' : 'Hidden from the menu');
+  } catch (e) {
+    toast.error(errorMessage(e));
+  } finally {
+    savingFeature.value = null;
+  }
+}
 const loadError = ref<string | null>(null);
 
 const profile = useForm(updateOrganizationSchema, { name: '', phone: '', email: '', address: '', timezone: 'Africa/Nairobi' });
@@ -89,6 +115,21 @@ const timezones = ['Africa/Nairobi', 'Africa/Kampala', 'Africa/Dar_es_Salaam', '
     </BmCard>
 
     <div class="flex flex-col gap-6">
+      <!-- What I use -->
+      <BmCard title="What I use" description="Switch off the parts you don't need and they leave the menu. Nothing is deleted; switch them back on any time.">
+        <ul class="grid gap-3 sm:grid-cols-2">
+          <li v-for="ft in FEATURES" :key="ft.key">
+            <BmCheckbox
+              :model-value="!(org?.settings.hiddenFeatures ?? []).includes(ft.key)"
+              :label="ft.label"
+              :description="ft.hint"
+              :disabled="!canEdit || savingFeature === ft.key || !org"
+              @update:model-value="(v: boolean) => toggleFeature(ft.key, v)"
+            />
+          </li>
+        </ul>
+      </BmCard>
+
       <!-- Business -->
       <BmCard title="Business details" :description="canEdit ? undefined : 'Only the owner can change these.'">
         <div v-if="loading && !org" class="bm-skeleton h-40" />
