@@ -5,6 +5,8 @@ import {
   CalendarClock,
   EllipsisVertical,
   KeyRound,
+  MapPin,
+  MessageCircle,
   Motorbike,
   Pencil,
   Phone,
@@ -83,6 +85,10 @@ const scheduleOpen = ref(false);
 const recordOpen = ref(false);
 const statusOpen = ref(false);
 const resetConfirmOpen = ref(false);
+const { isHidden } = useOwnerNav();
+const assignOpen = ref(false);
+const waLink = computed(() => (r.value ? `https://wa.me/${r.value.phone.replace(/\D/g, '')}` : ''));
+
 const resetting = ref(false);
 const creds = ref<{ phone: string; temporaryPassword: string } | null>(null);
 const credsOpen = ref(false);
@@ -101,7 +107,7 @@ function onMenu(key: string) {
   else if (key === 'schedule') scheduleOpen.value = true;
   else if (key === 'status') statusOpen.value = true;
   else if (key === 'reset') resetConfirmOpen.value = true;
-  else if (key === 'assign') void navigateTo({ path: '/assignments', query: { assign: id.value } });
+  else if (key === 'assign') assignOpen.value = true;
 }
 
 async function resetPassword() {
@@ -183,6 +189,12 @@ const balanceTone = (v: string) => (toCents(v) > 0 ? 'text-danger' : toCents(v) 
             <a :href="`tel:${r.phone}`" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-field text-ink hover:bg-line/70" :aria-label="`Call ${r.fullName}`">
               <Phone :size="18" />
             </a>
+            <a :href="waLink" target="_blank" rel="noopener" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#25d366]/15 text-[#128c4a] hover:bg-[#25d366]/25" :aria-label="`WhatsApp ${r.fullName}`">
+              <MessageCircle :size="18" />
+            </a>
+            <NuxtLink v-if="!isHidden('tracking')" to="/tracking" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-field text-ink hover:bg-line/70" :aria-label="`See ${r.fullName} on the map`">
+              <MapPin :size="18" />
+            </NuxtLink>
             <BmButton v-if="auth.can('payments.record')" :icon="Banknote" class="flex-1 lg:flex-none" @click="recordOpen = true">Record payment</BmButton>
             <BmMenu v-if="menuItems.length" :items="menuItems" width="w-60" @select="onMenu">
               <template #trigger>
@@ -225,7 +237,7 @@ const balanceTone = (v: string) => (toCents(v) > 0 ? 'text-danger' : toCents(v) 
 
           <BmCard title="Current bike">
             <template v-if="auth.can('assignments.manage') && r" #actions>
-              <BmButton size="sm" variant="secondary" :icon="ArrowRightLeft" :to="`/assignments?assign=${r.id}`">{{ r.currentAssignment ? 'Change' : 'Assign' }}</BmButton>
+              <BmButton size="sm" variant="secondary" :icon="ArrowRightLeft" @click="assignOpen = true">{{ r.currentAssignment ? 'Change' : 'Assign' }}</BmButton>
             </template>
             <div v-if="!r" class="bm-skeleton h-16" />
             <NuxtLink v-else-if="r.currentAssignment" :to="`/motorbikes/${r.currentAssignment.motorbike.id}`" class="-m-2 flex items-center gap-3 rounded-control p-2 hover:bg-hover">
@@ -355,6 +367,7 @@ const balanceTone = (v: string) => (toCents(v) > 0 ? 'text-danger' : toCents(v) 
       <RiderEditDrawer v-model:open="editOpen" :rider="r" @saved="refreshAll" />
       <RiderScheduleModal v-model:open="scheduleOpen" :rider-id="r.id" :rider-name="r.fullName" :current="r.activeSchedule" @saved="refreshAll" />
       <RecordPaymentModal v-model:open="recordOpen" :rider-id="r.id" @saved="refreshAll" />
+      <AssignmentModal v-model:open="assignOpen" :rider-id="r.id" @saved="refreshAll" />
 
       <BmModal v-model:open="statusOpen" title="Change status" :description="r.fullName" size="sm">
         <form id="rider-status" class="flex flex-col gap-4" novalidate @submit.prevent="saveStatus">
