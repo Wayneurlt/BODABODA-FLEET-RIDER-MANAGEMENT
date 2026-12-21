@@ -15,13 +15,14 @@ import {
   ChartColumn,
   Check,
   ChevronDown,
-  LogIn,
   MapPin,
+  Menu,
   Plane,
   ReceiptText,
   Target,
   Users,
   Wrench,
+  X,
 } from 'lucide-vue-next';
 
 const config = useRuntimeConfig().public;
@@ -54,21 +55,37 @@ useHead({
   ],
 });
 
-// ── Sign-in menu: closes on an outside click or Escape ──
+// ── Menus (sign-in chooser, phone menu): close on an outside click, Escape, or a tap on a link ──
 const signIn = ref<HTMLDetailsElement | null>(null);
-function closeSignIn(e: Event) {
-  const el = signIn.value;
-  if (!el?.open) return;
-  if (e instanceof KeyboardEvent ? e.key === 'Escape' : !el.contains(e.target as Node)) el.open = false;
+const menu = ref<HTMLDetailsElement | null>(null);
+function closeMenus() {
+  for (const el of [signIn.value, menu.value]) if (el) el.open = false;
+}
+function onDocument(e: Event) {
+  for (const el of [signIn.value, menu.value]) {
+    if (!el?.open) continue;
+    if (e instanceof KeyboardEvent ? e.key === 'Escape' : !el.contains(e.target as Node)) el.open = false;
+  }
 }
 onMounted(() => {
-  document.addEventListener('click', closeSignIn);
-  document.addEventListener('keydown', closeSignIn);
+  document.addEventListener('click', onDocument);
+  document.addEventListener('keydown', onDocument);
 });
 onBeforeUnmount(() => {
-  document.removeEventListener('click', closeSignIn);
-  document.removeEventListener('keydown', closeSignIn);
+  document.removeEventListener('click', onDocument);
+  document.removeEventListener('keydown', onDocument);
 });
+
+const navLinks = [
+  { href: '#how', label: 'How it works' },
+  { href: '#owners', label: 'For owners' },
+  { href: '#riders', label: 'For riders' },
+  { href: '#faq', label: 'Questions' },
+];
+const signIns = [
+  { href: ownerLogin, label: 'Fleet owner', hint: 'Owners and managers', icon: Briefcase, tone: 'bg-deep' },
+  { href: riderLogin, label: 'Rider', hint: 'Pay, leave and messages', icon: Bike, tone: 'bg-brand-600' },
+];
 
 const stats = [
   { big: '10 sec', small: 'for a rider to report a payment' },
@@ -128,52 +145,72 @@ const faqs = [
 
 <template>
   <div class="flex min-h-dvh flex-col">
-    <!-- ── Header (navy, sits on the hero) ─────────────────── -->
-    <header class="sticky top-0 z-40 border-b border-white/8 bg-deep/85 pt-[env(safe-area-inset-top)] text-white backdrop-blur-md">
-      <div class="lp-container flex h-16 items-center justify-between gap-3">
-        <a href="/" class="shrink-0 text-[22px] leading-none font-extrabold tracking-[-0.04em]" aria-label="EndeshaPay home">
-          Endesha<span class="text-accent">Pay</span>
-        </a>
+    <!-- ── Header: a floating white bar over the hero ───────── -->
+    <header class="sticky top-0 z-40 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+      <div class="lp-container">
+        <div class="relative flex h-14 items-center justify-between gap-2 rounded-full bg-white/95 pr-2 pl-3 text-deep shadow-[0_12px_32px_-12px_rgb(0_0_0/0.45)] ring-1 ring-black/5 backdrop-blur-md sm:pl-4">
+          <a href="/" class="flex shrink-0 items-center gap-2" aria-label="EndeshaPay home">
+            <img src="/favicon.svg" width="32" height="32" alt="" class="size-7.5 rounded-[0.55rem] min-[380px]:size-8" />
+            <span class="text-[17px] leading-none font-extrabold tracking-[-0.04em] min-[380px]:text-[19px] sm:text-[20px]">Endesha<span class="text-brand-500">Pay</span></span>
+          </a>
 
-        <nav class="hidden items-center gap-1 text-small font-semibold text-white/70 md:flex" aria-label="Sections">
-          <a href="#how" class="rounded-full px-3.5 py-2 hover:bg-white/8 hover:text-white">How it works</a>
-          <a href="#owners" class="rounded-full px-3.5 py-2 hover:bg-white/8 hover:text-white">For owners</a>
-          <a href="#riders" class="rounded-full px-3.5 py-2 hover:bg-white/8 hover:text-white">For riders</a>
-          <a href="#faq" class="rounded-full px-3.5 py-2 hover:bg-white/8 hover:text-white">Questions</a>
-        </nav>
+          <nav class="hidden items-center gap-0.5 text-small font-bold text-deep/65 lg:flex" aria-label="Sections">
+            <a v-for="l in navLinks" :key="l.href" :href="l.href" class="rounded-full px-3.5 py-2 transition-colors hover:bg-canvas hover:text-deep">{{ l.label }}</a>
+          </nav>
 
-        <div class="flex items-center gap-1.5">
-          <details ref="signIn" class="relative">
-            <summary class="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-small font-bold text-white hover:bg-white/8">
-              <LogIn class="size-4" aria-hidden="true" />
-              Sign in
-              <ChevronDown class="size-4 text-white/50" aria-hidden="true" />
-            </summary>
-            <div class="absolute right-0 mt-2 w-64 overflow-hidden rounded-[1.25rem] border border-deep/10 bg-white p-1.5 text-deep shadow-[0_24px_60px_-20px_rgb(0_0_0/0.5)]">
-              <a :href="ownerLogin" class="flex items-center gap-3 rounded-[0.9rem] px-3 py-2.5 hover:bg-canvas">
-                <span class="grid size-10 shrink-0 place-items-center rounded-full bg-deep text-white"><Briefcase class="size-4.5" aria-hidden="true" /></span>
-                <span>
-                  <span class="block text-small font-bold">Fleet owner</span>
-                  <span class="block text-caption text-deep/60">Owners and managers</span>
-                </span>
-              </a>
-              <a :href="riderLogin" class="flex items-center gap-3 rounded-[0.9rem] px-3 py-2.5 hover:bg-canvas">
-                <span class="grid size-10 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><Bike class="size-4.5" aria-hidden="true" /></span>
-                <span>
-                  <span class="block text-small font-bold">Rider</span>
-                  <span class="block text-caption text-deep/60">Pay, leave and messages</span>
-                </span>
-              </a>
-            </div>
-          </details>
-          <a :href="registerUrl" class="lp-btn lp-btn-accent hidden min-h-10 px-5 text-small sm:inline-flex">Get started</a>
+          <div class="flex items-center gap-1">
+            <!-- Laptop: sign-in chooser -->
+            <details ref="signIn" class="relative hidden lg:block">
+              <summary class="inline-flex min-h-10 items-center gap-1 rounded-full px-3.5 text-small font-bold text-deep/80 hover:bg-canvas hover:text-deep">
+                Sign in
+                <ChevronDown class="size-4 text-deep/40" aria-hidden="true" />
+              </summary>
+              <div class="absolute right-0 mt-3 w-64 rounded-[1.25rem] bg-white p-1.5 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.5)] ring-1 ring-black/5">
+                <a v-for="s in signIns" :key="s.href" :href="s.href" class="flex items-center gap-3 rounded-[0.9rem] px-3 py-2.5 hover:bg-canvas">
+                  <span :class="['grid size-10 shrink-0 place-items-center rounded-full text-white', s.tone]"><component :is="s.icon" class="size-4.5" aria-hidden="true" /></span>
+                  <span>
+                    <span class="block text-small font-bold">{{ s.label }}</span>
+                    <span class="block text-caption text-deep/60">{{ s.hint }}</span>
+                  </span>
+                </a>
+              </div>
+            </details>
+
+            <a :href="registerUrl" class="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-deep px-3.5 text-small font-extrabold whitespace-nowrap text-white sm:px-4 transition-colors hover:bg-deep-3">
+              Get started
+              <ArrowRight class="hidden size-4 sm:block" aria-hidden="true" />
+            </a>
+
+            <!-- Phone and tablet: one menu with the sections and both sign-ins -->
+            <details ref="menu" class="group lg:hidden">
+              <summary class="grid size-10 place-items-center rounded-full text-deep hover:bg-canvas" aria-label="Menu">
+                <Menu class="size-5 group-open:hidden" aria-hidden="true" />
+                <X class="hidden size-5 group-open:block" aria-hidden="true" />
+              </summary>
+              <div class="absolute inset-x-0 top-full mt-2 rounded-[1.5rem] bg-white p-2 text-deep shadow-[0_24px_60px_-20px_rgb(0_0_0/0.55)] ring-1 ring-black/5">
+                <nav class="grid" aria-label="Sections">
+                  <a v-for="l in navLinks" :key="l.href" :href="l.href" class="flex min-h-12 items-center rounded-[1rem] px-4 text-body-lg font-bold hover:bg-canvas" @click="closeMenus">{{ l.label }}</a>
+                </nav>
+                <p class="mt-2 border-t border-deep/8 px-4 pt-4 pb-1 text-caption font-extrabold tracking-[0.12em] text-deep/45 uppercase">Sign in</p>
+                <div class="grid gap-1 sm:grid-cols-2">
+                  <a v-for="s in signIns" :key="s.href" :href="s.href" class="flex items-center gap-3 rounded-[1rem] px-3 py-2.5 hover:bg-canvas">
+                    <span :class="['grid size-10 shrink-0 place-items-center rounded-full text-white', s.tone]"><component :is="s.icon" class="size-4.5" aria-hidden="true" /></span>
+                    <span>
+                      <span class="block text-small font-bold">{{ s.label }}</span>
+                      <span class="block text-caption text-deep/60">{{ s.hint }}</span>
+                    </span>
+                  </a>
+                </div>
+              </div>
+            </details>
+          </div>
         </div>
       </div>
     </header>
 
     <main class="flex-1">
       <!-- ── Hero ─────────────────────────────────────────────── -->
-      <section class="lp-deep lp-deep-grid relative -mt-[calc(4rem+env(safe-area-inset-top))] overflow-hidden pt-[calc(4rem+env(safe-area-inset-top))] text-white">
+      <section class="lp-deep lp-deep-grid relative -mt-[calc(4.25rem+env(safe-area-inset-top))] overflow-hidden pt-[calc(5.25rem+env(safe-area-inset-top))] text-white">
         <div class="lp-container relative grid gap-10 pt-10 sm:pt-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-end lg:gap-6 lg:pt-20">
           <div class="lg:pb-24">
             <p class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/6 py-1.5 pr-3.5 pl-2 text-small font-semibold text-white/85">
