@@ -120,6 +120,70 @@ export class JobsService {
     return this.tracking.purgeOld();
   }
 
+  /**
+   * One phone reminder per payment, sent in the hour before it is due, to riders who still have
+   * something left to send (after counting payments already waiting for the boss).
+   */
+  @Cron('*/15 * * * *', { timeZone: TZ })
+  async dueReminders(): Promise<number> {
+    if (!this.enabled) return 0;
+    return this.sendDueReminders();
+  }
+
+  async sendDueReminders(): Promise<number> {
+    const now = this.clock.now();
+    const soon = new Date(now.getTime() + 60 * 60_000);
+    const orgs = new Map(
+      (await this.prisma.organization.findMany({ where: { status: { in: ['TRIAL', 'ACTIVE'] } }, select: { id: true, timezone: true, currency: true } })).map((o) => [o.id, o]),
+    );
+    if (!orgs.size) return 0;
+    const due = await this.prisma.paymentObligation.findMany({
+      where: {
+        status: { in: ['OPEN', 'PARTIALLY_SETTLED'] },
+        dueAt: { gt: now, lte: soon },
+        organizationId: { in: [...orgs.keys()] },
+        rider: { status: 'ACTIVE', userId: { not: null } },
+      },
+      select: {
+        id: true,
+        organizationId: true,
+        riderId: true,
+        dueAt: true,
+        amountDue: true,
+        amountAdjusted: true,
+        amountSettled: true,
+        rider: { select: { userId: true } },
+      },
+    });
+    let sent = 0;
+    for (const o of due) {
+      const left = Number(o.amountDue) + Number(o.amountAdjusted) - Number(o.amountSettled);
+      const org = orgs.get(o.organizationId);
+      if (left <= 0 || !org) continue;
+      const already = await this.prisma.notification.count({ where: { type: 'PAYMENT_DUE_SOON', entityType: 'PaymentObligation', entityId: o.id } });
+      if (already) continue;
+      const waiting = await this.prisma.payment.aggregate({
+        where: { organizationId: o.organizationId, riderId: o.riderId, status: 'PENDING' },
+        _sum: { amount: true },
+      });
+      const stillToSend = left - Number(waiting._sum.amount ?? 0);
+      if (stillToSend <= 0) continue;
+      const time = new Intl.DateTimeFormat('en-KE', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: org.timezone }).format(o.dueAt);
+      const amount = `${org.currency} ${stillToSend.toLocaleString('en-KE', { maximumFractionDigits: 2 })}`;
+      await this.notifications.notify({
+        organizationId: o.organizationId,
+        userIds: [o.rider.userId!],
+        type: 'PAYMENT_DUE_SOON',
+        title: `Reminder: ${amount} is due by ${time}`,
+        body: 'Send it to your boss, then tap “I\'ve paid” in the app.',
+        entityType: 'PaymentObligation',
+        entityId: o.id,
+      });
+      sent++;
+    }
+    return sent;
+  }
+
   @Cron('0 7 * * *', { timeZone: TZ })
   async expiryReminders(): Promise<number> {
     if (!this.enabled) return 0;

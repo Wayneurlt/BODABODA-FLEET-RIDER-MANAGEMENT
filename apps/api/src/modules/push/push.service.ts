@@ -22,7 +22,7 @@ export function pushUrl(app: string, entityType?: string | null, entityId?: stri
     return (entityType && owner[entityType]) || '/notifications';
   }
   if (app === 'rider') {
-    const rider: Record<string, string> = { Payment: '/payments', LeaveRequest: '/leave', SickOffRequest: '/sick-off', Announcement: '/announcements' };
+    const rider: Record<string, string> = { PaymentObligation: '/pay', Payment: '/payments', LeaveRequest: '/leave', SickOffRequest: '/sick-off', Announcement: '/announcements' };
     return (entityType && rider[entityType]) || '/notifications';
   }
   return '/';
