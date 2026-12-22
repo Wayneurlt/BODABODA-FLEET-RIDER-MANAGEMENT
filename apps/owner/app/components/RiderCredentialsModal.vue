@@ -4,8 +4,9 @@ import { Check, Copy, KeyRound, MessageSquareText, Smartphone } from 'lucide-vue
 /**
  * Shows a rider's one-time login details plus a link to get the rider app, ready to send by
  * WhatsApp or SMS, or to scan from the owner's screen. The password is never retrievable again.
+ * Without a password it just (re)sends the app link: the rider uses the password they already have.
  */
-const props = defineProps<{ riderName: string; phone: string; password: string; doneLabel?: string }>();
+const props = defineProps<{ riderName: string; phone: string; password?: string; doneLabel?: string }>();
 const emit = defineEmits<{ done: [] }>();
 const open = defineModel<boolean>('open', { default: false });
 const copied = ref(false);
@@ -21,8 +22,9 @@ const text = computed(
   () =>
     `Hi ${firstName.value}, here is your EndeshaPay Rider app.\n\n` +
     `1. Open this link and add the app to your phone:\n${appLink.value}\n\n` +
-    `2. Sign in with\nPhone: ${localPhone.value}\nPassword: ${props.password}\n\n` +
-    `You will choose your own password after you sign in.`,
+    (props.password
+      ? `2. Sign in with\nPhone: ${localPhone.value}\nPassword: ${props.password}\n\n` + `You will choose your own password after you sign in.`
+      : `2. Sign in with your phone number ${localPhone.value} and your password.\n\n` + `Forgot your password? Tell me and I will give you a new one.`),
 );
 const digits = computed(() => props.phone.replace(/\D/g, ''));
 const waHref = computed(() => `https://wa.me/${digits.value}?text=${encodeURIComponent(text.value)}`);
@@ -44,7 +46,13 @@ function done() {
 </script>
 
 <template>
-  <BmModal v-model:open="open" :title="`Send ${firstName} the app`" description="Send the app link and login now. For security, the password is shown only once." size="sm" :dismissible="false">
+  <BmModal
+    v-model:open="open"
+    :title="`Send ${firstName} the app`"
+    :description="password ? 'Send the app link and login now. For security, the password is shown only once.' : 'Send the link to put the app on their phone. They sign in with the password they already have.'"
+    size="sm"
+    :dismissible="!password"
+  >
     <div class="flex flex-col gap-4">
       <!-- Fastest: send everything in one message. -->
       <div class="grid grid-cols-2 gap-2">
@@ -76,7 +84,7 @@ function done() {
         </div>
       </div>
 
-      <div class="rounded-card bg-brand-50 p-4 dark:bg-brand-950/50">
+      <div v-if="password" class="rounded-card bg-brand-50 p-4 dark:bg-brand-950/50">
         <div class="flex items-center gap-2 text-small font-semibold text-brand-800 dark:text-brand-200"><KeyRound :size="16" /> Login</div>
         <dl class="mt-3 grid gap-3">
           <div>
@@ -89,11 +97,11 @@ function done() {
           </div>
         </dl>
       </div>
-      <p class="text-small text-ink-muted">The rider will be asked to choose their own password the first time they sign in.</p>
+      <p v-if="password" class="text-small text-ink-muted">The rider will be asked to choose their own password the first time they sign in.</p>
     </div>
     <template #footer>
       <BmButton variant="secondary" :icon="copied ? Check : Copy" @click="copy">{{ copied ? 'Copied' : 'Copy message' }}</BmButton>
-      <BmButton @click="done">{{ doneLabel ?? "I've sent it" }}</BmButton>
+      <BmButton @click="done">{{ doneLabel ?? (password ? "I've sent it" : 'Done') }}</BmButton>
     </template>
   </BmModal>
 </template>

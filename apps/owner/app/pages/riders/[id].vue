@@ -11,6 +11,7 @@ import {
   Pencil,
   Phone,
   ShieldAlert,
+  Smartphone,
   Target,
   TriangleAlert,
   UserCog,
@@ -92,9 +93,11 @@ const waLink = computed(() => (r.value ? `https://wa.me/${r.value.phone.replace(
 const resetting = ref(false);
 const creds = ref<{ phone: string; temporaryPassword: string } | null>(null);
 const credsOpen = ref(false);
+const appLinkOpen = ref(false);
 
 const menuItems = computed(() =>
   [
+    r.value?.hasLogin && { key: 'app-link', label: 'Send app link', icon: Smartphone },
     auth.can('riders.write') && { key: 'edit', label: 'Edit details', icon: Pencil },
     auth.can('remittance.manage') && { key: 'schedule', label: r.value?.activeSchedule ? 'Change target' : 'Set target', icon: Target },
     auth.can('assignments.manage') && { key: 'assign', label: r.value?.motorbike ? 'Change bike' : 'Assign a bike', icon: ArrowRightLeft },
@@ -103,7 +106,8 @@ const menuItems = computed(() =>
   ].filter(Boolean) as Array<{ key: string; label: string; icon: any }>,
 );
 function onMenu(key: string) {
-  if (key === 'edit') editOpen.value = true;
+  if (key === 'app-link') appLinkOpen.value = true;
+  else if (key === 'edit') editOpen.value = true;
   else if (key === 'schedule') scheduleOpen.value = true;
   else if (key === 'status') statusOpen.value = true;
   else if (key === 'reset') resetConfirmOpen.value = true;
@@ -399,6 +403,7 @@ const balanceTone = (v: string) => (toCents(v) > 0 ? 'text-danger' : toCents(v) 
         :loading="resetting"
         @confirm="resetPassword"
       />
+      <RiderCredentialsModal v-if="appLinkOpen" v-model:open="appLinkOpen" :rider-name="r.fullName" :phone="r.phone" />
       <RiderCredentialsModal v-if="creds" v-model:open="credsOpen" :rider-name="r.fullName" :phone="creds.phone" :password="creds.temporaryPassword" />
     </template>
   </div>
