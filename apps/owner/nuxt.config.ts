@@ -6,6 +6,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       appKind: 'owner',
+      // Where the rider app lives: the "get the app" link and QR code point here. NUXT_PUBLIC_RIDER_APP_URL overrides it.
+      riderAppUrl: 'https://rider.endeshapay.com',
     },
   },
   app: {
