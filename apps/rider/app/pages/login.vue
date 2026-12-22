@@ -15,6 +15,16 @@ const errors = ref<Record<string, string>>({});
 const formError = ref<string | null>(null);
 const submitting = ref(false);
 
+// Filled in from the boss's "get the app" link (/get?phone=…), which also remembers it on this phone.
+onMounted(() => {
+  let saved = '';
+  try {
+    saved = localStorage.getItem('bm.rider.phone') ?? '';
+  } catch {}
+  const fromLink = typeof route.query.phone === 'string' ? route.query.phone.replace(/[^\d+]/g, '').slice(0, 16) : '';
+  if (!form.identifier) form.identifier = fromLink || saved;
+});
+
 async function submit() {
   formError.value = null;
   const parsed = loginSchema.safeParse({ ...form, app: 'rider' });
