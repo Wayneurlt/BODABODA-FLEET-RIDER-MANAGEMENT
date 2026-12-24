@@ -42,6 +42,8 @@ Prerequisites: Node 22 (see `.nvmrc`), npm 10, and a PostgreSQL 16 database: a h
 ```bash
 npm install                      # also builds shared packages and generates the Prisma client
 cp .env.example .env              # then set DATABASE_URL and the secrets
+npm run env:secrets              # fresh secrets + phone-alert keys to paste into .env
+npm run env:check                # what the API will do with your .env (never prints values)
 npm run db:deploy                # apply migrations
 npm run db:seed                  # demo data (development only)
 npm run dev                      # API + three apps

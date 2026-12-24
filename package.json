@@ -14,6 +14,8 @@
   "scripts": {
     "build:packages": "npm run build -w @endeshapay/shared -w @endeshapay/validation",
     "postinstall": "npm run build:packages && npm run db:generate",
+    "env:check": "npm run env:check -w @endeshapay/api --",
+    "env:secrets": "npm run env:secrets -w @endeshapay/api --silent",
     "db:generate": "npm run generate -w @endeshapay/database",
     "db:migrate": "npm run migrate:dev -w @endeshapay/database",
     "db:deploy": "npm run migrate:deploy -w @endeshapay/database",

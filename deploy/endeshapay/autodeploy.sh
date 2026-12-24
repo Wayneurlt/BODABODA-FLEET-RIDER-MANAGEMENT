@@ -101,6 +101,17 @@ main() {
   docker image inspect bodamanager-api:latest > /dev/null 2>&1 && docker tag bodamanager-api:latest bodamanager-api:previous
   nice -n 15 docker build -q -f deploy/api.Dockerfile -t bodamanager-api:latest -t "bodamanager-api:${sha:0:7}" . > /dev/null
 
+  log "  check config"
+  # The new API's own rules against the server's .env, through compose so it sees exactly what the
+  # API will (quotes, NODE_ENV=production, COOKIE_SECURE). A bad value stops the release here,
+  # before migrations, with the setting named (never its value).
+  local check
+  if ! check=$(cd "$ROOT" && docker compose run --rm --no-deps -T api node apps/api/dist/config/env-check.js 2>&1); then
+    echo "$check" | grep -E '✗|would not start' | sed 's/^/    /'
+    docker tag bodamanager-api:previous bodamanager-api:latest 2>/dev/null || true
+    false
+  fi
+
   log "  migrate"
   # Neon's free tier suspends the database when idle and the first connection can time out while
   # it wakes up (P1001), so allow a long connect timeout and a few attempts.

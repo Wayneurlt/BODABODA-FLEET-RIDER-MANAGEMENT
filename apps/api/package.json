@@ -8,6 +8,8 @@
     "dev": "nest start --watch",
     "start": "node dist/main.js",
     "seed": "ts-node --transpile-only src/database/seed.ts",
+    "env:check": "ts-node --transpile-only src/config/env-check.ts",
+    "env:secrets": "ts-node --transpile-only src/config/env-secrets.ts",
     "test": "jest",
     "test:e2e": "jest --config test/jest-e2e.json --runInBand",
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -41,11 +41,13 @@ them would mean downtime for nothing.
 Every 2 minutes `bodamanager-deploy.timer` runs `autodeploy.sh`. When `main` has a new commit it:
 
 1. installs and builds the four sites and the API image (at low priority, so the book store stays fast);
-2. applies database migrations;
-3. starts the new API. **If it isn't healthy within 3 minutes, the previous API is put back** and the release stops;
-4. publishes the sites. A build in progress is never served, and old asset files are kept for
+2. checks `/srv/bodamanager/.env` against the new API's rules (`env-check.js`): a missing or
+   unsafe setting stops the release here, named in the log;
+3. applies database migrations;
+4. starts the new API. **If it isn't healthy within 3 minutes, the previous API is put back** and the release stops;
+5. publishes the sites. A build in progress is never served, and old asset files are kept for
    2 weeks so phones on the previous release keep working;
-5. updates the nginx site file, but only if it changed and `nginx -t` passes.
+6. updates the nginx site file, but only if it changed and `nginx -t` passes.
 
 A push is live about 6–10 minutes later. If any step fails, the live version stays as it was, and
 that commit is not retried (the next push is).
@@ -84,7 +86,9 @@ Phone notifications (Web Push) are on when `/srv/bodamanager/.env` has `VAPID_PU
 `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`. Without them the API keeps in-app notifications and the
 "Get alerts on this phone" card stays hidden. Make a key pair once:
 
-    docker run --rm bodamanager-api:latest node -e "const c=require('crypto');const k=c.generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({format:'jwk'});const p=c.createPublicKey(c.createPrivateKey({key:k,format:'jwk'})).export({format:'jwk'});console.log('VAPID_PUBLIC_KEY='+Buffer.concat([Buffer.from([4]),Buffer.from(p.x,'base64url'),Buffer.from(p.y,'base64url')]).toString('base64url'));console.log('VAPID_PRIVATE_KEY='+k.d)" >> /srv/bodamanager/.env
+    docker run --rm bodamanager-api:latest node apps/api/dist/config/env-secrets.js | grep ^VAPID_ >> /srv/bodamanager/.env
+
+`VAPID_SUBJECT` is a `mailto:` address or an `https://` URL the push services can contact.
 
 Keep the pair forever: changing it silently ends every phone's subscription (people have to
 turn alerts on again). iPhones get push only from the app added to the Home Screen (iOS 16.4+).
