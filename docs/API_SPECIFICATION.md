@@ -86,6 +86,7 @@ Refresh tokens rotate on every use. Presenting a token that was already rotated 
 | POST | `/org/riders/:id/reset-password` | riders.credentials → `{ temporaryPassword }` |
 | GET | `/org/riders/:id/payments` · `/obligations` · `/attendance` · `/leave` · `/sick-offs` · `/incidents` · `/documents` · `/activity` | Profile tabs |
 | POST | `/org/riders/:id/documents` | files.upload (multipart) |
+| GET | `/org/riders/:id/calendar?month=YYYY-MM` | remittance.read. Payment calendar, see below |
 
 ### 4.4 Motorbikes
 | GET | `/org/motorbikes?q&status` · POST `/org/motorbikes` · GET/PATCH `/org/motorbikes/:id` · POST `/org/motorbikes/:id/status` |
@@ -166,6 +167,7 @@ Refresh tokens rotate on every use. Presenting a token that was already rotated 
 | POST | `/me/payments` | `{ amount, method, transactionReference?, note?, paidOn? }` + `Idempotency-Key` → PENDING |
 | POST | `/me/payments/:id/dispute` | `{ reason }` (only REJECTED, once) |
 | GET | `/me/payments/:id/receipt` | PDF (APPROVED only) |
+| GET | `/me/calendar?month=YYYY-MM` | Payment calendar for the signed-in rider (default: this month in the org time zone) |
 | GET/POST | `/me/leave` · POST `/me/leave/:id/cancel` | Leave types listed by `GET /me/leave-types` |
 | GET/POST | `/me/sick-offs` · POST `/me/sick-offs/:id/respond` `{ note }` (answer a clarification) |
 | GET/POST | `/me/incidents` `{ type: ACCIDENT\|THEFT\|DAMAGE\|TRAFFIC_OFFENCE\|OTHER, severity, occurredAt, location?, description, costAmount?, attachmentFileIds≤6 }`. Rider and bike come from the session; managers are notified. 403 when the owner switched incidents off |
@@ -180,3 +182,20 @@ Refresh tokens rotate on every use. Presenting a token that was already rotated 
 ## 6. Versioning
 
 The URL is versioned (`/api/v1`). Additive changes (new fields, new endpoints) do not bump the version, and clients must ignore unknown fields. Breaking changes ship as `/api/v2` alongside v1 for at least 6 months, which matters for future installed mobile apps.
+
+### Payment calendar
+
+`GET /me/calendar` and `GET /org/riders/:id/calendar` return `{ month, today, hasTarget, days[], summary }`. Each day has `date`, `state`, `percent` (0–100, confirmed share of that day’s target, capped at 100), `due`, `paid` (approved), `pending` (sent, not yet confirmed), `offReason` (`rest` | `waived` | null), `waivedReason` and `isToday`.
+
+| state | Meaning |
+|---|---|
+| `paid` | Confirmed payments cover the whole target |
+| `partial` | Some of the target confirmed; `percent` says how much |
+| `pending` | Nothing confirmed yet but money is waiting for the boss |
+| `missed` | Past due, nothing paid or waiting |
+| `due` | Due today, nothing paid yet |
+| `off` | Rest day or waived (leave, sick-off, owner waiver) |
+| `upcoming` | A future due day |
+| `none` | No target that day (before the first schedule, or between weekly/custom due dates) |
+
+`summary` gives `expected`, `collected`, `pending`, `daysPaid`, `daysPartial`, `daysMissed` and `daysOff` for the month. Only boss-confirmed money fills a day; pending money never counts towards `percent`.

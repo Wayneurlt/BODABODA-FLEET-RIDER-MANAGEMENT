@@ -4,6 +4,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import {
   applyLeaveSchema,
+  calendarQuery,
   declarePaymentSchema,
   disputePaymentSchema,
   leaveListQuery,
@@ -57,6 +58,12 @@ export class MeController {
   @Get('dashboard')
   home(@Rider() ctx: RiderContext) {
     return this.dashboard.rider(ctx);
+  }
+
+  /** Month view: which days are paid, partly paid, missed or off. */
+  @Get('calendar')
+  calendar(@Rider() ctx: RiderContext, @ZQuery(calendarQuery) q: z.output<typeof calendarQuery>) {
+    return this.remittance.calendar(ctx, ctx.riderId, q.month);
   }
 
   @Get('obligations')

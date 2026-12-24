@@ -1,6 +1,23 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { Prisma } from '@endeshapay/database';
-import { addDays, dateToDateOnly, fromCents, toCents, zonedDayRange, type AdjustmentDto, type ObligationDto, type Paginated, type ScheduleDto } from '@endeshapay/shared';
+import {
+  addDays,
+  dateToDateOnly,
+  dayOfWeek,
+  eachDay,
+  endOfMonth,
+  fromCents,
+  instantToDateOnly,
+  toCents,
+  zonedDayRange,
+  type AdjustmentDto,
+  type CalendarDayState,
+  type ObligationDto,
+  type Paginated,
+  type PaymentCalendar,
+  type PaymentCalendarDay,
+  type ScheduleDto,
+} from '@endeshapay/shared';
 import type { z } from 'zod';
 import type { adjustmentSchema, createScheduleSchema, obligationListQuery } from '@endeshapay/validation';
 import { AppException, fieldError, notFound } from '../../common/errors';
@@ -170,5 +187,100 @@ export class RemittanceService {
       createdByName: names.get(a.createdById) ?? null,
       createdAt: iso(a.createdAt),
     }));
+  }
+
+  // ── Payment calendar ──────────────────────────────────
+
+  /**
+   * One month of a rider's targets, day by day, from the ledger: what the boss confirmed against what
+   * was due. Money the rider sent but the boss has not confirmed shows as waiting on the day it was
+   * sent and never counts as paid. Weekly and custom targets show on their due date.
+   */
+  async calendar(ctx: TenantContext | RiderContext, riderId: string, month?: string): Promise<PaymentCalendar> {
+    const tz = ctx.timezone;
+    const today = this.ledger.today(tz);
+    const m = month ?? today.slice(0, 7);
+    const first = `${m}-01`;
+    const last = endOfMonth(first);
+    await this.ledger.ensureObligations(ctx.organizationId, { riderId, timezone: tz });
+    const where = { organizationId: ctx.organizationId, riderId };
+    const [obligations, pendingPays, schedules, everScheduled] = await Promise.all([
+      this.prisma.paymentObligation.findMany({ where: { ...where, dueAt: { gte: zonedDayRange(first, tz).start, lt: zonedDayRange(last, tz).end } } }),
+      this.prisma.payment.findMany({
+        where: { ...where, status: { in: ['PENDING', 'DISPUTED'] }, paidOn: { gte: toDbDate(first), lte: toDbDate(last) } },
+        select: { amount: true, paidOn: true },
+      }),
+      this.prisma.remittanceSchedule.findMany({
+        where: { riderId, effectiveFrom: { lte: toDbDate(last) }, OR: [{ effectiveTo: null }, { effectiveTo: { gte: toDbDate(first) } }] },
+      }),
+      this.prisma.remittanceSchedule.count({ where: { riderId } }),
+    ]);
+
+    const byDay = new Map<string, typeof obligations>();
+    for (const o of obligations) {
+      const d = instantToDateOnly(o.dueAt, tz);
+      byDay.set(d, [...(byDay.get(d) ?? []), o]);
+    }
+    const pendingByDay = new Map<string, number>();
+    for (const p of pendingPays) {
+      const d = dateToDateOnly(p.paidOn);
+      pendingByDay.set(d, (pendingByDay.get(d) ?? 0) + cents(p.amount));
+    }
+    const scheduleOn = (d: string) =>
+      schedules.find((s) => dateToDateOnly(s.effectiveFrom) <= d && (!s.effectiveTo || dateToDateOnly(s.effectiveTo) >= d));
+
+    const now = this.clock.now();
+    const sum = { expected: 0, collected: 0, pending: 0, daysPaid: 0, daysPartial: 0, daysMissed: 0, daysOff: 0 };
+    const days: PaymentCalendarDay[] = eachDay(first, last).map((date) => {
+      const obs = byDay.get(date) ?? [];
+      const pending = pendingByDay.get(date) ?? 0;
+      const base = { date, pending: fromCents(pending), waivedReason: null as string | null, isToday: date === today };
+      sum.pending += pending;
+
+      if (obs.length) {
+        const live = obs.filter((o) => o.status !== 'WAIVED');
+        const due = live.reduce((t, o) => t + Math.max(0, cents(o.amountDue) + cents(o.amountAdjusted)), 0);
+        const paid = live.reduce((t, o) => t + cents(o.amountSettled), 0);
+        if (!live.length || due <= 0) {
+          sum.daysOff += 1;
+          return { ...base, state: 'off', percent: 0, due: fromCents(0), paid: fromCents(0), offReason: 'waived', waivedReason: obs.find((o) => o.waivedReason)?.waivedReason ?? null };
+        }
+        const percent = Math.min(100, Math.floor((paid * 100) / due));
+        const deadlinePassed = live.every((o) => o.dueAt <= now);
+        const state: CalendarDayState =
+          paid >= due ? 'paid' : paid > 0 ? 'partial' : pending > 0 ? 'pending' : deadlinePassed ? 'missed' : 'due';
+        sum.expected += due;
+        sum.collected += Math.min(paid, due);
+        if (state === 'paid') sum.daysPaid += 1;
+        else if (state === 'partial') sum.daysPartial += 1;
+        else if (state === 'missed') sum.daysMissed += 1;
+        return { ...base, state, percent, due: fromCents(due), paid: fromCents(paid), offReason: null };
+      }
+
+      const s = scheduleOn(date);
+      if (s && s.frequency === 'DAILY' && s.restDays.includes(dayOfWeek(date))) {
+        sum.daysOff += 1;
+        return { ...base, state: 'off', percent: 0, due: fromCents(0), paid: fromCents(0), offReason: 'rest' };
+      }
+      // Targets are created up to today; a future working day shows what will be due.
+      const upcoming = !!s && s.frequency === 'DAILY' && date > today;
+      return { ...base, state: upcoming ? 'upcoming' : pending > 0 ? 'pending' : 'none', percent: 0, due: upcoming ? money(s!.amount) : fromCents(0), paid: fromCents(0), offReason: null };
+    });
+
+    return {
+      month: m,
+      today,
+      hasTarget: everScheduled > 0,
+      days,
+      summary: {
+        expected: fromCents(sum.expected),
+        collected: fromCents(sum.collected),
+        pending: fromCents(sum.pending),
+        daysPaid: sum.daysPaid,
+        daysPartial: sum.daysPartial,
+        daysMissed: sum.daysMissed,
+        daysOff: sum.daysOff,
+      },
+    };
   }
 }

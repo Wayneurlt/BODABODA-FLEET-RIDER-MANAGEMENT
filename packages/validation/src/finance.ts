@@ -47,6 +47,9 @@ export const obligationListQuery = pagination.extend({
   status: z.enum(OBLIGATION_STATUSES).optional(),
 });
 
+/** One calendar month, e.g. 2026-12. Defaults to the current month. */
+export const calendarQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use YYYY-MM').optional() });
+
 // ── Payments ────────────────────────────────────────────
 
 const paymentCore = {

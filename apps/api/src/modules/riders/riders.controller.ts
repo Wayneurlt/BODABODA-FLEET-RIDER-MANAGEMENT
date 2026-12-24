@@ -9,6 +9,7 @@ import {
   createScheduleSchema,
   incidentListQuery,
   leaveListQuery,
+  calendarQuery,
   obligationListQuery,
   pagination,
   paymentListQuery,
@@ -108,6 +109,14 @@ export class RidersController {
   async obligations(@Tenant() ctx: TenantContext, @Param('id') id: string, @ZQuery(obligationListQuery) q: z.output<typeof obligationListQuery>) {
     await this.riders.find(ctx, id);
     return this.remittance.obligations(ctx, { ...q, riderId: id });
+  }
+
+  /** Month view of the rider's targets: paid, partly paid, missed, off. */
+  @Get(':id/calendar')
+  @RequirePermission('remittance.read')
+  async calendar(@Tenant() ctx: TenantContext, @Param('id') id: string, @ZQuery(calendarQuery) q: z.output<typeof calendarQuery>) {
+    await this.riders.find(ctx, id);
+    return this.remittance.calendar(ctx, id, q.month);
   }
 
   @Get(':id/attendance')

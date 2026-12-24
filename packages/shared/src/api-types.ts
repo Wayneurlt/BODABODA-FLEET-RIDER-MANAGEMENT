@@ -735,6 +735,39 @@ export interface RiderDashboard {
   features: { incidents: boolean; maintenance: boolean };
 }
 
+/**
+ * One day on the payment calendar.
+ *  paid     the boss confirmed the whole target       pending  nothing confirmed yet, money sent and waiting
+ *  partial  part of the target confirmed (percent)    missed   deadline passed, nothing confirmed or sent
+ *  due      today's target, deadline not reached     off      rest day, or the target was waived (leave, sick)
+ *  upcoming a future working day with a target        none     no target that day (before it started, no schedule)
+ */
+export type CalendarDayState = 'paid' | 'partial' | 'pending' | 'missed' | 'due' | 'off' | 'upcoming' | 'none';
+
+export interface PaymentCalendarDay {
+  date: DateOnly;
+  state: CalendarDayState;
+  /** Share of the day's target the boss confirmed, 0 to 100 (capped). */
+  percent: number;
+  due: Money;
+  paid: Money;
+  /** Sent by the rider on this date, not yet confirmed. */
+  pending: Money;
+  offReason: 'rest' | 'waived' | null;
+  waivedReason: string | null;
+  isToday: boolean;
+}
+
+export interface PaymentCalendar {
+  /** YYYY-MM */
+  month: string;
+  today: DateOnly;
+  /** False when the rider has never had a target: the calendar has nothing to show. */
+  hasTarget: boolean;
+  days: PaymentCalendarDay[];
+  summary: { expected: Money; collected: Money; pending: Money; daysPaid: number; daysPartial: number; daysMissed: number; daysOff: number };
+}
+
 export interface PaymentSuggestionsDto {
   chips: Array<{ key: string; label: string; amount: Money }>;
   min: Money;
