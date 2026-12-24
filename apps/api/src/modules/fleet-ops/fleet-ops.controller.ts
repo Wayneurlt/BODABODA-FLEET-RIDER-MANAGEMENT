@@ -68,6 +68,14 @@ export class FleetOpsController {
     return this.ops.updateRecord(ctx, id, body);
   }
 
+  /** A rider logged what they paid: the owner books it as an expense. */
+  @HttpCode(200)
+  @Post('maintenance/records/:id/add-to-expenses')
+  @RequirePermission('fleetops.write')
+  addToExpenses(@Tenant() ctx: TenantContext, @Param('id') id: string) {
+    return this.ops.addRecordToExpenses(ctx, id);
+  }
+
   @Get('expenses')
   @RequirePermission('fleetops.read')
   expenses(@Tenant() ctx: TenantContext, @ZQuery(expenseListQuery) q: z.output<typeof expenseListQuery>) {

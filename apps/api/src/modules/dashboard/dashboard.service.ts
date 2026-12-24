@@ -281,7 +281,7 @@ export class DashboardService {
     const now = this.clock.now();
     const where = { organizationId: ctx.organizationId, riderId: ctx.riderId };
 
-    const [rider, org, owner, schedule, assignment, todayObligations, pendingAgg, balance, nextOpen, pending, payments, leaves, sicks, unread, [announcement, announcementNames]] =
+    const [rider, org, owner, schedule, assignment, todayObligations, pendingAgg, balance, nextOpen, pending, payments, leaves, sicks, unread, [announcement, announcementNames], settings] =
       await Promise.all([
         this.prisma.rider.findUniqueOrThrow({ where: { id: ctx.riderId } }),
         this.prisma.organization.findUniqueOrThrow({ where: { id: ctx.organizationId } }),
@@ -301,6 +301,7 @@ export class DashboardService {
         this.prisma.announcement
           .findFirst({ where: { organizationId: ctx.organizationId }, orderBy: { publishedAt: 'desc' } })
           .then(async (a) => [a, a ? await this.lookup.userNames([a.createdById]) : new Map<string, string>()] as const),
+        this.prisma.organizationSettings.findUnique({ where: { organizationId: ctx.organizationId }, select: { hiddenFeatures: true } }),
       ]);
 
     const live = todayObligations.filter((o) => o.status !== 'WAIVED');
@@ -349,6 +350,7 @@ export class DashboardService {
       latestAnnouncement: announcement
         ? { id: announcement.id, title: announcement.title, body: announcement.body, publishedAt: iso(announcement.publishedAt), createdByName: announcementNames.get(announcement.createdById) ?? null }
         : null,
+      features: { incidents: !settings?.hiddenFeatures.includes('incidents'), maintenance: !settings?.hiddenFeatures.includes('maintenance') },
     };
   }
 }

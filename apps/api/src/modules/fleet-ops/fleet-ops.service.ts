@@ -10,6 +10,7 @@ import {
   type MaintenanceAlert,
   type MaintenanceRecordDto,
   type MaintenanceScheduleDto,
+  type OptionalFeature,
   type Paginated,
 } from '@endeshapay/shared';
 import type { z } from 'zod';
@@ -20,11 +21,14 @@ import type {
   incidentSchema,
   maintenanceRecordSchema,
   maintenanceScheduleSchema,
+  riderIncidentSchema,
+  riderMaintenanceSchema,
+  riderReportListQuery,
   updateIncidentSchema,
   updateMaintenanceRecordSchema,
 } from '@endeshapay/validation';
-import { AppException, conflict, notFound } from '../../common/errors';
-import type { TenantContext } from '../../common/context';
+import { AppException, conflict, fieldError, forbidden, notFound } from '../../common/errors';
+import type { RiderContext, TenantContext } from '../../common/context';
 import {
   dateOnly,
   dateOnlyOrNull,
@@ -44,15 +48,30 @@ import {
 } from '../../common/format';
 import { ClockService, PrismaService, type Tx } from '../../common/prisma.service';
 import { AuditService } from '../../services/audit.service';
+import { FilesService } from '../../services/files.service';
 import { LedgerService } from '../../services/ledger.service';
 import { LookupService } from '../../services/lookup.service';
+import { attachmentDto } from '../../services/mappers';
 import { NotificationService } from '../../services/notification.service';
 
 const KM_WARNING = 300;
 
-const RECORD_INCLUDE = { motorbike: { select: MOTORBIKE_REF_SELECT }, parts: true } satisfies Prisma.MaintenanceRecordInclude;
+const RECORD_INCLUDE = {
+  motorbike: { select: MOTORBIKE_REF_SELECT },
+  parts: true,
+  reportedByRider: { select: RIDER_REF_SELECT },
+  attachments: { orderBy: { createdAt: 'asc' } },
+} satisfies Prisma.MaintenanceRecordInclude;
 const SCHEDULE_INCLUDE = { motorbike: { select: { ...MOTORBIKE_REF_SELECT, odometerKm: true } } } satisfies Prisma.MaintenanceScheduleInclude;
-const INCIDENT_INCLUDE = { rider: { select: RIDER_REF_SELECT }, motorbike: { select: MOTORBIKE_REF_SELECT } } satisfies Prisma.IncidentInclude;
+const INCIDENT_INCLUDE = {
+  rider: { select: RIDER_REF_SELECT },
+  motorbike: { select: MOTORBIKE_REF_SELECT },
+  attachments: { orderBy: { createdAt: 'asc' } },
+} satisfies Prisma.IncidentInclude;
+/** A rider may say when something happened up to this far ahead of the server clock (phone clocks drift). */
+const CLOCK_SKEW_MS = 10 * 60_000;
+
+type FileNames = Map<string, { originalName: string; mimeType: string }>;
 
 @Injectable()
 export class FleetOpsService {
@@ -63,6 +82,7 @@ export class FleetOpsService {
     private readonly ledger: LedgerService,
     private readonly lookup: LookupService,
     private readonly notifications: NotificationService,
+    private readonly files: FilesService,
   ) {}
 
   private async bike(tx: Tx | PrismaService, organizationId: string, id: string) {
@@ -185,7 +205,7 @@ export class FleetOpsService {
 
   // ── Maintenance records ───────────────────────────────
 
-  private recordDto(r: Prisma.MaintenanceRecordGetPayload<{ include: typeof RECORD_INCLUDE }>, names: Map<string, string>): MaintenanceRecordDto {
+  private recordDto(r: Prisma.MaintenanceRecordGetPayload<{ include: typeof RECORD_INCLUDE }>, names: Map<string, string>, files: FileNames): MaintenanceRecordDto {
     return {
       id: r.id,
       motorbike: motorbikeRef(r.motorbike),
@@ -207,6 +227,8 @@ export class FleetOpsService {
       downtimeEnd: isoOrNull(r.downtimeEnd),
       expenseId: r.expenseId,
       recordedByName: names.get(r.recordedById) ?? null,
+      reportedByRider: r.reportedByRider ? riderRef(r.reportedByRider) : null,
+      attachments: r.attachments.map((a) => attachmentDto(a, files)),
       createdAt: iso(r.createdAt),
     };
   }
@@ -221,8 +243,7 @@ export class FleetOpsService {
       this.prisma.maintenanceRecord.findMany({ where, include: RECORD_INCLUDE, orderBy: [{ serviceDate: 'desc' }, { createdAt: 'desc' }], ...pageArgs(q) }),
       this.prisma.maintenanceRecord.count({ where }),
     ]);
-    const names = await this.lookup.userNames(rows.map((r) => r.recordedById));
-    return paged(rows.map((r) => this.recordDto(r, names)), total, q);
+    return paged(await this.recordDtos(rows), total, q);
   }
 
   async createRecord(ctx: TenantContext, input: z.output<typeof maintenanceRecordSchema>): Promise<MaintenanceRecordDto> {
@@ -333,7 +354,15 @@ export class FleetOpsService {
   private async record(ctx: TenantContext, id: string): Promise<MaintenanceRecordDto> {
     const r = await this.prisma.maintenanceRecord.findFirst({ where: { id, organizationId: ctx.organizationId }, include: RECORD_INCLUDE });
     if (!r) throw notFound('Maintenance record');
-    return this.recordDto(r, await this.lookup.userNames([r.recordedById]));
+    return (await this.recordDtos([r]))[0];
+  }
+
+  private async recordDtos(rows: Prisma.MaintenanceRecordGetPayload<{ include: typeof RECORD_INCLUDE }>[]): Promise<MaintenanceRecordDto[]> {
+    const [names, files] = await Promise.all([
+      this.lookup.userNames(rows.map((r) => r.recordedById)),
+      this.lookup.files(rows.flatMap((r) => r.attachments.map((a) => a.fileId))),
+    ]);
+    return rows.map((r) => this.recordDto(r, names, files));
   }
 
   // ── Expenses ──────────────────────────────────────────
@@ -411,7 +440,7 @@ export class FleetOpsService {
 
   // ── Incidents ─────────────────────────────────────────
 
-  private incidentDto(i: Prisma.IncidentGetPayload<{ include: typeof INCIDENT_INCLUDE }>, names: Map<string, string>): IncidentDto {
+  private incidentDto(i: Prisma.IncidentGetPayload<{ include: typeof INCIDENT_INCLUDE }>, names: Map<string, string>, files: FileNames, reporterIsRider: Set<string>): IncidentDto {
     return {
       id: i.id,
       rider: i.rider ? riderRef(i.rider) : null,
@@ -425,7 +454,9 @@ export class FleetOpsService {
       actionTaken: i.actionTaken,
       costAmount: moneyOrNull(i.costAmount),
       reportedByName: names.get(i.reportedById) ?? null,
+      reportedByRider: reporterIsRider.has(i.id),
       resolvedAt: isoOrNull(i.resolvedAt),
+      attachments: i.attachments.map((a) => attachmentDto(a, files)),
       createdAt: iso(i.createdAt),
     };
   }
@@ -442,8 +473,7 @@ export class FleetOpsService {
       this.prisma.incident.findMany({ where, include: INCIDENT_INCLUDE, orderBy: { occurredAt: 'desc' }, ...pageArgs(q) }),
       this.prisma.incident.count({ where }),
     ]);
-    const names = await this.lookup.userNames(rows.map((r) => r.reportedById));
-    return paged(rows.map((i) => this.incidentDto(i, names)), total, q);
+    return paged(await this.incidentDtos(rows), total, q);
   }
 
   async createIncident(ctx: TenantContext, input: z.output<typeof incidentSchema>): Promise<IncidentDto> {
@@ -480,7 +510,7 @@ export class FleetOpsService {
       entityType: 'Incident',
       entityId: i.id,
     });
-    return this.incidentDto(i, await this.lookup.userNames([ctx.userId]));
+    return (await this.incidentDtos([i]))[0];
   }
 
   async updateIncident(ctx: TenantContext, id: string, input: z.output<typeof updateIncidentSchema>): Promise<IncidentDto> {
@@ -500,6 +530,168 @@ export class FleetOpsService {
       await this.audit.record(tx, ctx, { action: 'incident.update', entityType: 'Incident', entityId: id, before, after: { ...after, riderId: after.riderId } });
       return after;
     });
-    return this.incidentDto(i, await this.lookup.userNames([i.reportedById]));
+    return (await this.incidentDtos([i]))[0];
+  }
+
+  private async incidentDtos(rows: Prisma.IncidentGetPayload<{ include: typeof INCIDENT_INCLUDE }>[]): Promise<IncidentDto[]> {
+    const [names, files, riderUsers] = await Promise.all([
+      this.lookup.userNames(rows.map((r) => r.reportedById)),
+      this.lookup.files(rows.flatMap((r) => r.attachments.map((a) => a.fileId))),
+      // Reported by the rider named on it: their user account is the reporter.
+      this.prisma.rider.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.riderId).filter((x): x is string => !!x))] } }, select: { id: true, userId: true } }),
+    ]);
+    const userOf = new Map(riderUsers.map((r) => [r.id, r.userId]));
+    const byRider = new Set(rows.filter((r) => r.riderId && userOf.get(r.riderId) === r.reportedById).map((r) => r.id));
+    return rows.map((i) => this.incidentDto(i, names, files, byRider));
+  }
+
+  // ── Rider reports (Rider app) ─────────────────────────
+  // The rider, their bike and the reporter always come from the session.
+
+  /** Refuse when the owner has switched this section off. */
+  private async assertFeatureOn(organizationId: string, feature: OptionalFeature): Promise<void> {
+    const s = await this.prisma.organizationSettings.findUnique({ where: { organizationId }, select: { hiddenFeatures: true } });
+    if (s?.hiddenFeatures.includes(feature)) throw forbidden('Your boss has switched this off');
+  }
+
+  private async currentBike(riderId: string) {
+    const a = await this.prisma.riderAssignment.findFirst({ where: { riderId, endsAt: null }, select: { motorbikeId: true } });
+    return a?.motorbikeId ?? null;
+  }
+
+  private async attachEvidence(tx: Tx, organizationId: string, fileIds: string[], parent: { incidentId: string } | { maintenanceRecordId: string }): Promise<void> {
+    if (!fileIds.length) return;
+    const now = this.clock.now();
+    await tx.requestAttachment.createMany({ data: [...new Set(fileIds)].map((fileId) => ({ organizationId, fileId, ...parent, createdAt: now })) });
+  }
+
+  async riderIncidents(ctx: RiderContext, q: z.output<typeof riderReportListQuery>): Promise<Paginated<IncidentDto>> {
+    const where: Prisma.IncidentWhereInput = { organizationId: ctx.organizationId, riderId: ctx.riderId };
+    const [rows, total] = await Promise.all([
+      this.prisma.incident.findMany({ where, include: INCIDENT_INCLUDE, orderBy: { occurredAt: 'desc' }, ...pageArgs(q) }),
+      this.prisma.incident.count({ where }),
+    ]);
+    return paged(await this.incidentDtos(rows), total, q);
+  }
+
+  async reportIncident(ctx: RiderContext, input: z.output<typeof riderIncidentSchema>): Promise<IncidentDto> {
+    await this.assertFeatureOn(ctx.organizationId, 'incidents');
+    if (new Date(input.occurredAt).getTime() > this.clock.now().getTime() + CLOCK_SKEW_MS) throw fieldError('occurredAt', 'Cannot be in the future');
+    await this.files.assertOwned(ctx.organizationId, input.attachmentFileIds, ctx.userId);
+    const motorbikeId = await this.currentBike(ctx.riderId);
+    const row = await this.prisma.tx(async (tx) => {
+      const i = await tx.incident.create({
+        data: {
+          organizationId: ctx.organizationId,
+          riderId: ctx.riderId,
+          motorbikeId,
+          type: input.type,
+          severity: input.severity,
+          occurredAt: new Date(input.occurredAt),
+          location: input.location,
+          description: input.description,
+          costAmount: input.costAmount ?? null,
+          reportedById: ctx.userId,
+          createdAt: this.clock.now(),
+        },
+      });
+      await this.attachEvidence(tx, ctx.organizationId, input.attachmentFileIds, { incidentId: i.id });
+      await this.audit.record(tx, ctx, { action: 'incident.create', entityType: 'Incident', entityId: i.id, after: { ...i, photos: input.attachmentFileIds.length } });
+      return tx.incident.findUniqueOrThrow({ where: { id: i.id }, include: INCIDENT_INCLUDE });
+    });
+    const photos = input.attachmentFileIds.length ? ` (${input.attachmentFileIds.length} photo${input.attachmentFileIds.length > 1 ? 's' : ''})` : '';
+    await this.notifications.notify({
+      organizationId: ctx.organizationId,
+      userIds: await this.notifications.managersOf(ctx.organizationId),
+      type: 'INCIDENT_REPORTED',
+      title: `${row.rider?.fullName ?? 'A rider'} reported: ${row.type.toLowerCase().replace('_', ' ')}`,
+      body: `${row.motorbike ? `${row.motorbike.registrationNumber}: ` : ''}${row.description.slice(0, 200)}${photos}`,
+      entityType: 'Incident',
+      entityId: row.id,
+    });
+    return (await this.incidentDtos([row]))[0];
+  }
+
+  async riderMaintenance(ctx: RiderContext, q: z.output<typeof riderReportListQuery>): Promise<Paginated<MaintenanceRecordDto>> {
+    const where: Prisma.MaintenanceRecordWhereInput = { organizationId: ctx.organizationId, reportedByRiderId: ctx.riderId };
+    const [rows, total] = await Promise.all([
+      this.prisma.maintenanceRecord.findMany({ where, include: RECORD_INCLUDE, orderBy: [{ serviceDate: 'desc' }, { createdAt: 'desc' }], ...pageArgs(q) }),
+      this.prisma.maintenanceRecord.count({ where }),
+    ]);
+    return paged(await this.recordDtos(rows), total, q);
+  }
+
+  /** Logged against the rider's current bike. What they paid is noted on the record, not booked as an expense. */
+  async reportMaintenance(ctx: RiderContext, input: z.output<typeof riderMaintenanceSchema>): Promise<MaintenanceRecordDto> {
+    await this.assertFeatureOn(ctx.organizationId, 'maintenance');
+    const today = this.ledger.today(ctx.timezone);
+    if (input.status === 'COMPLETED' && input.serviceDate > today) throw fieldError('serviceDate', 'Cannot be in the future');
+    const motorbikeId = await this.currentBike(ctx.riderId);
+    if (!motorbikeId) throw new AppException('VALIDATION_FAILED', 'You have no bike assigned, so there is nothing to log it against', HttpStatus.BAD_REQUEST);
+    await this.files.assertOwned(ctx.organizationId, input.attachmentFileIds, ctx.userId);
+    const paid = input.amountPaid ?? '0.00';
+    const r = await this.prisma.tx(async (tx) => {
+      const rec = await tx.maintenanceRecord.create({
+        data: {
+          organizationId: ctx.organizationId,
+          motorbikeId,
+          type: input.type,
+          status: input.status,
+          title: input.title,
+          description: input.description,
+          serviceDate: toDbDate(input.serviceDate),
+          odometerKm: input.odometerKm ?? null,
+          garage: input.garage,
+          labourCost: paid,
+          partsCost: '0.00',
+          totalCost: paid,
+          recordedById: ctx.userId,
+          reportedByRiderId: ctx.riderId,
+          createdAt: this.clock.now(),
+        },
+      });
+      await this.attachEvidence(tx, ctx.organizationId, input.attachmentFileIds, { maintenanceRecordId: rec.id });
+      await this.audit.record(tx, ctx, { action: 'maintenance.rider_report', entityType: 'MaintenanceRecord', entityId: rec.id, after: { ...rec, photos: input.attachmentFileIds.length } });
+      return tx.maintenanceRecord.findUniqueOrThrow({ where: { id: rec.id }, include: RECORD_INCLUDE });
+    });
+    const cost = toCents(paid) > 0 ? ` · paid ${paid}` : '';
+    await this.notifications.notify({
+      organizationId: ctx.organizationId,
+      userIds: await this.notifications.managersOf(ctx.organizationId),
+      type: 'MAINTENANCE_REPORTED',
+      title: `${r.reportedByRider?.fullName ?? 'A rider'} ${input.status === 'COMPLETED' ? 'logged' : 'says the bike needs'}: ${r.title}`,
+      body: `${r.motorbike.registrationNumber}${cost}${input.attachmentFileIds.length ? ` · ${input.attachmentFileIds.length} photo(s)` : ''}`,
+      entityType: 'MaintenanceRecord',
+      entityId: r.id,
+    });
+    return (await this.recordDtos([r]))[0];
+  }
+
+  /** Owner accepts what a rider says they paid: it becomes an expense, once. */
+  async addRecordToExpenses(ctx: TenantContext, id: string): Promise<MaintenanceRecordDto> {
+    await this.prisma.tx(async (tx) => {
+      const r = await tx.maintenanceRecord.findFirst({ where: { id, organizationId: ctx.organizationId }, include: { motorbike: true } });
+      if (!r) throw notFound('Maintenance record');
+      if (r.expenseId) throw conflict('INVALID_TRANSITION', 'This cost is already in expenses');
+      if (r.status === 'CANCELLED') throw conflict('INVALID_TRANSITION', 'This record is cancelled');
+      if (toCents(money(r.totalCost)) <= 0) throw conflict('INVALID_TRANSITION', 'There is no cost to add');
+      const e = await tx.expense.create({
+        data: {
+          organizationId: ctx.organizationId,
+          motorbikeId: r.motorbikeId,
+          category: 'MAINTENANCE',
+          description: `${r.title} (${r.motorbike.registrationNumber})`,
+          amount: r.totalCost,
+          expenseDate: r.serviceDate,
+          recordedById: ctx.userId,
+          createdAt: this.clock.now(),
+        },
+      });
+      // The guard on expenseId makes a double click (two requests at once) add it only once.
+      const moved = await tx.maintenanceRecord.updateMany({ where: { id, expenseId: null }, data: { expenseId: e.id } });
+      if (moved.count !== 1) throw conflict('INVALID_TRANSITION', 'This cost is already in expenses');
+      await this.audit.record(tx, ctx, { action: 'maintenance.add_expense', entityType: 'MaintenanceRecord', entityId: id, after: { expenseId: e.id, amount: money(r.totalCost) } });
+    });
+    return this.record(ctx, id);
   }
 }

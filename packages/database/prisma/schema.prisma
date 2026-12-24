@@ -605,6 +605,7 @@ model Rider {
   leaveRequests LeaveRequest[]
   sickOffs      SickOffRequest[]
   incidents     Incident[]
+  maintenanceReports MaintenanceRecord[]
 
   @@unique([organizationId, riderCode])
   @@unique([organizationId, nationalId])
@@ -965,12 +966,19 @@ model RequestAttachment {
   fileId           String
   leaveRequestId   String?
   sickOffRequestId String?
+  /// Evidence photos for an incident or a maintenance record (exactly one parent: see the constraints migration).
+  incidentId          String?
+  maintenanceRecordId String?
   createdAt        DateTime        @default(now())
 
   leaveRequest   LeaveRequest?   @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
   sickOffRequest SickOffRequest? @relation(fields: [sickOffRequestId], references: [id], onDelete: Cascade)
+  incident          Incident?          @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  maintenanceRecord MaintenanceRecord? @relation(fields: [maintenanceRecordId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
+  @@index([incidentId])
+  @@index([maintenanceRecordId])
 }
 
 model Incident {
@@ -994,6 +1002,7 @@ model Incident {
 
   rider     Rider?     @relation(fields: [riderId], references: [id], onDelete: Restrict)
   motorbike Motorbike? @relation(fields: [motorbikeId], references: [id], onDelete: Restrict)
+  attachments RequestAttachment[]
 
   @@index([organizationId, status, occurredAt])
   @@index([organizationId, riderId])
@@ -1044,14 +1053,19 @@ model MaintenanceRecord {
   downtimeEnd    DateTime?
   expenseId      String?           @unique
   recordedById   String
+  /// Set when a rider logged it in the Rider app. Its cost reaches expenses only when the owner adds it.
+  reportedByRiderId String?
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 
   motorbike Motorbike            @relation(fields: [motorbikeId], references: [id], onDelete: Restrict)
   schedule  MaintenanceSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  reportedByRider Rider?         @relation(fields: [reportedByRiderId], references: [id], onDelete: Restrict)
   parts     MaintenancePart[]
+  attachments RequestAttachment[]
 
   @@index([organizationId, motorbikeId, serviceDate])
+  @@index([organizationId, reportedByRiderId])
 }
 
 model MaintenancePart {

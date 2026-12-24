@@ -132,6 +132,7 @@ Refresh tokens rotate on every use. Presenting a token that was already rotated 
 ### 4.10 Fleet operations
 | `/org/maintenance/schedules` | GET, POST, PATCH `/:id` |
 | `/org/maintenance/records` | GET, POST (creates the linked expense when cost > 0), PATCH `/:id` (status/downtime) |
+| `/org/maintenance/records/:id/add-to-expenses` | POST. Books what a rider said they paid as an expense, once (409 if already booked, cancelled or zero) |
 | `/org/maintenance/alerts` | GET: due/overdue by date or km |
 | `/org/expenses` | GET, POST, POST `/:id/void` `{ reason }` |
 | `/org/incidents` | GET, POST, PATCH `/:id` (status, action taken) |
@@ -167,11 +168,13 @@ Refresh tokens rotate on every use. Presenting a token that was already rotated 
 | GET | `/me/payments/:id/receipt` | PDF (APPROVED only) |
 | GET/POST | `/me/leave` · POST `/me/leave/:id/cancel` | Leave types listed by `GET /me/leave-types` |
 | GET/POST | `/me/sick-offs` · POST `/me/sick-offs/:id/respond` `{ note }` (answer a clarification) |
+| GET/POST | `/me/incidents` `{ type: ACCIDENT\|THEFT\|DAMAGE\|TRAFFIC_OFFENCE\|OTHER, severity, occurredAt, location?, description, costAmount?, attachmentFileIds≤6 }`. Rider and bike come from the session; managers are notified. 403 when the owner switched incidents off |
+| GET/POST | `/me/maintenance` `{ type, status: COMPLETED\|SCHEDULED, title, serviceDate, odometerKm?, garage?, amountPaid?, description?, attachmentFileIds≤6 }`. Logged on the rider's current bike, never booked as an expense (see add-to-expenses). 403 when maintenance is switched off |
 | GET/PATCH | `/me/profile` | |
 | GET | `/me/notifications` · POST `/me/notifications/:id/read` · `/read-all` |
 | GET | `/me/announcements` |
-| POST | `/me/files` | Attachment upload for leave/sick-off (multipart, field `file`; `purpose=sickoff` stores it as MEDICAL) |
-| GET | `/me/files/:id/url` | `FileUrl { url, expiresAt }`, a 5-minute signed URL. Only the rider's own files: their rider documents, profile photo, or attachments on their own leave/sick-off requests. Any other id → 404. Access to MEDICAL files is audited (`file.medical_access`) |
+| POST | `/me/files` | Attachment upload for leave, sick-off, incidents and maintenance (multipart, field `file`; `purpose=sickoff\|leave\|incident\|maintenance`; sickoff stores it as MEDICAL) |
+| GET | `/me/files/:id/url` | `FileUrl { url, expiresAt }`, a 5-minute signed URL. Only the rider's own files: their rider documents, profile photo, or attachments on their own leave/sick-off requests, incidents or maintenance reports. Any other id → 404. Access to MEDICAL files is audited (`file.medical_access`) |
 | GET | `/me/leave-types` | Plain `LeaveTypeDto[]` (active types only, not paginated) |
 
 ## 6. Versioning

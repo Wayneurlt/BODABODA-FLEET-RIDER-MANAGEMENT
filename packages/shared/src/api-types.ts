@@ -557,6 +557,9 @@ export interface MaintenanceRecordDto {
   downtimeEnd: Instant | null;
   expenseId: string | null;
   recordedByName: string | null;
+  /** The rider who logged it in the Rider app; its cost is not in expenses until the owner adds it. */
+  reportedByRider: RiderRef | null;
+  attachments: AttachmentDto[];
   createdAt: Instant;
 }
 
@@ -587,7 +590,10 @@ export interface IncidentDto {
   actionTaken: string | null;
   costAmount: Money | null;
   reportedByName: string | null;
+  /** True when the rider reported it themselves from the Rider app. */
+  reportedByRider: boolean;
   resolvedAt: Instant | null;
+  attachments: AttachmentDto[];
   createdAt: Instant;
 }
 
@@ -725,6 +731,8 @@ export interface RiderDashboard {
   recentActivity: Array<{ id: string; at: Instant; kind: 'payment' | 'leave' | 'sickoff' | 'announcement'; title: string; status: string; amount?: Money }>;
   unreadNotifications: number;
   latestAnnouncement: AnnouncementDto | null;
+  /** Rider-app sections the owner has left on. */
+  features: { incidents: boolean; maintenance: boolean };
 }
 
 export interface PaymentSuggestionsDto {

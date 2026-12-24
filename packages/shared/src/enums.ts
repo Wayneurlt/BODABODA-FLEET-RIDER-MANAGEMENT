@@ -33,6 +33,10 @@ export const MAINTENANCE_TYPES = e('SERVICE', 'REPAIR', 'INSPECTION', 'TYRES', '
 export const MAINTENANCE_STATUSES = e('SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED');
 export const EXPENSE_CATEGORIES = e('MAINTENANCE', 'SPARE_PARTS', 'INSURANCE', 'LICENSING', 'PARKING', 'FUEL', 'OTHER');
 export const INCIDENT_TYPES = e('ACCIDENT', 'TRAFFIC_OFFENCE', 'THEFT', 'DAMAGE', 'DISCIPLINARY', 'COMPLAINT', 'OTHER');
+/** What a rider can report from the Rider app (disciplinary matters and complaints are the owner's to log). */
+export const RIDER_INCIDENT_TYPES = e('ACCIDENT', 'THEFT', 'DAMAGE', 'TRAFFIC_OFFENCE', 'OTHER');
+/** A rider logs work already done, or work the bike needs. */
+export const RIDER_MAINTENANCE_STATUSES = e('COMPLETED', 'SCHEDULED');
 export const INCIDENT_SEVERITIES = e('LOW', 'MEDIUM', 'HIGH', 'CRITICAL');
 export const INCIDENT_STATUSES = e('OPEN', 'UNDER_REVIEW', 'RESOLVED');
 

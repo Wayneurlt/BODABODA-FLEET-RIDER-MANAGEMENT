@@ -11,6 +11,9 @@ import {
   pagination,
   paymentListQuery,
   reportSickOffSchema,
+  riderIncidentSchema,
+  riderMaintenanceSchema,
+  riderReportListQuery,
   sickOffListQuery,
   sickOffResponseSchema,
   updateOwnProfileSchema,
@@ -21,6 +24,7 @@ import { receiptPdf } from '../../services/documents';
 import { FilesService, MAX_UPLOAD_BYTES, type IncomingFile } from '../../services/files.service';
 import { NotificationService } from '../../services/notification.service';
 import { DashboardService } from '../dashboard/dashboard.service';
+import { FleetOpsService } from '../fleet-ops/fleet-ops.service';
 import { LeaveService } from '../leave/leave.service';
 import { OrganizationService } from '../organization/organization.service';
 import { sendPdf } from '../payments/payments.controller';
@@ -29,7 +33,7 @@ import { RemittanceService } from '../remittance/remittance.service';
 import { MeService } from './me.service';
 
 const notificationQuery = pagination.extend({ unreadOnly: z.enum(['true', 'false']).optional() });
-const uploadFields = z.object({ purpose: z.enum(['leave', 'sickoff', 'other']).default('other') });
+const uploadFields = z.object({ purpose: z.enum(['leave', 'sickoff', 'incident', 'maintenance', 'other']).default('other') });
 const myPaymentsQuery = paymentListQuery.omit({ riderId: true });
 const myObligationsQuery = obligationListQuery.omit({ riderId: true });
 const myLeaveQuery = leaveListQuery.omit({ riderId: true });
@@ -47,6 +51,7 @@ export class MeController {
     private readonly orgs: OrganizationService,
     private readonly notifications: NotificationService,
     private readonly files: FilesService,
+    private readonly ops: FleetOpsService,
   ) {}
 
   @Get('dashboard')
@@ -143,6 +148,28 @@ export class MeController {
     return this.leave.cancelSickOff(ctx, id);
   }
 
+  // ── Bike: incidents and maintenance, with photos ──────
+
+  @Get('incidents')
+  incidents(@Rider() ctx: RiderContext, @ZQuery(riderReportListQuery) q: z.output<typeof riderReportListQuery>) {
+    return this.ops.riderIncidents(ctx, q);
+  }
+
+  @Post('incidents')
+  reportIncident(@Rider() ctx: RiderContext, @ZBody(riderIncidentSchema) body: z.output<typeof riderIncidentSchema>) {
+    return this.ops.reportIncident(ctx, body);
+  }
+
+  @Get('maintenance')
+  maintenance(@Rider() ctx: RiderContext, @ZQuery(riderReportListQuery) q: z.output<typeof riderReportListQuery>) {
+    return this.ops.riderMaintenance(ctx, q);
+  }
+
+  @Post('maintenance')
+  reportMaintenance(@Rider() ctx: RiderContext, @ZBody(riderMaintenanceSchema) body: z.output<typeof riderMaintenanceSchema>) {
+    return this.ops.reportMaintenance(ctx, body);
+  }
+
   // ── Profile, notifications, announcements ─────────────
 
   @Get('profile')
@@ -179,7 +206,7 @@ export class MeController {
 
   // ── Files ─────────────────────────────────────────────
 
-  /** Attachments for leave/sick-off. Sick-off evidence is stored as MEDICAL from the moment it is uploaded. */
+  /** Attachments for leave, sick-off, incidents and maintenance. Sick-off evidence is stored as MEDICAL from the moment it is uploaded. */
   @Post('files')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES } }))
   upload(@Rider() ctx: RiderContext, @UploadedFile() file: IncomingFile | undefined, @ZBody(uploadFields) body: z.output<typeof uploadFields>) {

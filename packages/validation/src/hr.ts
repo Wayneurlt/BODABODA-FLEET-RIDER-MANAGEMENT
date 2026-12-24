@@ -8,6 +8,8 @@ import {
   LEAVE_STATUSES,
   MAINTENANCE_STATUSES,
   MAINTENANCE_TYPES,
+  RIDER_INCIDENT_TYPES,
+  RIDER_MAINTENANCE_STATUSES,
   SICK_OFF_STATUSES,
 } from '@endeshapay/shared';
 import {
@@ -201,5 +203,38 @@ export const incidentListQuery = pagination.extend({
   motorbikeId: id.optional(),
 });
 
+// ── Rider reports (Rider app) ───────────────────────────
+// The rider and their current bike come from the session, never from the body.
+
+/** Photos (or PDFs) attached as evidence. */
+const evidence = z.array(id).max(6, 'Up to 6 photos').default([]);
+
+export const riderIncidentSchema = z.object({
+  type: z.enum(RIDER_INCIDENT_TYPES),
+  severity: z.enum(INCIDENT_SEVERITIES).default('MEDIUM'),
+  occurredAt: isoInstant,
+  location: optionalText(120),
+  description: requiredText(2000, 'What happened'),
+  costAmount: nonNegativeMoney.optional().nullable(),
+  attachmentFileIds: evidence,
+});
+
+export const riderMaintenanceSchema = z.object({
+  type: z.enum(MAINTENANCE_TYPES),
+  status: z.enum(RIDER_MAINTENANCE_STATUSES).default('COMPLETED'),
+  title: requiredText(120, 'What was done'),
+  description: optionalText(1000),
+  serviceDate: dateOnly,
+  odometerKm: z.coerce.number().int().min(0).max(2_000_000).optional().nullable(),
+  garage: optionalText(80),
+  /** What the rider paid, if anything. Reaches expenses only when the owner adds it. */
+  amountPaid: nonNegativeMoney.optional().nullable(),
+  attachmentFileIds: evidence,
+});
+
+export const riderReportListQuery = pagination;
+
+export type RiderIncidentInput = z.input<typeof riderIncidentSchema>;
+export type RiderMaintenanceInput = z.input<typeof riderMaintenanceSchema>;
 export type ApplyLeaveInput = z.input<typeof applyLeaveSchema>;
 export type ReportSickOffInput = z.input<typeof reportSickOffSchema>;

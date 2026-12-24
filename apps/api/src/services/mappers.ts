@@ -185,7 +185,7 @@ export function sickOffDto(
   };
 }
 
-function attachmentDto(a: { id: string; fileId: string }, files: Map<string, { originalName: string; mimeType: string }>): AttachmentDto {
+export function attachmentDto(a: { id: string; fileId: string }, files: Map<string, { originalName: string; mimeType: string }>): AttachmentDto {
   const f = files.get(a.fileId);
   return { id: a.id, fileId: a.fileId, fileName: f?.originalName ?? 'attachment', mimeType: f?.mimeType ?? 'application/octet-stream' };
 }

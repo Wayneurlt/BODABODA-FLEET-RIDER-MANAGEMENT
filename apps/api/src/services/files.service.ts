@@ -134,7 +134,12 @@ export class FilesService {
         where: {
           fileId,
           organizationId: ctx.organizationId,
-          OR: [{ leaveRequest: { riderId: ctx.riderId } }, { sickOffRequest: { riderId: ctx.riderId } }],
+          OR: [
+            { leaveRequest: { riderId: ctx.riderId } },
+            { sickOffRequest: { riderId: ctx.riderId } },
+            { incident: { riderId: ctx.riderId } },
+            { maintenanceRecord: { reportedByRiderId: ctx.riderId } },
+          ],
         },
         select: { id: true },
       }),
