@@ -15,7 +15,8 @@ export default defineNuxtConfig({
   app: {
     head: {
       title: 'EndeshaPay Rider',
-      htmlAttrs: { lang: 'en' },
+      // rider-app turns on the navy + orange theme; set here so the error page and the splash get it too.
+      htmlAttrs: { lang: 'en', class: 'rider-app' },
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
         { name: 'theme-color', content: '#141a2e' },
