@@ -134,7 +134,7 @@ const timezones = ['Africa/Nairobi', 'Africa/Kampala', 'Africa/Dar_es_Salaam', '
       <BmCard title="Business details" :description="canEdit ? undefined : 'Only the owner can change these.'">
         <div v-if="loading && !org" class="bm-skeleton h-40" />
         <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="saveProfile">
-          <fieldset :disabled="!canEdit" class="grid gap-4 sm:grid-cols-2">
+          <fieldset :disabled="!canEdit" class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
             <BmInput v-model="profile.values.name" label="Business name" :icon="Building2" :error="profile.errors.name" class="sm:col-span-2" required />
             <BmInput v-model="profile.values.phone" label="Phone" type="tel" inputmode="tel" :error="profile.errors.phone" />
             <BmInput v-model="profile.values.email" label="Email" type="email" inputmode="email" :error="profile.errors.email" />
@@ -164,7 +164,7 @@ const timezones = ['Africa/Nairobi', 'Africa/Kampala', 'Africa/Dar_es_Salaam', '
             </div>
             <div>
               <p class="mb-2 text-small font-semibold text-ink">Default rest days</p>
-              <div class="grid grid-cols-7 gap-1.5 sm:flex sm:flex-wrap">
+              <div class="grid grid-cols-[repeat(auto-fill,minmax(1.75rem,1fr))] gap-1.5 sm:flex sm:flex-wrap">
                 <button
                   v-for="(d, i) in WEEKDAYS"
                   :key="d"

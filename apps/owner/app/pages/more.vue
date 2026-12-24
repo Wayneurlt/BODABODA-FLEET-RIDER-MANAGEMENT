@@ -85,7 +85,7 @@ function switchOrg(id: string) {
     <section>
       <h2 class="bm-eyebrow mb-2 px-1">Account</h2>
       <div class="bm-card overflow-hidden">
-        <div class="flex items-center justify-between gap-3 px-4 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <span class="text-body font-semibold text-ink">Appearance</span>
           <div class="grid grid-cols-3 gap-1 rounded-full bg-field p-1" role="radiogroup" aria-label="Appearance">
             <button
@@ -94,7 +94,7 @@ function switchOrg(id: string) {
               type="button"
               role="radio"
               :aria-checked="theme.preference.value === o.key"
-              :class="['flex h-9 items-center justify-center gap-1 rounded-full px-2.5 text-caption font-semibold', theme.preference.value === o.key ? 'bg-surface text-ink shadow-card' : 'text-ink-muted']"
+              :class="['flex h-10 min-w-11 items-center justify-center gap-1 rounded-full px-2.5 text-caption font-semibold', theme.preference.value === o.key ? 'bg-surface text-ink shadow-card' : 'text-ink-muted']"
               @click="theme.set(o.key, $event)"
             >
               <component :is="o.icon" :size="14" aria-hidden="true" /> {{ o.label }}

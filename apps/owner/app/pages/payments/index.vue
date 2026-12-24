@@ -201,7 +201,7 @@ const statusTiles = computed(() => {
       </template>
     </BmPageHeader>
 
-    <div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 [&>*]:min-w-0">
+    <div class="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3 sm:gap-4 xl:grid-cols-4 [&>*]:min-w-0">
       <BmStatTile v-for="t in statusTiles" :key="t.label" :label="t.label" :value="t.value" :hint="t.hint ? `${t.hint} · ${f.date(filters.from, 'short')}–${f.date(filters.to, 'short')}` : undefined" :icon="t.icon" :loading="summary.pending.value && !summary.data.value" />
     </div>
 
@@ -272,9 +272,10 @@ const statusTiles = computed(() => {
               <p v-if="tab === 'disputed' && p.rejectionReason" class="mt-2 text-small text-ink-muted">You rejected: “{{ p.rejectionReason }}”</p>
             </button>
           </div>
-          <div class="flex items-center justify-between gap-4 border-t border-line pt-3 lg:border-0 lg:pt-0">
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line pt-3 lg:border-0 lg:pt-0">
             <BmMoney :value="p.amount" class="text-h2 font-extrabold text-ink" />
-            <div v-if="auth.can('payments.approve')" class="flex gap-2">
+            <!-- Wraps under the amount when space is tight, so Confirm is never pushed off screen. -->
+            <div v-if="auth.can('payments.approve')" class="flex grow justify-end gap-2">
               <BmButton v-if="tab === 'pending'" variant="outline" size="sm" :icon="X" :disabled="busyId === p.id" @click="askReject(p)">Say no</BmButton>
               <BmButton v-else variant="outline" size="sm" :disabled="busyId === p.id" @click="askUphold(p)">Keep no</BmButton>
               <BmButton size="sm" :icon="Check" :loading="busyId === p.id" @click="approve(p)">Confirm</BmButton>

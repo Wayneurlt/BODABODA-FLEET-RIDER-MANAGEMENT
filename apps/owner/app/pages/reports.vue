@@ -286,7 +286,7 @@ function openRow(row: Record<string, any>) {
 
     <template v-else>
       <!-- Totals -->
-      <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div class="mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3 lg:grid-cols-4">
         <template v-if="result.pending.value && !view">
           <div v-for="i in 3" :key="i" class="bm-skeleton h-20 rounded-card!" />
         </template>

@@ -50,7 +50,7 @@ async function onSubmit() {
       />
       <div class="flex items-center justify-between gap-3">
         <BmCheckbox v-model="remember" label="Keep me signed in" />
-        <NuxtLink to="/forgot-password" class="text-small font-bold text-brand-700 hover:text-brand-900 dark:text-brand-300">Forgot password?</NuxtLink>
+        <NuxtLink to="/forgot-password" class="inline-flex min-h-11 items-center text-small font-bold text-brand-700 hover:text-brand-900 dark:text-brand-300">Forgot password?</NuxtLink>
       </div>
       <p v-if="form.errors._form" class="rounded-control bg-danger-bg px-4 py-3 text-small font-semibold text-danger" role="alert">{{ form.errors._form }}</p>
       <BmButton type="submit" size="lg" block :loading="form.submitting.value">Sign in</BmButton>

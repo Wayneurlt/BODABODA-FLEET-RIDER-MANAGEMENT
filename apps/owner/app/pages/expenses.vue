@@ -96,7 +96,7 @@ onMounted(() => void lookups.loadMotorbikes().catch(() => undefined));
       <BmCheckbox v-model="filters.includeVoided" label="Show voided" class="col-span-2 min-h-11 items-center sm:min-h-10" />
     </BmFilterBar>
 
-    <div class="mb-6 grid gap-4 lg:grid-cols-[1fr_2fr]">
+    <div class="mb-6 grid gap-4 lg:grid-cols-[1fr_2fr] [&>*]:min-w-0">
       <BmStatTile
         label="Total spent"
         :value="byCategory.data.value ? f.money(byCategory.data.value.total) : null"
@@ -143,7 +143,7 @@ onMounted(() => void lookups.loadMotorbikes().catch(() => undefined));
         <template #cell-amount="{ row }"><BmMoney :value="row.amount" :class="['font-bold', row.voidedAt ? 'line-through opacity-60' : '']" /></template>
         <template #cell-category="{ row }"><BmBadge tone="neutral" size="sm">{{ humanise(row.category) }}</BmBadge></template>
         <template #cell-motorbike="{ row }">
-          <NuxtLink v-if="row.motorbike" :to="`/motorbikes/${row.motorbike.id}`" class="font-medium text-ink hover:underline">{{ row.motorbike.registrationNumber }}</NuxtLink>
+          <NuxtLink v-if="row.motorbike" :to="`/motorbikes/${row.motorbike.id}`" class="-my-3 inline-block py-3 font-medium text-ink hover:underline">{{ row.motorbike.registrationNumber }}</NuxtLink>
           <span v-else class="text-ink-faint">—</span>
         </template>
         <template #cell-expenseDate="{ row }"><BmDate :value="row.expenseDate" class="text-ink-muted" /></template>

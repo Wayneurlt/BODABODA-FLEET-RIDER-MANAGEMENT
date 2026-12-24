@@ -86,7 +86,7 @@ async function submit() {
 
       <div class="flex items-center justify-between gap-3">
         <BmCheckbox v-model="keep" label="Keep me signed in" />
-        <NuxtLink to="/forgot-password" class="text-body font-bold text-brand-700 hover:underline">Forgot password?</NuxtLink>
+        <NuxtLink to="/forgot-password" class="inline-flex min-h-11 items-center text-body font-bold text-brand-700 hover:underline">Forgot password?</NuxtLink>
       </div>
 
       <BmButton type="submit" variant="primary" size="lg" block :loading="submitting" :disabled="!online">

@@ -46,11 +46,12 @@ async function receipt() {
     >
       <div class="min-w-0 flex-1">
         <p class="text-h3 font-bold">{{ fmt.money(p.amount) }}</p>
-        <p class="truncate text-small text-ink-muted">
-          {{ text.methodLabel[p.method] }} · {{ fmt.date(p.paidOn) }}
-        </p>
+        <!-- Status sits under the amount so neither is squeezed on small phones or with large text. -->
+        <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <BmStatusBadge kind="payment" :status="p.status" audience="rider" />
+          <span class="text-small text-ink-muted">{{ text.methodLabel[p.method] }} · {{ fmt.date(p.paidOn) }}</span>
+        </div>
       </div>
-      <BmStatusBadge kind="payment" :status="p.status" audience="rider" />
       <ChevronDown class="size-5 shrink-0 text-ink-faint transition-transform" :class="open ? 'rotate-180' : ''" aria-hidden="true" />
     </button>
 

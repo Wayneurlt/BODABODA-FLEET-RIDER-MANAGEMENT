@@ -52,7 +52,7 @@ function submitSearch() {
 }
 
 function openNotification(n: NotificationDto) {
-  const map: Record<string, string> = { DailySummary: '/', Payment: '/payments', LeaveRequest: '/leave', SickOffRequest: '/leave?tab=sickoff', Motorbike: '/motorbikes', Rider: '/riders', Incident: '/incidents' };
+  const map: Record<string, string> = { DailySummary: '/', Payment: '/payments', LeaveRequest: '/leave', SickOffRequest: '/leave?tab=sickoff', Motorbike: '/motorbikes', Rider: '/riders', Incident: '/incidents', MaintenanceRecord: '/maintenance' };
   const base = n.entityType ? map[n.entityType] : undefined;
   if (!base) return void router.push('/notifications');
   if ((n.entityType === 'Motorbike' || n.entityType === 'Rider') && n.entityId) return void router.push(`${base}/${n.entityId}`);
@@ -156,8 +156,9 @@ onBeforeUnmount(() => {
       <NuxtLink to="/more" class="flex min-w-0 flex-1 items-center gap-2.5 md:hidden" aria-label="Business and more">
         <BmAvatar :name="auth.org?.name ?? '?'" size="sm" />
         <span class="min-w-0">
-          <span class="block truncate text-body font-bold leading-tight text-ink">{{ auth.org?.name }}</span>
-          <span class="block text-caption text-ink-faint">{{ auth.role === 'OWNER' ? 'Owner' : 'Manager' }}</span>
+          <!-- Long business names wrap to two lines rather than being cut; the role line gives way on small phones. -->
+          <span class="line-clamp-2 text-small font-bold leading-tight text-ink min-[400px]:line-clamp-1 min-[400px]:text-body">{{ auth.org?.name }}</span>
+          <span class="block text-caption text-ink-faint max-[399px]:sr-only">{{ auth.role === 'OWNER' ? 'Owner' : 'Manager' }}</span>
         </span>
       </NuxtLink>
       <form class="hidden max-w-sm flex-1 md:block" role="search" @submit.prevent="submitSearch">
@@ -169,7 +170,8 @@ onBeforeUnmount(() => {
             <BmButton size="sm" :icon="Plus" class="max-sm:size-10 max-sm:px-0" aria-label="New"><span class="max-sm:sr-only">New</span></BmButton>
           </template>
         </BmMenu>
-        <OwnerThemeToggle />
+        <!-- Also under More → Appearance; dropped on the narrowest phones to give the business name room. -->
+        <OwnerThemeToggle class="max-[399px]:hidden" />
         <BmNotificationBell endpoint="/org/notifications" all-href="/notifications" @open="openNotification" />
         <BmMenu :items="userItems" width="w-64" @select="onUserMenu">
           <template #trigger>

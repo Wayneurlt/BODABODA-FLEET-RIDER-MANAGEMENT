@@ -300,7 +300,7 @@ const methodLabel = computed(() => methods.find((m) => m.value === form.method)?
 
         <!-- Rarely needed -->
         <div>
-          <button type="button" class="text-body font-bold text-brand-700" :aria-expanded="more" @click="more = !more">
+          <button type="button" class="min-h-11 text-left text-body font-bold text-brand-700" :aria-expanded="more" @click="more = !more">
             {{ more ? 'Hide extra options' : 'Sent on another day, or want to add a note?' }}
           </button>
           <div v-if="more" class="mt-3 flex flex-col gap-3">

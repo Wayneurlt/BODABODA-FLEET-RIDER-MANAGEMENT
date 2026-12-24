@@ -133,7 +133,7 @@ function onMenu(key: string) {
       <BmTabs v-model="tab" :tabs="tabs" class="mb-5" />
 
       <div v-if="tab === 'overview'" class="flex flex-col gap-5">
-        <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3 sm:gap-4 xl:grid-cols-4">
           <BmStatTile label="Collected this month" :value="m ? f.money(m.stats.collectedThisMonth) : null" :loading="!m" />
           <BmStatTile label="Expenses this month" :value="m ? f.money(m.stats.expensesThisMonth) : null" :loading="!m" />
           <BmStatTile label="Net, all time" :value="m ? f.money(m.stats.netAllTime) : null" :hint="m ? `${f.money(m.stats.collectedAllTime, { compact: true })} in · ${f.money(m.stats.expensesAllTime, { compact: true })} out` : undefined" :loading="!m" />

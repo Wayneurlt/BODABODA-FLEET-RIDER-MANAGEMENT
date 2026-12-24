@@ -179,12 +179,12 @@ const days = (from: string, to: string) => Math.round((new Date(`${to}T00:00:00Z
     </BmCard>
 
     <!-- Leave -->
-    <ul v-else-if="tab === 'leave'" :class="['grid gap-3 lg:grid-cols-2', current.pending.value ? 'opacity-60' : '']">
+    <ul v-else-if="tab === 'leave'" :class="['grid gap-3 lg:grid-cols-2 [&>*]:min-w-0', current.pending.value ? 'opacity-60' : '']">
       <li v-for="l in leave.data.value?.data" :key="l.id" class="bm-card flex flex-col gap-4 p-4 sm:p-5">
-        <div class="flex items-start gap-3">
+        <div class="flex flex-wrap items-start gap-3">
           <BmAvatar :name="l.rider.fullName" :src="l.rider.photoUrl" />
           <div class="min-w-0 flex-1">
-            <NuxtLink :to="`/riders/${l.rider.id}`" class="block truncate text-body font-bold text-ink hover:underline">{{ l.rider.fullName }}</NuxtLink>
+            <NuxtLink :to="`/riders/${l.rider.id}`" class="-my-2 block truncate py-2 text-body font-bold text-ink hover:underline">{{ l.rider.fullName }}</NuxtLink>
             <p class="text-small text-ink-muted">{{ l.leaveType.name }} · {{ l.days }} day{{ l.days === 1 ? '' : 's' }}</p>
           </div>
           <BmStatusBadge kind="leave" :status="l.status" size="sm" />
@@ -211,12 +211,12 @@ const days = (from: string, to: string) => Math.round((new Date(`${to}T00:00:00Z
     </ul>
 
     <!-- Sick-off -->
-    <ul v-else :class="['grid gap-3 lg:grid-cols-2', current.pending.value ? 'opacity-60' : '']">
+    <ul v-else :class="['grid gap-3 lg:grid-cols-2 [&>*]:min-w-0', current.pending.value ? 'opacity-60' : '']">
       <li v-for="s in sick.data.value?.data" :key="s.id" class="bm-card flex flex-col gap-4 p-4 sm:p-5">
-        <div class="flex items-start gap-3">
+        <div class="flex flex-wrap items-start gap-3">
           <BmAvatar :name="s.rider.fullName" :src="s.rider.photoUrl" />
           <div class="min-w-0 flex-1">
-            <NuxtLink :to="`/riders/${s.rider.id}`" class="block truncate text-body font-bold text-ink hover:underline">{{ s.rider.fullName }}</NuxtLink>
+            <NuxtLink :to="`/riders/${s.rider.id}`" class="-my-2 block truncate py-2 text-body font-bold text-ink hover:underline">{{ s.rider.fullName }}</NuxtLink>
             <p class="text-small text-ink-muted">Sick-off · {{ days(s.startDate, s.actualReturnDate ?? s.expectedReturnDate) }} days</p>
           </div>
           <BmStatusBadge kind="sickoff" :status="s.status" size="sm" />

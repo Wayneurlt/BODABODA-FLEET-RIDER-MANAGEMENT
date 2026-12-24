@@ -185,12 +185,12 @@ const balanceTone = (v: string) => (toCents(v) > 0 ? 'text-danger' : toCents(v) 
             </div>
             <div>
               <p class="bm-eyebrow">Bike</p>
-              <NuxtLink v-if="r.motorbike" :to="`/motorbikes/${r.motorbike.id}`" class="text-body font-bold text-brand-700 dark:text-brand-300">{{ r.motorbike.registrationNumber }}</NuxtLink>
+              <NuxtLink v-if="r.motorbike" :to="`/motorbikes/${r.motorbike.id}`" class="inline-flex min-h-11 items-center text-body font-bold text-brand-700 underline-offset-4 hover:underline dark:text-brand-300">{{ r.motorbike.registrationNumber }}</NuxtLink>
               <p v-else class="text-body font-semibold text-ink-faint">None</p>
             </div>
           </div>
 
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <a :href="`tel:${r.phone}`" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-field text-ink hover:bg-line/70" :aria-label="`Call ${r.fullName}`">
               <Phone :size="18" />
             </a>
@@ -200,7 +200,7 @@ const balanceTone = (v: string) => (toCents(v) > 0 ? 'text-danger' : toCents(v) 
             <NuxtLink v-if="!isHidden('tracking')" to="/tracking" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-field text-ink hover:bg-line/70" :aria-label="`See ${r.fullName} on the map`">
               <MapPin :size="18" />
             </NuxtLink>
-            <BmButton v-if="auth.can('payments.record')" :icon="Banknote" class="flex-1 lg:flex-none" @click="recordOpen = true">Record payment</BmButton>
+            <BmButton v-if="auth.can('payments.record')" :icon="Banknote" class="order-last basis-full sm:order-none sm:basis-auto sm:flex-1 lg:flex-none" @click="recordOpen = true">Record payment</BmButton>
             <BmMenu v-if="menuItems.length" :items="menuItems" width="w-60" @select="onMenu">
               <template #trigger>
                 <button type="button" class="flex size-11 items-center justify-center rounded-full bg-field text-ink hover:bg-line/70" aria-label="More actions">
@@ -216,7 +216,7 @@ const balanceTone = (v: string) => (toCents(v) > 0 ? 'text-danger' : toCents(v) 
 
       <!-- Overview -->
       <div v-if="tab === 'overview'" class="flex flex-col gap-5">
-        <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3 sm:gap-4 xl:grid-cols-4">
           <BmStatTile label="Collected this month" :value="r ? f.money(r.stats.collectedThisMonth) : null" :hint="r ? `of ${f.money(r.stats.expectedThisMonth)} expected` : undefined" :loading="!r" />
           <BmStatTile label="Outstanding" :value="r ? f.money(r.stats.outstanding) : null" :hint="r && toCents(r.stats.credit) > 0 ? `${f.money(r.stats.credit)} credit` : undefined" :loading="!r" />
           <BmStatTile label="Attendance (30 days)" :value="r ? f.percent(r.stats.attendanceRate30d) : null" :loading="!r" />
