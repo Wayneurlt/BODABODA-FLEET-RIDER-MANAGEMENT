@@ -9,6 +9,8 @@ type RoleName = 'OWNER' | 'MANAGER' | 'RIDER' | 'SUPER_ADMIN' | 'SUPPORT';
 const ORG_KEY = 'bm.currentOrgId';
 const REMEMBER_KEY = 'bm.remember';
 const SESSION_MARK = 'bm.session';
+/** Rider app only: who was signed in, so the app still opens with no signal. */
+const OFFLINE_ME_KEY = 'bm.offline.me';
 
 /**
  * Session state. The access token lives only in memory; the refresh token is an
@@ -21,12 +23,16 @@ export const useAuthStore = defineStore('auth', () => {
   const accessToken = ref<string | null>(null);
   const currentOrgId = ref<string | null>(null);
   const ready = ref(false);
+  /** The last session check could not reach the API (offline, or a deploy in progress). */
+  const unreachable = ref(false);
 
   let initPromise: Promise<void> | null = null;
   let refreshPromise: Promise<boolean> | null = null;
 
   const appKind = computed(() => String(config.public.appKind || ''));
   const isAuthenticated = computed(() => !!accessToken.value && !!user.value);
+  /** Opened with no signal: the saved rider is shown, but nothing can be sent yet. */
+  const offlineSession = computed(() => !accessToken.value && !!user.value && unreachable.value);
   const mustChangePassword = computed(() => !!user.value?.mustChangePassword);
 
   const membership = computed(() => me.value?.memberships.find((m) => m.organization.id === currentOrgId.value) ?? me.value?.memberships[0] ?? null);
@@ -60,6 +66,36 @@ export const useAuthStore = defineStore('auth', () => {
     accessToken.value = null;
     user.value = null;
     me.value = null;
+    unreachable.value = false;
+    if (import.meta.client) localStorage.removeItem(OFFLINE_ME_KEY);
+  }
+
+  /** Riders open the app where there is often no signal: remember who they are (not the token). */
+  function saveOfflineMe(res: MeResponse) {
+    if (!import.meta.client || appKind.value !== 'rider') return;
+    try {
+      localStorage.setItem(OFFLINE_ME_KEY, JSON.stringify(res));
+    } catch {
+      /* storage full or blocked: offline start just falls back to the login screen */
+    }
+  }
+
+  /**
+   * No signal at start-up: show the last signed-in rider their saved screens. There is no access
+   * token, so nothing can be sent until the session is checked again (see the 'online' listener).
+   */
+  function restoreOfflineMe(): boolean {
+    if (!import.meta.client || appKind.value !== 'rider') return false;
+    try {
+      const raw = localStorage.getItem(OFFLINE_ME_KEY);
+      const saved = raw ? (JSON.parse(raw) as MeResponse) : null;
+      if (!saved?.user?.id) return false;
+      me.value = saved;
+      user.value = saved.user;
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async function refresh(): Promise<boolean> {
@@ -72,6 +108,7 @@ export const useAuthStore = defineStore('auth', () => {
       })
         .then(async (res) => {
           const previousUserId = user.value?.id;
+          unreachable.value = false;
           apply(res);
           if (res.me) {
             applyMe(res.me);
@@ -83,8 +120,16 @@ export const useAuthStore = defineStore('auth', () => {
           if (previousUserId && previousUserId !== res.user.id) await fetchMe().catch(() => undefined);
           return true;
         })
-        .catch(() => {
-          clear();
+        .catch((e) => {
+          // Only a real "no" from the API ends the session. No signal, or the API restarting
+          // during a deploy (502/503/504), says nothing about the session: keep the refresh
+          // cookie and let the caller show "can't reach" instead of the login form.
+          const status = ApiError.from(e).status;
+          if (status === 0 || status >= 500) {
+            unreachable.value = true;
+          } else {
+            clear();
+          }
           return false;
         })
         .finally(() => {
@@ -109,6 +154,7 @@ export const useAuthStore = defineStore('auth', () => {
   function applyMe(res: MeResponse) {
     me.value = res;
     user.value = res.user;
+    saveOfflineMe(res);
     if (appKind.value !== 'rider' && appKind.value !== 'admin') {
       const stored = import.meta.client ? localStorage.getItem(ORG_KEY) : null;
       const ids = res.memberships.map((m) => m.organization.id);
@@ -127,7 +173,11 @@ export const useAuthStore = defineStore('auth', () => {
             return;
           }
           // Newer APIs return the profile with the refresh; older ones need /auth/me.
-          if ((await refresh()) && !me.value) await fetchMe();
+          if (await refresh()) {
+            if (!me.value) await fetchMe();
+          } else if (unreachable.value) {
+            restoreOfflineMe();
+          }
         } catch {
           clear();
         } finally {
@@ -136,6 +186,16 @@ export const useAuthStore = defineStore('auth', () => {
       })();
     }
     return initPromise;
+  }
+
+  // Signal is back after an offline start: check the session again so actions work without a reload.
+  if (import.meta.client) {
+    window.addEventListener('online', () => {
+      if (!unreachable.value) return;
+      void refresh().then(async (ok) => {
+        if (ok && !me.value) await fetchMe().catch(() => undefined);
+      });
+    });
   }
 
   async function login(identifier: string, password: string, remember = true) {
@@ -204,8 +264,10 @@ export const useAuthStore = defineStore('auth', () => {
     accessToken,
     currentOrgId,
     ready,
+    unreachable,
     appKind,
     isAuthenticated,
+    offlineSession,
     mustChangePassword,
     membership,
     role,

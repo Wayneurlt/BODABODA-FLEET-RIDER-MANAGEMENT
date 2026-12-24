@@ -24,7 +24,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return;
   }
 
-  if (!auth.isAuthenticated) {
+  // Opened with no signal: let a rider see their saved screens instead of a login form they
+  // cannot use anyway. The session is checked again as soon as the connection returns.
+  if (!auth.isAuthenticated && !auth.offlineSession) {
     return navigateTo({ path: '/login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} });
   }
 

@@ -47,7 +47,8 @@ export function useApi() {
       return await run();
     } catch (err) {
       const e = ApiError.from(err);
-      if (e.status === 401 && auth.accessToken !== null) {
+      // Also after an offline start (no token yet): the first call once online checks the session.
+      if (e.status === 401 && (auth.accessToken !== null || auth.unreachable)) {
         if (await auth.refresh()) {
           try {
             return await run();
