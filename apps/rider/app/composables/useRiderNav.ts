@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, HandCoins, Home, ReceiptText, UserRound } from 'lucide-vue-next';
+import { Bell, CalendarDays, HandCoins, Home, ReceiptText, UserRound, Wrench } from 'lucide-vue-next';
 import type { Component } from 'vue';
 
 export interface RiderNavItem {
@@ -30,6 +30,7 @@ export function useRiderNav() {
       label: 'Me',
       items: [
         { to: '/leave', label: 'Days off', icon: CalendarDays, match: isDayOff },
+        { to: '/bike', label: 'My bike', icon: Wrench, match: (p) => p.startsWith('/bike') },
         {
           to: '/notifications',
           label: 'Messages',

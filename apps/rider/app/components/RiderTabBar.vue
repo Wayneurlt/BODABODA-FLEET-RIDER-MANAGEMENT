@@ -15,7 +15,7 @@ const tabs = [
     label: 'Me',
     icon: UserRound,
     badge: true,
-    match: (p: string) => ['/profile', '/notifications', '/announcements', '/change-password'].some((x) => p.startsWith(x)),
+    match: (p: string) => ['/profile', '/notifications', '/announcements', '/change-password', '/bike'].some((x) => p.startsWith(x)),
   },
 ];
 </script>

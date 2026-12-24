@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bell, Bike, CalendarDays, ChevronRight, FileText, KeyRound, LogOut, Megaphone, Pencil, Phone, ShieldAlert } from 'lucide-vue-next';
+import { Bell, Bike, CalendarDays, ChevronRight, FileText, KeyRound, LogOut, Megaphone, Pencil, Phone, ShieldAlert, Wrench } from 'lucide-vue-next';
 import { initials, type RiderProfileDto } from '@endeshapay/shared';
 import { fieldErrors, updateOwnProfileSchema } from '@endeshapay/validation';
 
@@ -136,6 +136,7 @@ const docLabel: Record<string, string> = {
       <nav aria-label="Shortcuts" class="divide-y divide-line rounded-card border border-line bg-surface">
         <NuxtLink v-for="l in [
           { to: '/leave', label: 'Days off', hint: 'Ask for a day off, see answers', icon: CalendarDays, badge: 0 },
+          { to: '/bike', label: 'My bike', hint: 'Report problems and repairs, with photos', icon: Wrench, badge: 0 },
           { to: '/notifications', label: 'Messages', hint: 'Updates about your payments and requests', icon: Bell, badge: unread },
           { to: '/announcements', label: 'News from boss', hint: 'Announcements for all riders', icon: Megaphone, badge: 0 },
         ]" :key="l.to" :to="l.to" class="flex min-h-16 items-center gap-3 px-5 py-2 hover:bg-hover">

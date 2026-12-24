@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertCircle, Bike, CalendarPlus, CheckCircle2, Clock3, HandCoins, Megaphone, PartyPopper, ReceiptText } from 'lucide-vue-next';
+import { AlertCircle, Bike, CalendarPlus, CheckCircle2, ChevronRight, Clock3, HandCoins, Megaphone, PartyPopper, ReceiptText, Siren } from 'lucide-vue-next';
 import { fromCents, toCents } from '@endeshapay/shared';
 
 useHead({ title: 'Home · EndeshaPay Rider' });
@@ -169,6 +169,22 @@ const dueTime = computed(() => d.value?.schedule?.dueTime ?? null);
             </h2>
             <RiderPendingCard v-for="p in d.pendingDeclarations" :key="p.id" :payment="p" />
           </section>
+
+          <!-- Bike trouble: one tap away, because after a crash this is where a rider looks first -->
+          <NuxtLink
+            v-if="d.rider.canAct && (d.features?.incidents !== false || (d.features?.maintenance !== false && d.motorbike))"
+            to="/bike"
+            class="flex min-h-16 items-center gap-3 rounded-card border border-line bg-surface p-4 hover:bg-hover"
+          >
+            <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-danger-bg text-danger">
+              <Siren class="size-6" aria-hidden="true" />
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-body-lg font-bold leading-tight">Bike problem or repair?</span>
+              <span class="block text-small text-ink-muted">Report it to your boss with photos</span>
+            </span>
+            <ChevronRight class="size-5 shrink-0 text-ink-faint" aria-hidden="true" />
+          </NuxtLink>
 
           <RiderLocationCard compact />
         </div>
