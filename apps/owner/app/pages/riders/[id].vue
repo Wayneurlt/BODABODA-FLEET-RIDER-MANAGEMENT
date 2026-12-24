@@ -31,12 +31,13 @@ const rider = useApiQuery(() => api.get<RiderDetail>(`/org/riders/${id.value}`),
 const r = computed(() => rider.data.value);
 useHead({ title: () => r.value?.fullName ?? 'Rider' });
 
-type Tab = 'overview' | 'payments' | 'obligations' | 'attendance';
-const TABS: Tab[] = ['overview', 'payments', 'obligations', 'attendance'];
+type Tab = 'overview' | 'calendar' | 'payments' | 'obligations' | 'attendance';
+const TABS: Tab[] = ['overview', 'calendar', 'payments', 'obligations', 'attendance'];
 const tab = ref<Tab>(TABS.includes(route.query.tab as Tab) ? (route.query.tab as Tab) : 'overview');
 watch(tab, (t) => void router.replace({ query: { ...route.query, tab: t === 'overview' ? undefined : t } }));
 const tabs = computed(() => [
   { key: 'overview', label: 'Overview' },
+  { key: 'calendar', label: 'Calendar' },
   { key: 'payments', label: 'Payments', count: r.value?.pendingCount || null },
   { key: 'obligations', label: 'Dues' },
   { key: 'attendance', label: 'Attendance' },
@@ -316,6 +317,11 @@ const balanceTone = (v: string) => (toCents(v) > 0 ? 'text-danger' : toCents(v) 
         </BmTable>
         <BmPagination v-if="payments.data.value" :page="payPage" :page-size="payments.data.value.meta.pageSize" :total="payments.data.value.meta.total" @update:page="(p) => (payPage = p)" />
       </BmCard>
+
+      <!-- Calendar: each day filled by the share of the target the rider paid -->
+      <div v-else-if="tab === 'calendar'" class="mx-auto w-full max-w-md">
+        <BmPaymentCalendar :endpoint="`/org/riders/${id}/calendar`" audience="owner" :rider-name="r?.fullName" />
+      </div>
 
       <!-- Obligations -->
       <BmCard v-else-if="tab === 'obligations'" padding="none">

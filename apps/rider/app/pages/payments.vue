@@ -111,6 +111,9 @@ const emptyText: Record<string, string> = {
       <BmButton v-if="dash?.rider.canAct !== false" to="/pay" variant="primary">I've paid</BmButton>
     </div>
 
+    <BmPaymentCalendar endpoint="/me/calendar" audience="rider" />
+
+    <h2 class="mt-2 text-h3 font-bold text-ink">Payments</h2>
     <BmTabs v-model="active" :tabs="tabs" variant="pill" />
 
     <BmSkeleton v-if="loading && !items.length" class="h-20 rounded-card" />

@@ -194,11 +194,11 @@ const dueTime = computed(() => d.value?.schedule?.dueTime ?? null);
           <div class="grid grid-cols-2 gap-3">
             <NuxtLink to="/time-off/new" class="flex min-h-24 flex-col justify-between rounded-card border border-line bg-surface p-4 hover:bg-hover" data-guide="dayoff">
               <CalendarPlus class="size-7 text-brand-600" aria-hidden="true" />
-              <span class="text-body-lg font-bold leading-tight">Ask for a day off</span>
+              <span class="leading-tight"><span class="block text-body-lg font-bold">Day off</span><span class="block text-small text-ink-muted">Ask your boss</span></span>
             </NuxtLink>
             <NuxtLink to="/payments" class="flex min-h-24 flex-col justify-between rounded-card border border-line bg-surface p-4 hover:bg-hover">
               <ReceiptText class="size-7 text-brand-600" aria-hidden="true" />
-              <span class="text-body-lg font-bold leading-tight">My history</span>
+              <span class="leading-tight"><span class="block text-body-lg font-bold">History</span><span class="block text-small text-ink-muted">Payments and calendar</span></span>
             </NuxtLink>
           </div>
 
