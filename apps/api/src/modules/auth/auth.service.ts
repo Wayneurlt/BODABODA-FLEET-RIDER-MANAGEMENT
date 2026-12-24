@@ -22,6 +22,9 @@ export interface IssuedTokens {
   refreshExpiresAt: Date;
 }
 
+/** How long a just-rotated refresh token may be presented again before it counts as reuse. */
+export const REFRESH_REUSE_GRACE_MS = 20_000;
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger('Auth');
@@ -124,12 +127,27 @@ export class AuthService {
     };
   }
 
-  /** Rotate a refresh token. Presenting an already-rotated token revokes the whole session family. */
+  /**
+   * Rotate a refresh token. Presenting an already-rotated token revokes the whole session family,
+   * except within REFRESH_REUSE_GRACE_MS of its rotation: then it is a lost response (the API
+   * restarted mid-request, the phone dropped signal, two tabs refreshed together), not theft,
+   * and the caller simply gets a fresh session in the same family.
+   */
   async refresh(refreshToken: string | undefined, meta: RequestMeta): Promise<IssuedTokens> {
     if (!refreshToken) throw unauthenticated('SESSION_REVOKED', 'Please sign in again');
     const session = await this.prisma.session.findUnique({ where: { refreshTokenHash: sha256(refreshToken) }, include: { user: true } });
     const now = this.clock.now();
     if (!session) throw unauthenticated('SESSION_REVOKED', 'Please sign in again');
+    if (
+      session.rotatedAt &&
+      !session.revokedAt &&
+      now.getTime() - session.rotatedAt.getTime() <= REFRESH_REUSE_GRACE_MS &&
+      session.expiresAt > now &&
+      session.user.status === 'ACTIVE'
+    ) {
+      this.logger.log(`Refresh token retried ${Math.round((now.getTime() - session.rotatedAt.getTime()) / 1000)}s after rotation for user ${session.userId}; issued a fresh session`);
+      return this.issue(session.user, session.familyId, meta);
+    }
     if (session.rotatedAt || session.revokedAt) {
       if (session.rotatedAt && !session.revokedAt) {
         await this.prisma.session.updateMany({ where: { familyId: session.familyId, revokedAt: null }, data: { revokedAt: now } });

@@ -37,6 +37,8 @@ Base URL: `/api/v1` · JSON only · Request/response contracts are the Zod schem
 
 `AuthResponse = { accessToken, expiresIn, refreshToken?, user, mustChangePassword }`
 
+Refresh tokens rotate on every use. Presenting a token that was already rotated revokes every session from that sign-in (`REFRESH_REUSE_DETECTED`), except within 20 seconds of its rotation: that is treated as a lost response (the API restarted mid-request, the phone lost signal, two tabs refreshed together) and returns a fresh session instead.
+
 ## 3. Platform admin — `/admin` (PlatformGuard)
 
 | Method | Path | Notes |

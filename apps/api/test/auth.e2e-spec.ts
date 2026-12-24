@@ -1,11 +1,16 @@
 import request from 'supertest';
+import { REFRESH_REUSE_GRACE_MS } from '../src/modules/auth/auth.service';
 import { bootApp, login, PASSWORD, phone, registerOwner, riderWithSchedule, type TestApp } from './helpers';
 
 describe('auth', () => {
   let t: TestApp;
+  let pinned: Date;
   beforeAll(async () => {
     t = await bootApp();
+    pinned = t.clock.now();
   });
+  // Some tests move the clock past the refresh grace window; put it back for the next one.
+  afterEach(() => t.clock.set(pinned));
   afterAll(() => t.close());
 
   it('serves health and public status outside auth', async () => {
@@ -53,12 +58,29 @@ describe('auth', () => {
     const rt2 = second.body.refreshToken as string;
     expect(rt2).not.toBe(rt1);
 
+    // Past the grace window, presenting the old token again is treated as theft.
+    t.clock.set(new Date(t.clock.now().getTime() + REFRESH_REUSE_GRACE_MS + 1_000));
     const replay = await request(t.http).post('/api/v1/auth/refresh').set('X-Client', 'mobile').send({ refreshToken: rt1 }).expect(401);
     expect(replay.body.error.code).toBe('SESSION_REVOKED');
     // The legitimate newer token died with its family, and so did its access token.
     await request(t.http).post('/api/v1/auth/refresh').set('X-Client', 'mobile').send({ refreshToken: rt2 }).expect(401);
     await request(t.http).get('/api/v1/auth/me').set('Authorization', `Bearer ${second.body.accessToken}`).expect(401);
     expect(await t.prisma.authEvent.count({ where: { userId: owner.userId, type: 'REFRESH_REUSE_DETECTED' } })).toBe(1);
+  });
+
+  it('lets a just-rotated token be retried within the grace window without signing anyone out', async () => {
+    const owner = await registerOwner(t);
+    const first = await request(t.http).post('/api/v1/auth/login').set('X-Client', 'mobile').send({ identifier: owner.phone, password: PASSWORD, app: 'owner' }).expect(200);
+    const rt1 = first.body.refreshToken as string;
+    const second = await request(t.http).post('/api/v1/auth/refresh').set('X-Client', 'mobile').send({ refreshToken: rt1 }).expect(200);
+    // The response was "lost" (e.g. the API restarted): the client retries with the old token.
+    t.clock.set(new Date(t.clock.now().getTime() + 5_000));
+    const retry = await request(t.http).post('/api/v1/auth/refresh').set('X-Client', 'mobile').send({ refreshToken: rt1 }).expect(200);
+    expect(retry.body.refreshToken).not.toBe(second.body.refreshToken);
+    // Nothing was revoked: both successors still work and no reuse alert was raised.
+    await request(t.http).post('/api/v1/auth/refresh').set('X-Client', 'mobile').send({ refreshToken: retry.body.refreshToken }).expect(200);
+    await request(t.http).post('/api/v1/auth/refresh').set('X-Client', 'mobile').send({ refreshToken: second.body.refreshToken }).expect(200);
+    expect(await t.prisma.authEvent.count({ where: { userId: owner.userId, type: 'REFRESH_REUSE_DETECTED' } })).toBe(0);
   });
 
   it('uses an httpOnly cookie scoped to /api/v1/auth for browsers', async () => {
