@@ -78,7 +78,7 @@ defineExpose({ refresh: load });
       @click="open = !open"
     >
       <Bell :size="20" />
-      <span v-if="unread" class="absolute top-1 right-1 flex min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold leading-[18px] text-white ring-2 ring-surface">{{ unread > 99 ? '99+' : unread }}</span>
+      <span v-if="unread" class="absolute top-1 right-1 flex min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold leading-[18px] text-surface ring-2 ring-surface">{{ unread > 99 ? '99+' : unread }}</span>
     </button>
     <Transition enter-from-class="opacity-0 -translate-y-1" enter-active-class="transition duration-150" leave-to-class="opacity-0" leave-active-class="transition duration-100">
       <div v-if="open" class="fixed inset-x-3 top-[calc(4rem+env(safe-area-inset-top))] z-40 rounded-[16px] border border-line bg-surface shadow-pop sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96">

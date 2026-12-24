@@ -55,7 +55,7 @@ function goBack() {
       <NuxtLink
         v-else
         to="/profile"
-        class="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-500 text-body font-bold text-white ring-2 ring-white/20"
+        class="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#c2461a] text-body font-bold text-white ring-2 ring-white/20"
         aria-label="My profile"
       >
         {{ initials(name || 'R') }}
@@ -79,7 +79,7 @@ function goBack() {
         <Bell class="size-6" aria-hidden="true" />
         <span
           v-if="unread"
-          class="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] leading-none font-bold text-white ring-2 ring-[#141a2e]"
+          class="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#c2461a] px-1 text-[10px] leading-none font-bold text-white ring-2 ring-[#141a2e]"
         >
           {{ unread > 9 ? '9+' : unread }}
         </span>

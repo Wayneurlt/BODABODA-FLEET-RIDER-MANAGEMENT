@@ -10,6 +10,7 @@ const inputId = computed(() => props.id ?? autoId);
 <template>
   <BmField :label="label" :hint="hint" :error="error" :for-id="inputId" :required="required">
     <textarea
+      :aria-label="($attrs['aria-label'] as string | undefined)"
       :id="inputId"
       v-model="model"
       :rows="rows"

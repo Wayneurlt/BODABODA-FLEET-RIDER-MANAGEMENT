@@ -33,6 +33,7 @@ const display = computed(() => (model.value === null || model.value === undefine
     >
       <span class="text-small font-bold tracking-wide text-ink-faint">{{ currency }}</span>
       <input
+        :aria-label="($attrs['aria-label'] as string | undefined)"
         :id="inputId"
         :value="display"
         type="text"

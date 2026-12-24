@@ -19,6 +19,7 @@ const inputId = computed(() => props.id ?? autoId);
     >
       <CalendarDays :size="18" class="shrink-0 text-ink-faint" aria-hidden="true" />
       <input
+        :aria-label="($attrs['aria-label'] as string | undefined)"
         :id="inputId"
         v-model="model"
         :type="type ?? 'date'"

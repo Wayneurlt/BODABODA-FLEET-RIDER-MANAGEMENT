@@ -100,7 +100,7 @@ function onKey(e: KeyboardEvent) {
         </li>
       </ul>
       <span v-else />
-      <button type="button" class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-small font-semibold text-ink-muted hover:bg-field hover:text-ink" @click="showTable = !showTable">
+      <button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-small font-semibold text-ink-muted hover:bg-field hover:text-ink" @click="showTable = !showTable">
         <component :is="showTable ? ChartColumn : TableIcon" :size="14" />
         {{ showTable ? 'View as chart' : 'View as table' }}
       </button>

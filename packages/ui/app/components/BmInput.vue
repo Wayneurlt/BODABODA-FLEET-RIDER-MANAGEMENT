@@ -44,6 +44,7 @@ const actualType = computed(() => (isPassword.value && reveal.value ? 'text' : p
         <component :is="icon" v-if="icon" :size="18" class="shrink-0 text-ink-faint" aria-hidden="true" />
       </slot>
       <input
+        :aria-label="($attrs['aria-label'] as string | undefined)"
         :id="inputId"
         v-model="model"
         :type="actualType"

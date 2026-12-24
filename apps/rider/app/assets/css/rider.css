@@ -38,7 +38,7 @@ html.rider-app {
   --bm-hover: #faf5ef;
   --bm-ink: #191512;
   --bm-ink-muted: #675d54;
-  --bm-ink-faint: #998d81;
+  --bm-ink-faint: #73685d; /* 4.5:1 on --bm-field: hints and small labels stay readable in sunlight */
 
   --bm-series-1: #f26b1d;
   --shadow-cta: 0 8px 20px rgb(242 107 29 / 0.3);

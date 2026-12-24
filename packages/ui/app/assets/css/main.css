@@ -11,6 +11,11 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  /* Browsers give <fieldset> a min-content minimum width, so a form section refuses to shrink
+     on small phones and pushes inputs off screen. Let it behave like a normal block. */
+  fieldset {
+    min-inline-size: 0;
+  }
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
