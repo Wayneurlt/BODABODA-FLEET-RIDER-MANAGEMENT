@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleCheck, Plus, TriangleAlert, Wrench } from 'lucide-vue-next';
+import { Camera, CircleCheck, Plus, Smartphone, TriangleAlert, Wrench } from 'lucide-vue-next';
 import type { MaintenanceAlert, MaintenanceRecordDto, Paginated } from '@endeshapay/shared';
 
 useHead({ title: 'Maintenance' });
@@ -61,6 +61,24 @@ async function complete(r: MaintenanceRecordDto) {
   }
 }
 
+// A rider's own record: what they paid reaches expenses only when the owner adds it.
+const needsBooking = (r: MaintenanceRecordDto) => !!r.reportedByRider && !r.expenseId && r.status !== 'CANCELLED' && Number(r.totalCost) > 0;
+async function addToExpenses(r: MaintenanceRecordDto) {
+  busyId.value = r.id;
+  try {
+    await api.post(`/org/maintenance/records/${r.id}/add-to-expenses`, {});
+    toast.success('Added to expenses', `${f.money(r.totalCost)} · ${r.motorbike.registrationNumber}`);
+    void records.refresh();
+  } catch (e) {
+    toast.error(errorMessage(e));
+  } finally {
+    busyId.value = null;
+  }
+}
+
+// Photos (and the rider's notes) for one record
+const viewing = ref<MaintenanceRecordDto | null>(null);
+
 onMounted(() => void lookups.loadMotorbikes().catch(() => undefined));
 </script>
 
@@ -81,9 +99,9 @@ onMounted(() => void lookups.loadMotorbikes().catch(() => undefined));
         <li v-for="a in alerts.data.value" :key="a.scheduleId" class="flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-5">
           <span :class="['flex size-10 shrink-0 items-center justify-center rounded-full', a.overdue ? 'bg-danger-bg text-danger' : 'bg-warning-bg text-warning']"><Wrench :size="18" /></span>
           <div class="min-w-0 flex-1">
-            <NuxtLink :to="`/motorbikes/${a.motorbike.id}`" class="block truncate text-body font-semibold text-ink hover:underline">{{ a.motorbike.registrationNumber }} · {{ a.title }}</NuxtLink>
+            <NuxtLink :to="`/motorbikes/${a.motorbike.id}`" class="-my-2.5 block truncate py-2.5 text-body font-semibold text-ink hover:underline">{{ a.motorbike.registrationNumber }} · {{ a.title }}</NuxtLink>
             <p class="text-small text-ink-muted">
-              <span :class="a.overdue ? 'font-semibold text-danger' : ''">{{ a.overdue ? 'Overdue' : 'Due' }}</span>
+              <span :class="a.overdue ? 'font-semibold text-danger' : ''">{{ a.overdue ? 'Overdue' : 'Due' }}</span>&nbsp;
               <template v-if="a.nextDueOn"> {{ f.date(a.nextDueOn, 'short') }}</template>
               <template v-if="a.nextDueKm"> · at {{ f.number(a.nextDueKm) }} km</template>
             </p>
@@ -124,21 +142,45 @@ onMounted(() => void lookups.loadMotorbikes().catch(() => undefined));
           <div class="min-w-0">
             <p class="font-semibold text-ink">{{ row.title }}</p>
             <p class="text-small text-ink-faint">
-              <NuxtLink :to="`/motorbikes/${row.motorbike.id}`" class="hover:underline">{{ row.motorbike.registrationNumber }}</NuxtLink> · {{ humanise(row.type) }}
+              <NuxtLink :to="`/motorbikes/${row.motorbike.id}`" class="-my-3 inline-block py-3 font-semibold hover:underline">{{ row.motorbike.registrationNumber }}</NuxtLink> · {{ humanise(row.type) }}
               <template v-if="row.odometerKm"> · {{ f.number(row.odometerKm) }} km</template>
+            </p>
+            <p v-if="row.reportedByRider || row.attachments.length" class="mt-1 flex flex-wrap items-center gap-2 text-small">
+              <span v-if="row.reportedByRider" class="inline-flex items-center gap-1 rounded-full bg-info-bg px-2 py-0.5 font-semibold text-info"><Smartphone :size="12" />{{ row.reportedByRider.fullName }}</span>
+              <button v-if="row.attachments.length || row.description" type="button" class="inline-flex min-h-8 items-center gap-1 font-semibold text-brand-700 hover:underline dark:text-brand-300" @click.stop="viewing = row">
+                <Camera :size="13" />{{ row.attachments.length ? `${row.attachments.length} ${row.attachments.length === 1 ? 'photo' : 'photos'}` : 'Notes' }}
+              </button>
             </p>
           </div>
         </template>
-        <template #cell-totalCost="{ row }"><BmMoney :value="row.totalCost" class="font-bold" /></template>
+        <template #cell-totalCost="{ row }">
+          <BmMoney :value="row.totalCost" class="font-bold" />
+          <p v-if="row.reportedByRider && !row.expenseId && Number(row.totalCost) > 0" class="text-small text-ink-faint">paid by rider</p>
+        </template>
         <template #cell-serviceDate="{ row }"><BmDate :value="row.serviceDate" class="text-ink-muted" /></template>
         <template #cell-status="{ row }"><BmStatusBadge kind="maintenance" :status="row.status" size="sm" /></template>
         <template #cell-garage="{ row }"><span class="text-ink-muted">{{ row.garage ?? row.mechanicName ?? '—' }}</span></template>
         <template #cell-actions="{ row }">
-          <BmButton v-if="row.status === 'IN_PROGRESS' || row.status === 'SCHEDULED'" size="sm" variant="secondary" :loading="busyId === row.id" @click.stop="complete(row)">Mark complete</BmButton>
+          <div class="flex flex-wrap justify-end gap-2">
+            <BmButton v-if="needsBooking(row)" size="sm" variant="outline" :loading="busyId === row.id" @click.stop="addToExpenses(row)">Add to expenses</BmButton>
+            <BmButton v-if="row.status === 'IN_PROGRESS' || row.status === 'SCHEDULED'" size="sm" variant="secondary" :loading="busyId === row.id" @click.stop="complete(row)">Mark complete</BmButton>
+          </div>
         </template>
       </BmTable>
       <BmPagination v-if="records.data.value" :page="page" :page-size="records.data.value.meta.pageSize" :total="records.data.value.meta.total" @update:page="(p) => (page = p)" />
     </BmCard>
+
+    <BmModal :open="!!viewing" :title="viewing?.title ?? ''" :description="viewing ? `${viewing.motorbike.registrationNumber} · ${f.date(viewing.serviceDate)}${viewing.reportedByRider ? ` · from ${viewing.reportedByRider.fullName}` : ''}` : undefined" @update:open="(v) => { if (!v) viewing = null; }">
+      <div v-if="viewing" class="flex flex-col gap-4">
+        <p v-if="viewing.description" class="whitespace-pre-line rounded-control bg-canvas px-4 py-3 text-small text-ink-muted">{{ viewing.description }}</p>
+        <p v-if="viewing.garage" class="text-small text-ink-muted">Garage: {{ viewing.garage }}</p>
+        <OpsEvidence :attachments="viewing.attachments" />
+      </div>
+      <template #footer>
+        <BmButton v-if="viewing && needsBooking(viewing)" variant="outline" :loading="busyId === viewing.id" @click="addToExpenses(viewing!).then(() => (viewing = null))">Add {{ f.money(viewing.totalCost) }} to expenses</BmButton>
+        <BmButton variant="secondary" @click="viewing = null">Close</BmButton>
+      </template>
+    </BmModal>
 
     <OpsMaintenanceDrawer v-model:open="logOpen" :motorbike-id="prefill.motorbikeId" :schedule-id="prefill.scheduleId" :title="prefill.title" @saved="onSaved" />
   </div>

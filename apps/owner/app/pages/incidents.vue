@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MapPin, Plus, ShieldAlert, TriangleAlert } from 'lucide-vue-next';
+import { Camera, MapPin, Plus, ShieldAlert, Smartphone, TriangleAlert } from 'lucide-vue-next';
 import { INCIDENT_STATUSES, type IncidentDto, type Paginated } from '@endeshapay/shared';
 import { updateIncidentSchema } from '@endeshapay/validation';
 
@@ -92,12 +92,14 @@ onMounted(() => {
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-body font-bold text-ink">{{ humanise(i.type) }}</span>
             <BmStatusBadge kind="severity" :status="i.severity" size="sm" />
+            <span v-if="i.reportedByRider" class="inline-flex items-center gap-1 rounded-full bg-info-bg px-2 py-0.5 text-small font-semibold text-info"><Smartphone :size="12" />From rider</span>
             <BmStatusBadge kind="incident" :status="i.status" size="sm" class="ml-auto" />
           </div>
           <p class="line-clamp-3 text-body text-ink-muted">{{ i.description }}</p>
           <div class="flex flex-wrap gap-x-4 gap-y-1 text-small text-ink-faint">
             <span>{{ f.dateTime(i.occurredAt) }}</span>
             <span v-if="i.location" class="inline-flex items-center gap-1"><MapPin :size="13" />{{ i.location }}</span>
+            <span v-if="i.attachments.length" class="inline-flex items-center gap-1 font-semibold text-ink-muted"><Camera :size="13" />{{ i.attachments.length }} {{ i.attachments.length === 1 ? 'photo' : 'photos' }}</span>
           </div>
           <div class="flex flex-wrap items-center gap-2 border-t border-line pt-3 text-small">
             <span v-if="i.rider" class="inline-flex items-center gap-1.5 font-semibold text-ink"><BmAvatar :name="i.rider.fullName" size="xs" />{{ i.rider.fullName }}</span>
@@ -121,7 +123,12 @@ onMounted(() => {
 
     <BmModal v-model:open="editOpen" title="Update incident" :description="editing ? `${humanise(editing.type)} · ${f.dateTime(editing.occurredAt)}` : undefined">
       <form id="incident-edit" class="flex flex-col gap-4" novalidate @submit.prevent="saveEdit">
-        <p v-if="editing" class="rounded-control bg-canvas px-4 py-3 text-small text-ink-muted">{{ editing.description }}</p>
+        <p v-if="editing" class="whitespace-pre-line rounded-control bg-canvas px-4 py-3 text-small text-ink-muted">{{ editing.description }}</p>
+        <p v-if="editing?.reportedByRider" class="text-small text-ink-muted">Reported by {{ editing.rider?.fullName ?? 'the rider' }} from the Rider app<template v-if="editing.location"> · {{ editing.location }}</template>.</p>
+        <div v-if="editing?.attachments.length">
+          <p class="mb-2 text-small font-semibold text-ink">Photos</p>
+          <OpsEvidence :attachments="editing.attachments" />
+        </div>
         <div class="grid gap-4 sm:grid-cols-2">
           <BmSelect v-model="form.values.status" label="Status" :options="statusOptions" :error="form.errors.status" />
           <BmSelect v-model="form.values.severity" label="Severity" :options="severityOptions" :error="form.errors.severity" />

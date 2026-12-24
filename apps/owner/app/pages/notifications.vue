@@ -29,7 +29,7 @@ async function markAll() {
   }
 }
 
-const ROUTES: Record<string, string> = { DailySummary: '/', Payment: '/payments', LeaveRequest: '/leave', SickOffRequest: '/leave?tab=sickoff', Motorbike: '/motorbikes', Rider: '/riders', Incident: '/incidents', MaintenanceSchedule: '/maintenance' };
+const ROUTES: Record<string, string> = { DailySummary: '/', Payment: '/payments', LeaveRequest: '/leave', SickOffRequest: '/leave?tab=sickoff', Motorbike: '/motorbikes', Rider: '/riders', Incident: '/incidents', MaintenanceSchedule: '/maintenance', MaintenanceRecord: '/maintenance' };
 async function open(n: NotificationDto) {
   if (!n.readAt) {
     n.readAt = new Date().toISOString();
