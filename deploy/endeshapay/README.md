@@ -112,9 +112,11 @@ the account (the admin page shows what is left). Check both channels and send a 
 
 ## Billing: owners pay per bike (Paystack)
 
-Owners pay a price per bike, monthly or yearly, by M-Pesa or card through Paystack. After the free
-trial they pay for the bikes they have; in a paid period each extra bike is paid for (for the rest
-of the period) before it can be added. Nothing is charged while billing is off.
+Owners pay for each bike on its own, a month or a year at a time, by M-Pesa or card through
+Paystack. A bike's month starts the day it is paid for (paid on 11 Dec, it runs to 11 Jan). After
+the free trial a new bike is paid for straight after it is added, and the owner chooses which bikes
+to pay for again. A bike not paid for keeps working for 3 days, then it is locked: it cannot get a
+rider and its payments cannot be recorded. Nothing is charged or locked while billing is off.
 
 1. Paystack dashboard → **Settings → API Keys & Webhooks**. Copy the **secret key** into
    `/srv/bodamanager/.env`, then restart the API:
@@ -125,13 +127,14 @@ of the period) before it can be added. Nothing is charged while billing is off.
    `https://app.endeshapay.com/api/v1/billing/paystack/webhook`. Payments then count even when an
    owner closes the payment page before coming back to the app.
 3. Admin console → **Pricing**: set the price per bike a month and a year, and the free trial.
-   One owner's special price, bikes paid for or free days: **Organisations → (owner) → Price and bikes**.
-4. Admin console → **Settings → Billing → Charge owners per bike**. Owners whose trial already
-   ended must pay straight away, so give them free days first.
+   One owner's special price, or free days for all their bikes: **Organisations → (owner) → Price and free days**.
+4. Admin console → **Settings → Billing → Charge owners per bike**. Bikes of owners whose trial
+   already ended are locked until paid for, so give them free days first.
 
 Every Paystack payment is checked with Paystack before it counts, and is applied once (verify and
-webhook can both arrive). Reminders go out at 9am, 3 days and 1 day before a trial or paid period
-ends and the day after; the owner also gets a text if texts are set up.
+webhook can both arrive). Reminders go out at 9am, 3 days and 1 day before a trial ends or bikes run
+out, and the day after (one message per owner, naming the bikes); the owner also gets a text if
+texts are set up.
 
 ## Rules for the shared server
 

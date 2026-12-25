@@ -94,12 +94,12 @@ const payBikes = ref<string | number>('');
 const payForm = useForm(subscriptionPaymentSchema, { amount: '', method: 'MPESA', reference: '', paidAt: '', bikes: undefined });
 function openPay() {
   payForm.reset({ amount: sub.value?.amount ?? '', method: 'MPESA', reference: '', paidAt: new Date().toISOString().slice(0, 16), bikes: undefined });
-  payBikes.value = sub.value?.bikes ? String(sub.value.bikes) : '';
+  payBikes.value = '';
   payOpen.value = true;
 }
 async function savePay() {
   if (!sub.value) return;
-  // Empty means "keep the number of bikes", not zero.
+  // Empty means all the owner's bikes.
   payForm.values.bikes = payBikes.value === '' ? undefined : Number(payBikes.value);
   const ok = await payForm.submit((d) =>
     api.post(`/admin/subscriptions/${sub.value!.id}/payments`, { ...d, paidAt: new Date(d.paidAt).toISOString() }).then(() => true),
@@ -117,15 +117,14 @@ const methodOptions = [
   { label: 'Other', value: 'OTHER' },
 ];
 
-// ── Special price, bikes paid for, free days ───────────
+// ── Special price, free days ───────────
 const adjustOpen = ref(false);
 const adjustBusy = ref(false);
-const adjust = reactive({ monthly: '' as string | number | null, annual: '' as string | number | null, bikes: '' as string | number, freeDays: '' as string | number });
+const adjust = reactive({ monthly: '' as string | number | null, annual: '' as string | number | null, freeDays: '' as string | number });
 function openAdjust() {
   const s = sub.value!;
   adjust.monthly = s.customPrice ? s.pricePerBike.monthly : '';
   adjust.annual = s.customPrice ? s.pricePerBike.annual : '';
-  adjust.bikes = s.bikes;
   adjust.freeDays = '';
   adjustOpen.value = true;
 }
@@ -133,7 +132,6 @@ async function saveAdjust() {
   if (!sub.value) return;
   const price = (v: string | number | null) => (v === '' || v === null ? null : String(v));
   const body: Record<string, unknown> = { customMonthlyPrice: price(adjust.monthly), customAnnualPrice: price(adjust.annual) };
-  if (adjust.bikes !== '' && Number(adjust.bikes) !== sub.value.bikes) body.bikes = Number(adjust.bikes);
   if (adjust.freeDays !== '' && Number(adjust.freeDays) > 0) body.freeDays = Number(adjust.freeDays);
   adjustBusy.value = true;
   try {
@@ -244,7 +242,7 @@ const cycleOptions = [
         <BmCard class="xl:col-span-2" title="Subscription">
           <template v-if="t.canWrite.value" #actions>
             <BmButton variant="secondary" size="sm" :icon="RefreshCw" @click="openPlan">{{ sub ? 'Change plan / renew' : 'Assign plan' }}</BmButton>
-            <BmButton v-if="sub && sub.status !== 'CANCELLED'" variant="secondary" size="sm" :icon="SlidersHorizontal" @click="openAdjust">Price and bikes</BmButton>
+            <BmButton v-if="sub && sub.status !== 'CANCELLED'" variant="secondary" size="sm" :icon="SlidersHorizontal" @click="openAdjust">Price and free days</BmButton>
             <BmButton v-if="sub && sub.status !== 'CANCELLED'" size="sm" :icon="Receipt" @click="openPay">Record payment</BmButton>
           </template>
           <div v-if="!sub" class="text-ink-muted">No subscription. Assign a plan to start billing.</div>
@@ -261,7 +259,6 @@ const cycleOptions = [
                 { label: 'Current period', value: `${fmt.date(sub.currentPeriodStart)} – ${fmt.date(sub.currentPeriodEnd)}` },
                 { label: 'Trial ends', value: sub.trialEndsAt ? fmt.date(sub.trialEndsAt) : '—' },
                 { label: 'Billing', value: fmt.label(sub.billingCycle) },
-                { label: 'Bikes paid for', value: sub.status === 'TRIALING' ? 'All (trial)' : String(sub.bikes) },
                 { label: sub.customPrice ? 'Special price per bike' : 'Price per bike', value: `${fmt.money(sub.pricePerBike.monthly)} a month · ${fmt.money(sub.pricePerBike.annual)} a year` },
               ]"
             />
@@ -355,15 +352,14 @@ const cycleOptions = [
       </template>
     </BmModal>
 
-    <!-- Special price, bikes, free days -->
-    <BmModal v-model:open="adjustOpen" title="Price and bikes" description="For this owner only. Leave a price empty to use the normal price.">
+    <!-- Special price, free days -->
+    <BmModal v-model:open="adjustOpen" title="Price and free days" description="For this owner only. Leave a price empty to use the normal price.">
       <form id="adjust-form" class="flex flex-col gap-4" novalidate @submit.prevent="saveAdjust">
         <div class="grid gap-4 sm:grid-cols-2">
           <BmMoneyInput v-model="adjust.monthly" label="Price per bike a month" placeholder="Normal price" />
           <BmMoneyInput v-model="adjust.annual" label="Price per bike a year" placeholder="Normal price" />
         </div>
-        <BmInput v-model="adjust.bikes" type="number" inputmode="numeric" min="0" label="Bikes paid for" hint="The owner can add bikes up to this number without paying more." />
-        <BmInput v-model="adjust.freeDays" type="number" inputmode="numeric" min="0" max="366" label="Free days to add (optional)" hint="Adds days to the trial or the paid period." />
+        <BmInput v-model="adjust.freeDays" type="number" inputmode="numeric" min="0" max="366" label="Free days to add (optional)" hint="Adds days to the trial, or to every bike's paid time." />
       </form>
       <template #footer>
         <BmButton variant="secondary" @click="adjustOpen = false">Cancel</BmButton>
@@ -372,13 +368,13 @@ const cycleOptions = [
     </BmModal>
 
     <!-- Payment -->
-    <BmModal v-model:open="payOpen" title="Record subscription payment" description="For money already received. This extends the current period.">
+    <BmModal v-model:open="payOpen" title="Record subscription payment" description="For money already received. Each bike it covers gets one more period, the bikes running out first.">
       <form id="pay-form" class="flex flex-col gap-4" novalidate @submit.prevent="savePay">
         <BmMoneyInput v-model="payForm.values.amount" label="Amount" :error="payForm.errors.amount" />
         <BmSelect v-model="payForm.values.method" :options="methodOptions" label="Method" :error="payForm.errors.method" />
         <BmInput v-model="payForm.values.reference" label="Reference (optional)" :error="payForm.errors.reference" />
         <BmDateInput v-model="payForm.values.paidAt" type="datetime-local" label="Paid at" :error="payForm.errors.paidAt" />
-        <BmInput v-model="payBikes" type="number" inputmode="numeric" min="0" label="Bikes this covers (optional)" hint="Left empty: the number of bikes paid for stays as it is." :error="payForm.errors.bikes" />
+        <BmInput v-model="payBikes" type="number" inputmode="numeric" min="0" label="Bikes this covers (optional)" hint="Left empty: all the owner's bikes." :error="payForm.errors.bikes" />
       </form>
       <template #footer>
         <BmButton variant="secondary" @click="payOpen = false">Cancel</BmButton>
