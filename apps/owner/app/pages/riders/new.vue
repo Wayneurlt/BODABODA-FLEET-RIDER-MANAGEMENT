@@ -139,6 +139,7 @@ async function save() {
       :rider-name="created.fullName"
       :phone="credentials.phone"
       :password="credentials.temporaryPassword"
+      :text-sent="credentials.textSent"
       done-label="Go to rider"
       @done="navigateTo(`/riders/${created.id}`)"
     />

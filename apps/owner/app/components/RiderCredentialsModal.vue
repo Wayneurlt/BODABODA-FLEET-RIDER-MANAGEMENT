@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { Check, Copy, KeyRound, MessageSquareText, Smartphone } from 'lucide-vue-next';
+import { Check, CircleCheck, Copy, KeyRound, MessageSquareText, Smartphone } from 'lucide-vue-next';
 
 /**
  * Shows a rider's one-time login details plus a link to get the rider app, ready to send by
  * WhatsApp or SMS, or to scan from the owner's screen. The password is never retrievable again.
  * Without a password it just (re)sends the app link: the rider uses the password they already have.
  */
-const props = defineProps<{ riderName: string; phone: string; password?: string; doneLabel?: string }>();
+/** textSent: the server already texted the link and login to the rider. */
+const props = defineProps<{ riderName: string; phone: string; password?: string; doneLabel?: string; textSent?: boolean }>();
 const emit = defineEmits<{ done: [] }>();
 const open = defineModel<boolean>('open', { default: false });
 const copied = ref(false);
@@ -54,6 +55,10 @@ function done() {
     :dismissible="!password"
   >
     <div class="flex flex-col gap-4">
+      <p v-if="textSent" role="status" class="flex items-start gap-2 rounded-card bg-success-bg px-4 py-3 text-body font-medium text-success">
+        <CircleCheck :size="20" class="mt-0.5 shrink-0" aria-hidden="true" />
+        <span>We've also sent this to {{ localPhone }} by SMS. You can still send it on WhatsApp too.</span>
+      </p>
       <!-- Fastest: send everything in one message. -->
       <div class="grid grid-cols-2 gap-2">
         <a

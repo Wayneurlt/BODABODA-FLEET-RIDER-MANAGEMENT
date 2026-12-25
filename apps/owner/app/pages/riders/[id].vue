@@ -92,7 +92,7 @@ const assignOpen = ref(false);
 const waLink = computed(() => (r.value ? `https://wa.me/${r.value.phone.replace(/\D/g, '')}` : ''));
 
 const resetting = ref(false);
-const creds = ref<{ phone: string; temporaryPassword: string } | null>(null);
+const creds = ref<{ phone: string; temporaryPassword: string; textSent?: boolean } | null>(null);
 const credsOpen = ref(false);
 const appLinkOpen = ref(false);
 
@@ -118,8 +118,8 @@ function onMenu(key: string) {
 async function resetPassword() {
   resetting.value = true;
   try {
-    const res = await api.post<{ temporaryPassword: string }>(`/org/riders/${id.value}/reset-password`, {});
-    creds.value = { phone: r.value?.phone ?? '', temporaryPassword: res.temporaryPassword };
+    const res = await api.post<{ temporaryPassword: string; textSent?: boolean }>(`/org/riders/${id.value}/reset-password`, {});
+    creds.value = { phone: r.value?.phone ?? '', temporaryPassword: res.temporaryPassword, textSent: res.textSent === true };
     resetConfirmOpen.value = false;
     credsOpen.value = true;
     void rider.refresh();
@@ -410,7 +410,7 @@ const balanceTone = (v: string) => (toCents(v) > 0 ? 'text-danger' : toCents(v) 
         @confirm="resetPassword"
       />
       <RiderCredentialsModal v-if="appLinkOpen" v-model:open="appLinkOpen" :rider-name="r.fullName" :phone="r.phone" />
-      <RiderCredentialsModal v-if="creds" v-model:open="credsOpen" :rider-name="r.fullName" :phone="creds.phone" :password="creds.temporaryPassword" />
+      <RiderCredentialsModal v-if="creds" v-model:open="credsOpen" :rider-name="r.fullName" :phone="creds.phone" :password="creds.temporaryPassword" :text-sent="creds.textSent" />
     </template>
   </div>
 </template>
