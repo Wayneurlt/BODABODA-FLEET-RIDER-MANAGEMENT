@@ -825,25 +825,52 @@ export interface SubscriptionSummary {
 }
 
 /** GET /org/billing: everything the owner's Billing page and the add-a-bike check need. */
+/** Where one bike stands on per-bike billing. */
+export type BikeBillingState =
+  /** In the free trial: nothing to pay yet. */
+  | 'TRIAL'
+  /** Paid for, more than 3 days left. */
+  | 'PAID'
+  /** Paid for, runs out within 3 days. */
+  | 'DUE_SOON'
+  /** Ran out: still works for a few days (until graceEndsAt), then it is locked. */
+  | 'GRACE'
+  /** Never paid for, or ran out past the grace: locked until it is paid for. */
+  | 'LOCKED';
+
+export interface BillingBike {
+  id: string;
+  registrationNumber: string;
+  make: string;
+  model: string;
+  paidUntil: Instant | null;
+  /** Ran out but not locked yet: locked after this. */
+  graceEndsAt: Instant | null;
+  state: BikeBillingState;
+}
+
 export interface BillingOverview {
   /** Billing switched on by the admin. While false EndeshaPay is free and nothing below is enforced. */
   enforced: boolean;
   /** Paying online (Paystack) is set up on this server. */
   onlinePayments: boolean;
-  status: SubscriptionStatus | 'NONE';
-  billingCycle: BillingCycle;
-  currency: string;
-  currentPeriodEnd: Instant | null;
+  /** On the per-bike price: each bike is paid for on its own. False on an older whole-business plan. */
+  perBike: boolean;
+  /** In the free trial: every bike works without paying until trialEndsAt. */
+  trial: boolean;
   trialEndsAt: Instant | null;
-  /** After the paid period ends the owner keeps going until this date, then adding things stops. */
-  graceEndsAt: Instant | null;
-  bikesPaid: number;
-  bikesInUse: number;
-  /** In the trial or with an unused paid bike: a new bike can be added without paying. */
-  canAddBikeFree: boolean;
+  /** Older whole-business plan still paid for: its name and the date it is paid until. */
+  olderPlan: { name: string; paidUntil: Instant } | null;
+  currency: string;
   pricePerBike: { monthly: Money; annual: Money };
-  /** What one more bike costs now, for the rest of the paid period. Null when not in a paid period. */
-  addBikePrice: Money | null;
+  /** The admin set a special price for this owner. */
+  customPrice: boolean;
+  /** Days a bike keeps working after its time runs out, before it is locked. */
+  graceDays: number;
+  /** The business's bikes (not sold or retired), the ones needing payment first. */
+  bikes: BillingBike[];
+  /** Bikes locked, in grace, or running out within 3 days. */
+  needsPayment: number;
   payments: SubscriptionPaymentDto[];
 }
 
@@ -856,7 +883,8 @@ export interface BillingCheckoutResult {
 
 export interface BillingVerifyResult {
   status: 'PAID' | 'PENDING' | 'FAILED';
-  kind: 'RENEW' | 'ADD_BIKES';
+  /** The bikes this payment was for. */
+  motorbikeIds: string[];
   billing: BillingOverview;
 }
 

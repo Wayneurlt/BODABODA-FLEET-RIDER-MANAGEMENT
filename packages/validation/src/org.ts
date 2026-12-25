@@ -139,29 +139,31 @@ export const subscriptionPaymentSchema = z.object({
   method: z.enum(PAYMENT_METHODS),
   reference: optionalText(60),
   paidAt: isoInstant,
-  /** Per-bike billing: bikes this payment covers. Left out: keep the current number. */
+  /** Per-bike billing: how many bikes this payment covers, one period each (the ones running out first). */
   bikes: z.coerce.number().int().min(0).max(5000).optional(),
 });
 
-/** Owner pays online. RENEW: a whole period for `bikes` bikes. ADD_BIKES: `bikes` more for the rest of this period. */
+/** Owner pays online for the chosen bikes: a month (or a year) each, from each bike's own date. */
 export const billingCheckoutSchema = z.object({
-  kind: z.enum(['RENEW', 'ADD_BIKES']),
+  motorbikeIds: z
+    .array(z.string().trim().min(1).max(40))
+    .min(1, 'Choose at least one bike')
+    .max(500, 'Too many bikes at once')
+    .refine((ids) => new Set(ids).size === ids.length, 'A bike is listed twice'),
   billingCycle: z.enum(BILLING_CYCLES).default('MONTHLY'),
-  bikes: z.coerce.number().int().min(1, 'At least 1 bike').max(5000, 'Too many bikes'),
-  /** Where Paystack sends the owner back to. */
-  returnTo: z.enum(['billing', 'add-bike']).default('billing'),
+  /** Where Paystack sends the owner back to: Billing, or the bike's own page (just added). */
+  returnTo: z.enum(['billing', 'bike']).default('billing'),
 });
 
 export const billingVerifySchema = z.object({
   reference: z.string().trim().regex(/^[A-Za-z0-9_-]{6,80}$/, 'Invalid payment reference'),
 });
 
-/** Admin: a special price per bike for one owner, bikes paid for, or free days. Null price = use the plan's. */
+/** Admin: a special price per bike for one owner, or free days for all their bikes. Null price = use the plan's. */
 export const adjustSubscriptionSchema = z
   .object({
     customMonthlyPrice: nonNegativeMoney.nullable().optional(),
     customAnnualPrice: nonNegativeMoney.nullable().optional(),
-    bikes: z.coerce.number().int().min(0).max(5000).optional(),
     freeDays: z.coerce.number().int().min(0).max(366).optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), 'Change at least one thing');

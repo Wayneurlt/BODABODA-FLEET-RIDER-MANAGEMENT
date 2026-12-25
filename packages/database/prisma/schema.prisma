@@ -556,10 +556,11 @@ model BillingCheckout {
   organizationId String
   subscriptionId String
   reference      String       @unique
-  /// RENEW: pay for a period (also the first payment after the trial). ADD_BIKES: more bikes for the rest of this period.
+  /// BIKES: a month or a year for each bike in motorbikeIds, each from its own date. (RENEW and ADD_BIKES: the earlier whole-business periods.)
   kind           String
   billingCycle   BillingCycle
   bikes          Int
+  motorbikeIds   String[]     @default([])
   unitPrice      Decimal      @db.Decimal(14, 2)
   amount         Decimal      @db.Decimal(14, 2)
   currency       String       @default("KES")
@@ -698,6 +699,8 @@ model Motorbike {
   inspectionExpiry      DateTime?          @db.Date
   odometerKm            Int?
   notes                 String?
+  /// Per-bike billing: paid for until this moment (null = never paid). After a short grace the bike is locked.
+  paidUntil             DateTime?
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
   archivedAt            DateTime?
@@ -716,6 +719,7 @@ model Motorbike {
   @@unique([organizationId, registrationNumber])
   @@index([organizationId, status])
   @@index([organizationId, insuranceExpiry])
+  @@index([organizationId, paidUntil])
 }
 
 model MotorbikeDocument {
