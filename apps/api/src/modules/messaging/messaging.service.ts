@@ -4,7 +4,7 @@ import { env } from '../../config/env';
 import { ClockService, PrismaService } from '../../common/prisma.service';
 import { ResendEmail, SmsLeopardSms, TextbeeSms, type EmailMessage, type EmailProvider, type SmsProvider } from './providers';
 
-export type MessagePurpose = 'PASSWORD_RESET' | 'RIDER_LOGIN' | 'PAYMENT_REMINDER' | 'WELCOME' | 'TEST';
+export type MessagePurpose = 'PASSWORD_RESET' | 'RIDER_LOGIN' | 'PAYMENT_REMINDER' | 'BILLING_REMINDER' | 'WELCOME' | 'TEST';
 
 interface Meta {
   purpose: MessagePurpose;

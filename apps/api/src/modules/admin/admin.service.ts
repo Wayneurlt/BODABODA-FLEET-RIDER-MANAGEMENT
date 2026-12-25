@@ -30,6 +30,7 @@ import type {
   adminUpdateOrganizationSchema,
   adminUserListQuery,
   adminUserStatusSchema,
+  adjustSubscriptionSchema,
   assignSubscriptionSchema,
   auditQuery,
   planSchema,
@@ -45,7 +46,8 @@ import { PlatformSettingsCache } from '../../common/platform-settings.cache';
 import { ClockService, PrismaService } from '../../common/prisma.service';
 import { AuditService } from '../../services/audit.service';
 import { addCycle, hashPassword, OrgFactoryService, temporaryPassword } from '../../services/org-factory.service';
-import { subscriptionSummary } from '../../services/plan-limits.service';
+import { PER_BIKE_PLAN, perBikePrices, subscriptionSummary } from '../../services/plan-limits.service';
+import { paymentDto } from '../billing/billing.service';
 import { auditDto } from '../organization/organization.service';
 
 const LIVE_SUBSCRIPTION = ['TRIALING', 'ACTIVE', 'PAST_DUE'] as const;
@@ -545,17 +547,61 @@ export class AdminService {
           periodStart,
           periodEnd,
           recordedById: ctx.userId,
+          bikes: input.bikes ?? null,
           createdAt: this.clock.now(),
         },
       });
       await tx.subscription.update({
         where: { id },
-        data: { status: 'ACTIVE', currentPeriodEnd: periodEnd, ...(lapsed ? { currentPeriodStart: periodStart } : {}) },
+        data: { status: 'ACTIVE', currentPeriodEnd: periodEnd, ...(lapsed ? { currentPeriodStart: periodStart } : {}), ...(input.bikes !== undefined ? { bikes: input.bikes } : {}) },
       });
       await tx.organization.updateMany({ where: { id: sub.organizationId, status: 'TRIAL' }, data: { status: 'ACTIVE' } });
       await this.audit.record(tx, ctx, { organizationId: null, action: 'admin.subscription.payment', entityType: 'Subscription', entityId: id, after: { amount: money(payment.amount), periodEnd: iso(periodEnd) } });
       return subscriptionPaymentDto(payment);
     });
+  }
+
+  /**
+   * A special price per bike for one owner (null = back to the plan's price), the number of bikes
+   * paid for, and free days added to the current period. A trial stays a trial; an ended period
+   * starts again from today.
+   */
+  async adjustSubscription(ctx: PlatformContext, id: string, input: z.output<typeof adjustSubscriptionSchema>): Promise<AdminOrganizationDetail> {
+    const organizationId = await this.prisma.tx(async (tx) => {
+      const sub = await tx.subscription.findUnique({ where: { id }, include: { plan: true } });
+      if (!sub) throw notFound('Subscription');
+      if (sub.status === 'CANCELLED') throw invalidTransition('This subscription was cancelled. Assign a new plan instead.');
+      const now = this.clock.now();
+      const data: Prisma.SubscriptionUpdateInput = {};
+      if (input.customMonthlyPrice !== undefined) data.customMonthlyPrice = input.customMonthlyPrice;
+      if (input.customAnnualPrice !== undefined) data.customAnnualPrice = input.customAnnualPrice;
+      if (input.bikes !== undefined) data.bikes = input.bikes;
+      if (input.freeDays) {
+        const from = sub.currentPeriodEnd > now ? sub.currentPeriodEnd : now;
+        data.currentPeriodEnd = new Date(from.getTime() + input.freeDays * 86_400_000);
+        if (sub.status === 'TRIALING') data.trialEndsAt = data.currentPeriodEnd;
+        else {
+          data.status = 'ACTIVE';
+          if (sub.currentPeriodEnd <= now) data.currentPeriodStart = now;
+        }
+      }
+      // Keep the periodic amount in step with the bikes and price, for per-bike subscriptions.
+      if (sub.plan.code === PER_BIKE_PLAN) {
+        const price = perBikePrices(
+          {
+            customMonthlyPrice: input.customMonthlyPrice !== undefined ? input.customMonthlyPrice : sub.customMonthlyPrice,
+            customAnnualPrice: input.customAnnualPrice !== undefined ? input.customAnnualPrice : sub.customAnnualPrice,
+          },
+          sub.plan,
+        );
+        const unit = sub.billingCycle === 'ANNUAL' ? price.annual : price.monthly;
+        data.amount = fromCents(unit * (input.bikes ?? sub.bikes));
+      }
+      await tx.subscription.update({ where: { id }, data });
+      await this.audit.record(tx, ctx, { organizationId: null, action: 'admin.subscription.adjust', entityType: 'Subscription', entityId: id, before: sub, after: input });
+      return sub.organizationId;
+    });
+    return this.organization(organizationId);
   }
 
   async cancelSubscription(ctx: PlatformContext, id: string): Promise<AdminSubscriptionListItem> {
@@ -651,9 +697,7 @@ function planDto(
   };
 }
 
-function subscriptionPaymentDto(p: { id: string; amount: Prisma.Decimal; method: SubscriptionPaymentDto['method']; reference: string | null; paidAt: Date; periodStart: Date; periodEnd: Date }): SubscriptionPaymentDto {
-  return { id: p.id, amount: money(p.amount), method: p.method, reference: p.reference, paidAt: iso(p.paidAt), periodStart: iso(p.periodStart), periodEnd: iso(p.periodEnd) };
-}
+const subscriptionPaymentDto = (p: Parameters<typeof paymentDto>[0]): SubscriptionPaymentDto => paymentDto(p);
 
 const RIDER_ONLY: Prisma.UserWhereInput = { platformRole: null, rider: { isNot: null }, memberships: { none: { status: 'ACTIVE' } } };
 

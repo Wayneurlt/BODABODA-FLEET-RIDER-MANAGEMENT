@@ -7,6 +7,7 @@ import {
   adminUpdateOrganizationSchema,
   adminUserListQuery,
   adminUserStatusSchema,
+  adjustSubscriptionSchema,
   assignSubscriptionSchema,
   auditQuery,
   dateOnly,
@@ -129,6 +130,13 @@ export class AdminController {
   @RequirePermission('platform.subscriptions.write')
   subscriptionPayment(@Platform() ctx: PlatformContext, @Param('id') id: string, @ZBody(subscriptionPaymentSchema) body: z.output<typeof subscriptionPaymentSchema>) {
     return this.admin.recordSubscriptionPayment(ctx, id, body);
+  }
+
+  /** Special price per bike, bikes paid for, free days. */
+  @Patch('subscriptions/:id')
+  @RequirePermission('platform.subscriptions.write')
+  adjust(@Platform() ctx: PlatformContext, @Param('id') id: string, @ZBody(adjustSubscriptionSchema) body: z.output<typeof adjustSubscriptionSchema>) {
+    return this.admin.adjustSubscription(ctx, id, body);
   }
 
   @HttpCode(200)

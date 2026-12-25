@@ -108,6 +108,74 @@ export class JobsService {
     return pastDue.count + expired.count + trials.count;
   }
 
+  /**
+   * Billing reminders, 9am: the trial or paid period ends in 3 days or tomorrow, or ended yesterday.
+   * Owners and managers get an alert; the owner also gets a text 3 days before and the day after.
+   */
+  @Cron('0 9 * * *', { timeZone: TZ })
+  async billingReminders(): Promise<number> {
+    if (!this.enabled) return 0;
+    return this.sendBillingReminders();
+  }
+
+  async sendBillingReminders(): Promise<number> {
+    if (!(await this.settings.get()).billingEnforced) return 0;
+    const now = this.clock.now();
+    const DAY = 86_400_000;
+    // Each window is one day wide, so a daily run reminds each owner once per step.
+    const steps = [
+      { from: 2 * DAY, to: 3 * DAY, when: 'in 3 days', text: true },
+      { from: 0, to: DAY, when: 'tomorrow', text: false },
+      { from: -DAY, to: 0, when: 'ended', text: true },
+    ];
+    const owner = env().OWNER_APP_URL;
+    let sent = 0;
+    for (const step of steps) {
+      const subs = await this.prisma.subscription.findMany({
+        where: {
+          // EXPIRED too: the 1am job may already have ended a trial that ran out yesterday.
+          status: { in: ['TRIALING', 'ACTIVE', 'PAST_DUE', 'EXPIRED'] },
+          currentPeriodEnd: { gt: new Date(now.getTime() + step.from), lte: new Date(now.getTime() + step.to) },
+          organization: { status: { in: ['TRIAL', 'ACTIVE'] } },
+        },
+        select: { organizationId: true, status: true, currentPeriodEnd: true, trialEndsAt: true, organization: { select: { timezone: true } } },
+      });
+      for (const s of subs) {
+        const trial = s.status === 'TRIALING' || (s.status === 'EXPIRED' && !!s.trialEndsAt && s.trialEndsAt.getTime() === s.currentPeriodEnd.getTime());
+        const date = new Intl.DateTimeFormat('en-KE', { day: 'numeric', month: 'short', timeZone: s.organization.timezone }).format(s.currentPeriodEnd);
+        const what = trial ? 'Your free trial' : 'Your EndeshaPay payment';
+        const title =
+          step.when === 'ended'
+            ? trial
+              ? 'Your free trial has ended'
+              : 'Your EndeshaPay payment is due'
+            : `${what} ${trial ? 'ends' : 'is due'} ${step.when}`;
+        const body =
+          step.when === 'ended'
+            ? `Pay for your bikes to keep adding riders and bikes. Everything you have keeps working${trial ? '' : ` for ${PAST_DUE_GRACE_DAYS} more days`}.`
+            : `${trial ? 'It ends' : 'It is due'} on ${date}. Pay for your bikes in Billing to keep going.`;
+        const userIds = await this.notifications.managersOf(s.organizationId);
+        await this.notifications.notify({ organizationId: s.organizationId, userIds, type: 'BILLING_REMINDER', title, body, entityType: 'Billing', entityId: s.organizationId });
+        if (step.text && this.messaging.smsEnabled) {
+          const owners = await this.prisma.membership.findMany({
+            where: { organizationId: s.organizationId, role: 'OWNER', status: 'ACTIVE' },
+            select: { user: { select: { id: true, phone: true } } },
+          });
+          for (const m of owners) {
+            if (!m.user.phone) continue;
+            await this.messaging.sendSms(m.user.phone, `EndeshaPay: ${title}. ${body} Pay here: ${owner}/billing`, {
+              purpose: 'BILLING_REMINDER',
+              userId: m.user.id,
+              organizationId: s.organizationId,
+            });
+          }
+        }
+        sent++;
+      }
+    }
+    return sent;
+  }
+
   /** Reminds owners/managers about documents expiring in exactly N days (N = org setting, 7, 1, 0). */
   /** Location tracking: not-moving alerts, every 15 minutes. */
   @Cron('*/15 * * * *', { timeZone: TZ })
