@@ -71,3 +71,18 @@ describe('people & fleet', () => {
     expect(registerOwnerSchema.safeParse({ ...base, password: 'longenough1' }).success).toBe(true);
   });
 });
+
+describe('password reset', () => {
+  it('takes the e-mailed link, or a phone/e-mail with the 6-digit texted code', async () => {
+    const { resetPasswordSchema } = await import('../src');
+    expect(resetPasswordSchema.safeParse({ token: 'x'.repeat(43), newPassword: 'NewPass2026' }).success).toBe(true);
+    expect(resetPasswordSchema.safeParse({ identifier: '0712345678', code: '012345', newPassword: 'NewPass2026' }).success).toBe(true);
+
+    const short = resetPasswordSchema.safeParse({ token: 'abc', newPassword: 'NewPass2026' });
+    expect(short.success ? {} : fieldErrors(short.error)).toHaveProperty('token');
+    const noCode = resetPasswordSchema.safeParse({ identifier: '0712345678', code: '12345', newPassword: 'NewPass2026' });
+    expect(noCode.success ? {} : fieldErrors(noCode.error)).toHaveProperty('code');
+    const nothing = resetPasswordSchema.safeParse({ newPassword: 'NewPass2026' });
+    expect(nothing.success ? {} : Object.keys(fieldErrors(nothing.error)).sort()).toEqual(['code', 'identifier']);
+  });
+});

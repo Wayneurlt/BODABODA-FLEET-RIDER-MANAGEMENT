@@ -32,10 +32,25 @@ export const forgotPasswordSchema = z.object({
   app: appKind.optional(),
 });
 
-export const resetPasswordSchema = z.object({
-  token: z.string().trim().min(20, 'This reset link is invalid'),
-  newPassword: password,
-});
+/**
+ * Two ways back in: the link from a reset e-mail (token), or the 6-digit code from a reset text
+ * together with the phone number or e-mail it was asked for (identifier + code).
+ */
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().trim().optional(),
+    identifier: z.string().trim().optional(),
+    code: z.string().trim().optional(),
+    newPassword: password,
+  })
+  .superRefine((v, ctx) => {
+    if (v.token) {
+      if (v.token.length < 20) ctx.addIssue({ code: 'custom', path: ['token'], message: 'This reset link is invalid' });
+      return;
+    }
+    if (!v.identifier) ctx.addIssue({ code: 'custom', path: ['identifier'], message: 'Enter your phone number or email' });
+    if (!/^\d{6}$/.test(v.code ?? '')) ctx.addIssue({ code: 'custom', path: ['code'], message: 'Enter the 6-digit code from the text message' });
+  });
 
 export const refreshSchema = z.object({ refreshToken: z.string().min(20).optional() });
 

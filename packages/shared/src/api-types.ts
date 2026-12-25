@@ -110,6 +110,10 @@ export interface OrganizationSettingsDto {
   expiryReminderDays: number;
   /** Owner-app sections the owner has switched off. */
   hiddenFeatures: OptionalFeature[];
+  /** Text the payment reminder to riders who have not turned on phone alerts. */
+  smsReminders: boolean;
+  /** Whether EndeshaPay can send texts at all (set up by the platform); hide SMS options when false. */
+  smsAvailable: boolean;
 }
 
 export interface OrganizationDto {
@@ -264,6 +268,8 @@ export interface RiderDetail extends RiderListItem {
 export interface RiderCredentials {
   phone: string;
   temporaryPassword: string;
+  /** The app link and these details were also texted to the rider. */
+  textSent: boolean;
 }
 
 export interface DocumentDto {
@@ -988,4 +994,37 @@ export interface MyTrackingDto {
   enabled: boolean;
   /** The rider has agreed to share while working. */
   consent: boolean;
+}
+
+// ── Texts and e-mails (admin) ──────────────────────────────
+
+export type MessageChannel = 'SMS' | 'EMAIL';
+export type MessageStatus = 'QUEUED' | 'SENT' | 'DELIVERED' | 'FAILED' | 'SKIPPED';
+
+export interface MessagingStatusDto {
+  sms: {
+    enabled: boolean;
+    provider: string | null;
+    /** The sending phone as the provider last saw it; null when unknown. */
+    device: { id: string; enabled: boolean; lastSeenAt: string | null; network: string | null } | null;
+    /** Why the phone could not be checked (bad key, provider down). */
+    deviceError: string | null;
+  };
+  email: { enabled: boolean; provider: string | null; from: string };
+  /** The last 24 hours, by outcome. */
+  last24h: { sent: number; failed: number; skipped: number };
+}
+
+/** One text or e-mail attempt. The message text itself is never stored. */
+export interface OutboundMessageDto {
+  id: string;
+  channel: MessageChannel;
+  purpose: string;
+  recipient: string;
+  status: MessageStatus;
+  provider: string | null;
+  error: string | null;
+  organizationName: string | null;
+  createdAt: Instant;
+  sentAt: Instant | null;
 }

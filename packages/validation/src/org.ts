@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { BILLING_CYCLES, OPTIONAL_FEATURES, ORGANIZATION_STATUSES, PAYMENT_METHODS, USER_STATUSES } from '@endeshapay/shared';
 import {
+  email,
   id,
   isoInstant,
   nonNegativeMoney,
@@ -47,6 +48,7 @@ export const updateOrgSettingsSchema = z
     defaultRestDays: z.array(weekday).max(6),
     expiryReminderDays: z.coerce.number().int().min(1).max(90),
     hiddenFeatures: z.array(z.enum(OPTIONAL_FEATURES)).max(OPTIONAL_FEATURES.length).transform((a) => [...new Set(a)]),
+    smsReminders: z.boolean(),
   })
   .partial();
 
@@ -162,3 +164,14 @@ export const addMemberSchema = z.object({
 });
 
 export type AddMemberInput = z.input<typeof addMemberSchema>;
+
+export const outboundMessageQuery = pagination.extend({
+  channel: z.enum(['SMS', 'EMAIL']).optional(),
+  status: z.enum(['QUEUED', 'SENT', 'DELIVERED', 'FAILED', 'SKIPPED']).optional(),
+});
+
+/** Admin "send a test": a phone number for SMS, an address for e-mail. */
+export const testMessageSchema = z.discriminatedUnion('channel', [
+  z.object({ channel: z.literal('SMS'), to: phone }),
+  z.object({ channel: z.literal('EMAIL'), to: email }),
+]);
