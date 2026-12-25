@@ -10,6 +10,7 @@ import { PlatformSettingsCache } from './common/platform-settings.cache';
 import { CoreModule } from './common/prisma.service';
 import { RequestIdMiddleware } from './common/request-id.middleware';
 import { AdminController } from './modules/admin/admin.controller';
+import { MessagingController } from './modules/messaging/messaging.controller';
 import { AdminService } from './modules/admin/admin.service';
 import { AssignmentsService } from './modules/assignments/assignments.service';
 import { AttendanceService } from './modules/attendance/attendance.service';
@@ -49,6 +50,7 @@ import { MyTrackingController, TrackingController } from './modules/tracking/tra
 import { TrackingService } from './modules/tracking/tracking.service';
 import { PushController } from './modules/push/push.controller';
 import { PushService } from './modules/push/push.service';
+import { MessagingService } from './modules/messaging/messaging.service';
 
 /** Domain services shared by controllers, jobs and the seed script. */
 export const DOMAIN_PROVIDERS = [
@@ -60,6 +62,7 @@ export const DOMAIN_PROVIDERS = [
   LookupService,
   NotificationService,
   PushService,
+  MessagingService,
   OrgFactoryService,
   PlanLimitsService,
   AuthService,
@@ -114,6 +117,7 @@ export const DOMAIN_PROVIDERS = [
     MyTrackingController,
     PushController,
     AdminController,
+    MessagingController,
   ],
   providers: [
     ...DOMAIN_PROVIDERS,

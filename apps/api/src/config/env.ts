@@ -35,6 +35,9 @@ const isOrigin = (o: string): boolean => {
   }
 };
 
+/** A web app's address, like https://app.example.com (no path, no trailing slash). */
+const appUrl = (fallback: string) => z.string().refine(isOrigin, 'must be an address like https://app.example.com (no path, no trailing slash)').default(fallback);
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -70,6 +73,24 @@ export const envSchema = z.object({
     .string()
     .regex(/^(mailto:\S+@\S+|https:\/\/\S+)$/, 'must be a mailto: address or an https:// URL')
     .default('https://endeshapay.com'),
+  // Where links in texts and e-mails point (reset links, "get the app").
+  OWNER_APP_URL: appUrl('https://app.endeshapay.com'),
+  RIDER_APP_URL: appUrl('https://rider.endeshapay.com'),
+  ADMIN_APP_URL: appUrl('https://admin.endeshapay.com'),
+  // SMS through textbee (sends from your own Android phone). No key = no texts; everything else works.
+  TEXTBEE_API_KEY: z.string().optional(),
+  // Which phone sends, when the account has more than one. Blank = textbee's default device.
+  TEXTBEE_DEVICE_ID: z.string().regex(/^[A-Za-z0-9_-]+$/, 'must be the device id from the textbee dashboard').optional(),
+  // Change only when you host textbee yourself; must end in /api/v1.
+  TEXTBEE_BASE_URL: z.string().regex(/^https?:\/\/\S+\/api\/v1$/, 'must be an http(s) URL ending in /api/v1').default('https://api.textbee.dev/api/v1'),
+  // E-mail through Resend. No key = no e-mail.
+  RESEND_API_KEY: z.string().regex(/^re_\S+$/, 'must be a Resend API key (starts with re_)').optional(),
+  // The sender: the domain must be verified in Resend.
+  MAIL_FROM: z
+    .string()
+    .regex(/^([^<>]+<[^<>\s]+@[^<>\s]+>|[^<>\s]+@[^<>\s]+)$/, 'must be an address like EndeshaPay <no-reply@endeshapay.com>')
+    .default('EndeshaPay <no-reply@endeshapay.com>'),
+  MAIL_REPLY_TO: z.email('must be an e-mail address').optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
