@@ -381,6 +381,7 @@ model Organization {
   memberships    Membership[]
   branches       Branch[]
   subscriptions  Subscription[]
+  billingCheckouts BillingCheckout[]
   riders         Rider[]
   motorbikes     Motorbike[]
   counters       OrganizationCounter[]
@@ -507,6 +508,11 @@ model Subscription {
   currentPeriodEnd   DateTime
   trialEndsAt        DateTime?
   cancelledAt        DateTime?
+  /// Per-bike billing: how many bikes this period is paid for.
+  bikes              Int                @default(0)
+  /// Admin's price per bike for this owner, instead of the plan's.
+  customMonthlyPrice Decimal?           @db.Decimal(14, 2)
+  customAnnualPrice  Decimal?           @db.Decimal(14, 2)
   createdById        String?
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
@@ -514,6 +520,7 @@ model Subscription {
   organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   plan         SubscriptionPlan      @relation(fields: [planId], references: [id])
   payments     SubscriptionPayment[]
+  checkouts    BillingCheckout[]
 
   @@index([organizationId, createdAt])
   @@index([status, currentPeriodEnd])
@@ -531,12 +538,44 @@ model SubscriptionPayment {
   periodStart    DateTime
   periodEnd      DateTime
   recordedById   String
+  /// 'paystack' for online payments; null when the admin recorded it by hand.
+  provider       String?
+  /// Bikes this payment covered (online payments).
+  bikes          Int?
   createdAt      DateTime      @default(now())
 
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, paidAt])
   @@index([paidAt])
+}
+
+/// One online payment attempt (Paystack). Applied to the subscription once, when Paystack confirms it.
+model BillingCheckout {
+  id             String       @id @default(cuid())
+  organizationId String
+  subscriptionId String
+  reference      String       @unique
+  /// RENEW: pay for a period (also the first payment after the trial). ADD_BIKES: more bikes for the rest of this period.
+  kind           String
+  billingCycle   BillingCycle
+  bikes          Int
+  unitPrice      Decimal      @db.Decimal(14, 2)
+  amount         Decimal      @db.Decimal(14, 2)
+  currency       String       @default("KES")
+  /// PENDING, PAID or FAILED.
+  status         String       @default("PENDING")
+  channel        String?
+  paidAt         DateTime?
+  createdById    String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([status, createdAt])
 }
 
 model PlatformSetting {
