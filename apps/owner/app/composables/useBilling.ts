@@ -1,8 +1,8 @@
 import type { BillingCheckoutResult, BillingOverview, BillingVerifyResult } from '@endeshapay/shared';
 
 /**
- * The owner's billing (per-bike pricing, paid through Paystack): shared by the Billing page,
- * the add-a-bike page and the reminder banner.
+ * The owner's billing (each bike paid for on its own, through Paystack): shared by the Billing
+ * page, the bike pages and the reminder banner.
  */
 export function useBilling() {
   const api = useApi();
@@ -13,8 +13,11 @@ export function useBilling() {
     return billing.value;
   }
 
-  /** Opens Paystack's payment page. The browser leaves the app and comes back with ?reference=… */
-  async function pay(input: { kind: 'RENEW' | 'ADD_BIKES'; bikes: number; billingCycle?: 'MONTHLY' | 'ANNUAL'; returnTo?: 'billing' | 'add-bike' }): Promise<void> {
+  /**
+   * Opens Paystack's payment page for the chosen bikes, a month or a year each. The browser leaves
+   * the app and comes back with ?reference=… (to the bike's page for one bike paid from there).
+   */
+  async function pay(input: { motorbikeIds: string[]; billingCycle?: 'MONTHLY' | 'ANNUAL'; returnTo?: 'billing' | 'bike' }): Promise<void> {
     const res = await api.post<BillingCheckoutResult>('/org/billing/checkout', input);
     window.location.assign(res.authorizationUrl);
   }
@@ -33,7 +36,10 @@ export function useBilling() {
     return res;
   }
 
-  return { billing, load, pay, verify };
+  /** Where one bike stands, from the last billing loaded. */
+  const bikeState = (id: string) => billing.value?.bikes.find((b) => b.id === id) ?? null;
+
+  return { billing, load, pay, verify, bikeState };
 }
 
 /** Reads Paystack's return (?reference=… or ?trxref=…) once and removes it from the address bar. */

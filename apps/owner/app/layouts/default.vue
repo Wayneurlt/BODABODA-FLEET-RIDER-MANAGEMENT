@@ -67,17 +67,30 @@ const planName = computed(() =>
 );
 const usagePct = (used: number, max: number | null) => (max ? Math.min(1, used / max) : 0);
 
-/** Payment reminder on every page (not on Billing itself): trial ending soon, payment due, or not paid. */
+/** Payment reminder on every page (not on Billing itself): trial ending soon, or bikes locked or running out. */
+const { billing: bill, load: loadBill } = useBilling();
 const billingNotice = computed(() => {
-  const s = org.value?.subscription;
   if (!usage.value?.billingEnforced || route.path === '/billing') return null;
-  if (!s) return { tone: 'danger', text: 'Pay for your bikes to keep adding bikes and riders.' };
-  const end = new Date(s.currentPeriodEnd).getTime();
-  const days = Math.ceil((end - Date.now()) / 86_400_000);
-  if (s.status === 'TRIALING') return days <= 3 ? { tone: 'info', text: days <= 0 ? 'Your free trial ends today.' : `Your free trial ends in ${days} ${days === 1 ? 'day' : 'days'}.` } : null;
-  if (s.status === 'EXPIRED') return { tone: 'danger', text: 'Your EndeshaPay payment has not been made. Adding bikes and riders is paused.' };
-  if (s.status === 'PAST_DUE' || days <= 0) return { tone: 'warning', text: 'Your EndeshaPay payment is due.' };
-  return days <= 3 ? { tone: 'info', text: `Your next EndeshaPay payment is due in ${days} ${days === 1 ? 'day' : 'days'}.` } : null;
+  const s = org.value?.subscription;
+  const daysTo = (iso: string) => Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
+  if (s?.status === 'TRIALING') {
+    const days = daysTo(s.currentPeriodEnd);
+    if (days > 3) return null;
+    return { tone: 'info', text: days <= 0 ? 'Your free trial ends today. Then each bike is paid for on its own.' : `Your free trial ends in ${days} ${days === 1 ? 'day' : 'days'}.` };
+  }
+  const x = bill.value;
+  if (!x) return null;
+  if (x.olderPlan) {
+    const days = daysTo(x.olderPlan.paidUntil);
+    return days <= 3 ? { tone: 'info', text: `Your ${x.olderPlan.name} plan ends in ${Math.max(0, days)} ${days === 1 ? 'day' : 'days'}. Then you pay per bike.` } : null;
+  }
+  const n = (state: string) => x.bikes.filter((b) => b.state === state).length;
+  const bikes = (k: number) => `${k} ${k === 1 ? 'bike is' : 'bikes are'}`;
+  const [locked, grace, soon] = [n('LOCKED'), n('GRACE'), n('DUE_SOON')];
+  if (locked) return { tone: 'danger', text: `${bikes(locked)} locked until paid for.` };
+  if (grace) return { tone: 'warning', text: `${bikes(grace)} not paid for and will be locked soon.` };
+  if (soon) return { tone: 'info', text: `${soon} ${soon === 1 ? 'bike runs' : 'bikes run'} out in the next 3 days.` };
+  return null;
 });
 const trialDaysLeft = computed(() => {
   const end = org.value?.subscription?.trialEndsAt ?? org.value?.trialEndsAt;
@@ -93,7 +106,9 @@ onMounted(() => {
   // Badges and the plan card show their last-known values from the device cache straight away.
   // Their refresh waits ~2s so it doesn't compete with the page's own data for connections.
   deferred = setTimeout(() => {
-    void loadOrg().catch(() => undefined);
+    void loadOrg()
+      .then(() => (org.value?.usage?.billingEnforced ? loadBill() : undefined))
+      .catch(() => undefined);
     void refreshCounts();
   }, org.value ? 2000 : 0);
   timer = setInterval(() => void refreshCounts(), 60_000);

@@ -13,6 +13,36 @@ const id = computed(() => String(route.params.id));
 const today = todayInTz(auth.timezone);
 
 const bike = useApiQuery(() => api.get<MotorbikeDetail>(`/org/motorbikes/${id.value}`), { watch: [id] });
+
+// Per-bike billing: a bike locked, in its grace days or running out shows how to pay for it.
+const { billing, load: loadBilling, verify, bikeState } = useBilling();
+const checkingPayment = ref(false);
+const payFor = computed(() => {
+  const s = bikeState(id.value);
+  return s && billing.value?.enforced && (s.state === 'LOCKED' || s.state === 'GRACE' || s.state === 'DUE_SOON') ? s : null;
+});
+const paidBadge = computed(() => {
+  const s = bikeState(id.value);
+  return s && billing.value?.enforced && s.state === 'PAID' && s.paidUntil ? `Paid until ${f.date(s.paidUntil)}` : null;
+});
+onMounted(async () => {
+  // Back from Paystack after paying for this bike.
+  const reference = takePaystackReference();
+  if (reference) {
+    checkingPayment.value = true;
+    try {
+      const res = await verify(reference);
+      if (res.status === 'PAID') toast.success('Payment received', 'This bike is paid for. You can give it a rider.');
+      else if (res.status === 'FAILED') toast.error('The payment did not go through', 'Nothing was charged. Try again.');
+      else toast.info('Payment still processing', 'This page updates when Paystack confirms it.');
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      checkingPayment.value = false;
+    }
+  }
+  await loadBilling().catch(() => undefined);
+});
 const m = computed(() => bike.data.value);
 useHead({ title: () => m.value?.registrationNumber ?? 'Motorbike' });
 
@@ -114,6 +144,7 @@ function onMenu(key: string) {
               <div class="mt-2 flex flex-wrap gap-1.5">
                 <BmStatusBadge kind="motorbike" :status="m.status" size="sm" />
                 <BmBadge size="sm">{{ f.label(m.condition) }} condition</BmBadge>
+                <BmBadge v-if="paidBadge" size="sm">{{ paidBadge }}</BmBadge>
               </div>
             </div>
           </div>
@@ -129,6 +160,9 @@ function onMenu(key: string) {
           </div>
         </div>
       </section>
+
+      <p v-if="checkingPayment" role="status" class="mb-5 rounded-card bg-info-bg px-4 py-3 text-body font-semibold text-info">Checking your payment with Paystack…</p>
+      <BikePayCard v-else-if="billing && payFor" :billing="billing" :bike="payFor" class="mb-5" />
 
       <BmTabs v-model="tab" :tabs="tabs" class="mb-5" />
 
