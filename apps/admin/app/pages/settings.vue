@@ -82,8 +82,8 @@ const readOnly = computed(() => !t.canWrite.value);
         <BmCard title="Billing" description="EndeshaPay is free while this is off.">
           <BmCheckbox
             v-model="form.values.billingEnforced"
-            label="Enforce subscriptions"
-            description="When on, trials end after their period, lapsed subscriptions expire, and plans limit how many motorbikes and riders an organisation can add. When off, nothing expires and there are no limits."
+            label="Charge owners per bike"
+            description="When on, owners pay for each bike after their free trial, and pay for every extra bike before adding it. Owners whose trial already ended must pay straight away: give them free days first under Organisations → Price and bikes. When off, EndeshaPay is free and nothing expires."
           />
         </BmCard>
 

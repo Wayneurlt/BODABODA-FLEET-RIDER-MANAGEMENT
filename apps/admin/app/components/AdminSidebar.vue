@@ -18,7 +18,7 @@ const groups = [
     label: 'Billing',
     items: [
       { to: '/subscriptions', label: 'Subscriptions', icon: CreditCard },
-      { to: '/plans', label: 'Plans', icon: Layers },
+      { to: '/plans', label: 'Pricing', icon: Layers },
     ],
   },
   {

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Layers, Pencil, Plus } from 'lucide-vue-next';
+import { Layers, Motorbike, Pencil, Plus } from 'lucide-vue-next';
 import type { PlanDto } from '@endeshapay/shared';
 import { planSchema, updatePlanSchema } from '@endeshapay/validation';
 
-useHead({ title: 'Plans' });
+useHead({ title: 'Pricing' });
 
 const api = useApi();
 const fmt = useFormat();
@@ -26,7 +26,17 @@ async function refresh() {
 }
 onMounted(refresh);
 
-const sorted = computed(() => [...(plans.value ?? [])].sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.sortOrder - b.sortOrder));
+// The per-bike price list every owner pays on. Older tier plans are kept for anyone still on them.
+const perBike = computed(() => plans.value?.find((p) => p.code === 'PER_BIKE') ?? null);
+const sorted = computed(() =>
+  [...(plans.value ?? [])].filter((p) => p.code !== 'PER_BIKE').sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.sortOrder - b.sortOrder),
+);
+const yearlySaving = computed(() => {
+  const p = perBike.value;
+  if (!p) return 0;
+  const m12 = Number(p.monthlyPrice) * 12;
+  return m12 > 0 && Number(p.annualPrice) < m12 ? Math.round((1 - Number(p.annualPrice) / m12) * 100) : 0;
+});
 
 // Drawer
 const editing = ref<PlanDto | null>(null);
@@ -99,11 +109,47 @@ const limit = (n: number | null) => (n === null ? 'Unlimited' : fmt.number(n));
 
 <template>
   <div class="flex flex-col gap-5">
-    <BmPageHeader title="Plans" description="What organisations can subscribe to. Plans in use are deactivated, never deleted.">
-      <template #actions>
-        <BmButton v-if="t.canWrite.value" :icon="Plus" @click="openCreate">New plan</BmButton>
+    <BmPageHeader title="Pricing" description="Owners pay for each bike, monthly or yearly. A new price applies from each owner's next payment." />
+
+    <BmCard v-if="perBike">
+      <template #header>
+        <div class="flex items-center gap-2">
+          <Motorbike :size="20" class="text-brand-600" aria-hidden="true" />
+          <h2 class="text-h3 font-bold">Price per bike</h2>
+        </div>
       </template>
-    </BmPageHeader>
+      <template v-if="t.canWrite.value" #actions>
+        <BmButton variant="secondary" size="sm" :icon="Pencil" @click="openEdit(perBike)">Change prices</BmButton>
+      </template>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div>
+          <p class="bm-eyebrow">Monthly</p>
+          <p class="text-figure font-bold bm-tabular">{{ fmt.money(perBike.monthlyPrice) }}</p>
+          <p class="text-ink-muted">per bike a month</p>
+        </div>
+        <div>
+          <p class="bm-eyebrow">Yearly</p>
+          <p class="text-figure font-bold bm-tabular">{{ fmt.money(perBike.annualPrice) }}</p>
+          <p class="text-ink-muted">per bike a year<template v-if="yearlySaving"> · {{ yearlySaving }}% cheaper</template></p>
+        </div>
+        <div>
+          <p class="bm-eyebrow">Free trial</p>
+          <p class="text-figure font-bold bm-tabular">{{ perBike.trialDays }} days</p>
+          <p class="text-ink-muted">{{ fmt.number(perBike.activeSubscriptions) }} owners on this price</p>
+        </div>
+      </div>
+      <p class="mt-4 border-t border-line pt-4 text-ink-muted">
+        Adding a bike in a paid period costs its share of the period that is left. To give one owner a different price, open the owner and choose <strong>Price and bikes</strong>.
+      </p>
+    </BmCard>
+
+    <div class="flex items-center justify-between gap-3 pt-2">
+      <div>
+        <h2 class="text-h3 font-bold">Older plans</h2>
+        <p class="text-ink-muted">Fixed-price plans, kept for owners still on them. New owners pay per bike.</p>
+      </div>
+      <BmButton v-if="t.canWrite.value" variant="secondary" size="sm" :icon="Plus" @click="openCreate">New plan</BmButton>
+    </div>
 
     <div v-if="loadError" class="bm-card p-5">
       <p>{{ loadError }}</p>
@@ -112,7 +158,7 @@ const limit = (n: number | null) => (n === null ? 'Unlimited' : fmt.number(n));
     <div v-else-if="pending && !plans" class="grid grid-cols-1 [&>*]:min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
       <BmSkeleton v-for="i in 3" :key="i" class="h-56 rounded-card" />
     </div>
-    <BmEmptyState v-else-if="!sorted.length" :icon="Layers" title="No plans yet" description="Create the first plan to start onboarding organisations." />
+    <BmEmptyState v-else-if="!sorted.length" :icon="Layers" title="No older plans" compact />
     <div v-else class="grid grid-cols-1 [&>*]:min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
       <BmCard v-for="p in sorted" :key="p.id" :class="p.isActive ? '' : 'opacity-70'">
         <template #header>
@@ -146,6 +192,13 @@ const limit = (n: number | null) => (n === null ? 'Unlimited' : fmt.number(n));
       <form id="plan-form" class="flex flex-col gap-4" novalidate @submit.prevent="save">
         <p v-if="form.errors._form" role="alert" class="rounded-control bg-danger-bg px-3 py-2 text-danger">{{ form.errors._form }}</p>
         <BmInput v-if="!editing" v-model="createForm.values.code" label="Code" hint="Permanent identifier, e.g. FLEET_50" :error="createForm.errors.code" />
+        <template v-if="editing?.code === 'PER_BIKE'">
+          <BmMoneyInput v-model="form.values.monthlyPrice" label="Price per bike a month" :error="form.errors.monthlyPrice" />
+          <BmMoneyInput v-model="form.values.annualPrice" label="Price per bike a year" hint="Make it less than 12 months to reward paying yearly." :error="form.errors.annualPrice" />
+          <BmInput v-model="fv.trialDays" label="Free trial for new owners (days)" type="number" inputmode="numeric" :error="form.errors.trialDays" />
+          <p class="text-ink-muted">New prices apply from each owner's next payment. What owners already paid for is not changed.</p>
+        </template>
+        <template v-else>
         <BmInput v-model="form.values.name" label="Name" :error="form.errors.name" />
         <BmTextarea v-model="form.values.description" label="Description" :rows="2" :error="form.errors.description" />
         <div class="grid grid-cols-2 gap-3">
@@ -160,6 +213,7 @@ const limit = (n: number | null) => (n === null ? 'Unlimited' : fmt.number(n));
         <p v-if="editing && editing.activeSubscriptions" class="text-warning">
           Price changes apply to new subscriptions and renewals; {{ editing.activeSubscriptions }} current subscriptions keep their amount until renewal.
         </p>
+        </template>
       </form>
       <template #footer>
         <BmButton variant="secondary" @click="open = false">Cancel</BmButton>
