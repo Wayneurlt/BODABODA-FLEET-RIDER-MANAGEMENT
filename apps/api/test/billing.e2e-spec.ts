@@ -164,6 +164,19 @@ describe('Per-bike billing with Paystack', () => {
     expect((await owner.get('/org/billing').expect(200)).body.pricePerBike.monthly).toBe('150.00');
   });
 
+  it('changing only the prices keeps the free trial and the rest of the price list as they are', async () => {
+    const email = `pricing-admin-${Date.now()}@example.com`;
+    await t.prisma.user.create({ data: { email, fullName: 'Admin', passwordHash: await hashPassword('Admin2026pass'), platformRole: 'SUPER_ADMIN' } });
+    const token = await login(t, email, 'Admin2026pass', 'admin');
+    const plan = await t.prisma.subscriptionPlan.findUniqueOrThrow({ where: { code: 'PER_BIKE' } });
+    const patch = (body: object) => request(t.http).patch(`/api/v1/admin/plans/${plan.id}`).set('Authorization', `Bearer ${token}`).send(body).expect(200);
+    await patch({ trialDays: 3 });
+    const res = await patch({ monthlyPrice: '100', annualPrice: '1000' });
+    expect(res.body).toMatchObject({ monthlyPrice: '100.00', annualPrice: '1000.00', trialDays: 3, isActive: true, sortOrder: plan.sortOrder });
+    // Put the price list back for the other tests.
+    await patch({ monthlyPrice: '150', annualPrice: '1500', trialDays: plan.trialDays });
+  });
+
   it('while billing is off there is nothing to pay', async () => {
     await setBillingEnforced(t, false);
     const res = await owner.post('/org/billing/checkout', { kind: 'RENEW', billingCycle: 'ANNUAL', bikes: 5 }).expect(409);

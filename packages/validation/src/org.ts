@@ -110,7 +110,23 @@ export const planSchema = z.object({
   sortOrder: z.coerce.number().int().default(0),
 });
 
-export const updatePlanSchema = planSchema.partial().omit({ code: true });
+/**
+ * A change touches only the fields it names. (planSchema.partial() would still fill in the
+ * defaults, so changing just the prices reset the trial to 14 days and re-activated the plan.)
+ */
+export const updatePlanSchema = z
+  .object({
+    name: requiredText(60, 'Name'),
+    description: optionalText(300),
+    monthlyPrice: nonNegativeMoney,
+    annualPrice: nonNegativeMoney,
+    maxMotorbikes: z.coerce.number().int().min(1).nullable(),
+    maxRiders: z.coerce.number().int().min(1).nullable(),
+    trialDays: z.coerce.number().int().min(0).max(90),
+    isActive: z.boolean(),
+    sortOrder: z.coerce.number().int(),
+  })
+  .partial();
 
 export const assignSubscriptionSchema = z.object({
   planId: id,
