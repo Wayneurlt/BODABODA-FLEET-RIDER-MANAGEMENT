@@ -96,6 +96,8 @@ export const envSchema = z.object({
     .regex(/^([^<>]+<[^<>\s]+@[^<>\s]+>|[^<>\s]+@[^<>\s]+)$/, 'must be an address like EndeshaPay <no-reply@endeshapay.com>')
     .default('EndeshaPay <no-reply@endeshapay.com>'),
   MAIL_REPLY_TO: z.email('must be an e-mail address').optional(),
+  // Owners pay for EndeshaPay online through Paystack. No key = no online payment (the admin records payments by hand).
+  PAYSTACK_SECRET_KEY: z.string().regex(/^sk_(test|live)_\S+$/, 'must be a Paystack secret key (starts with sk_test_ or sk_live_)').optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

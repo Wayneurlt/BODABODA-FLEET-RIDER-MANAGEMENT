@@ -10,6 +10,7 @@ import { AppException, unauthenticated } from '../../common/errors';
 import type { AuthUser, RequestMeta } from '../../common/context';
 import { ClockService, PrismaService } from '../../common/prisma.service';
 import { hashPassword, OrgFactoryService, verifyPassword } from '../../services/org-factory.service';
+import { PER_BIKE_PLAN } from '../../services/plan-limits.service';
 import { MessagingService } from '../messaging/messaging.service';
 import { appUrl } from '../messaging/links';
 import { email as emailText, sms as smsText } from '../messaging/templates';
@@ -92,7 +93,10 @@ export class AuthService {
 
   async registerOwner(input: z.output<typeof registerOwnerSchema>, meta: RequestMeta): Promise<IssuedTokens> {
     const passwordHash = await hashPassword(input.password);
-    const plan = await this.prisma.subscriptionPlan.findUnique({ where: { code: 'STARTER' } });
+    // New owners start a free trial on the per-bike plan (older databases: the Starter plan).
+    const plan =
+      (await this.prisma.subscriptionPlan.findFirst({ where: { code: PER_BIKE_PLAN, isActive: true } })) ??
+      (await this.prisma.subscriptionPlan.findUnique({ where: { code: 'STARTER' } }));
     const { owner } = await this.prisma.tx((tx) =>
       this.orgs.create(tx, {
         name: input.organizationName,

@@ -5,6 +5,7 @@ import type { BillingCycle, SubscriptionPlan } from '@endeshapay/database';
 import { slugify } from '@endeshapay/shared';
 import { AppException, conflict } from '../common/errors';
 import { ClockService, type Tx } from '../common/prisma.service';
+import { PER_BIKE_PLAN } from './plan-limits.service';
 
 const ARGON = { memoryCost: 19_456, timeCost: 2, parallelism: 1 } as const;
 
@@ -113,7 +114,8 @@ export class OrgFactoryService {
           planId: input.plan.id,
           status: trialing ? 'TRIALING' : 'ACTIVE',
           billingCycle: cycle,
-          amount: cycle === 'ANNUAL' ? input.plan.annualPrice : input.plan.monthlyPrice,
+          // Per bike: nothing is owed until bikes are paid for after the trial.
+          amount: input.plan.code === PER_BIKE_PLAN ? 0 : cycle === 'ANNUAL' ? input.plan.annualPrice : input.plan.monthlyPrice,
           currency: input.plan.currency,
           currentPeriodStart: now,
           currentPeriodEnd: periodEnd,

@@ -153,7 +153,8 @@ describe('permissions', () => {
     expect(res.body.error.code).toBe('SUBSCRIPTION_INACTIVE');
 
     // A paid subscription within its grace week still works; past it, it does not.
-    await t.prisma.subscription.updateMany({ where: { organizationId: lapsed.orgId }, data: { status: 'PAST_DUE' } });
+    // (Per-bike plan: the lapsed period had bikes paid for.)
+    await t.prisma.subscription.updateMany({ where: { organizationId: lapsed.orgId }, data: { status: 'PAST_DUE', bikes: 5 } });
     await lapsed.post('/org/motorbikes', { registrationNumber: 'KMZY 002Z', make: 'TVS', model: 'HLX' }).expect(201);
     await t.prisma.subscription.updateMany({ where: { organizationId: lapsed.orgId }, data: { status: 'EXPIRED' } });
     await lapsed.post('/org/motorbikes', { registrationNumber: 'KMZY 003Z', make: 'TVS', model: 'HLX' }).expect(402);

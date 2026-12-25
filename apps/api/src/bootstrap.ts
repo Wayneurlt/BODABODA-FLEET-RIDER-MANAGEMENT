@@ -9,7 +9,8 @@ import { env } from './config/env';
 /** Builds the configured HTTP app. Shared by main.ts and the e2e tests so both run the same stack. */
 export async function createApp(opts: { logger?: false } = {}): Promise<INestApplication> {
   const config = env();
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: opts.logger, bufferLogs: false });
+  // rawBody: Paystack's webhook signature is checked against the exact bytes it sent.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: opts.logger, bufferLogs: false, rawBody: true });
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.setGlobalPrefix('api/v1', {

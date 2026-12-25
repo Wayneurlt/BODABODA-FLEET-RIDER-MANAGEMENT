@@ -11,6 +11,8 @@ import { CoreModule } from './common/prisma.service';
 import { RequestIdMiddleware } from './common/request-id.middleware';
 import { AdminController } from './modules/admin/admin.controller';
 import { MessagingController } from './modules/messaging/messaging.controller';
+import { BillingController, PaystackWebhookController } from './modules/billing/billing.controller';
+import { BillingService } from './modules/billing/billing.service';
 import { AdminService } from './modules/admin/admin.service';
 import { AssignmentsService } from './modules/assignments/assignments.service';
 import { AttendanceService } from './modules/attendance/attendance.service';
@@ -80,6 +82,7 @@ export const DOMAIN_PROVIDERS = [
   ReportsService,
   MeService,
   AdminService,
+  BillingService,
   TrackingService,
   JobsService,
 ];
@@ -118,6 +121,8 @@ export const DOMAIN_PROVIDERS = [
     PushController,
     AdminController,
     MessagingController,
+    BillingController,
+    PaystackWebhookController,
   ],
   providers: [
     ...DOMAIN_PROVIDERS,
