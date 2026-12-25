@@ -80,8 +80,8 @@ export const envSchema = z.object({
   // SMS through SMS Leopard (used when both are set). Dashboard → API keys.
   SMSLEOPARD_API_KEY: z.string().optional(),
   SMSLEOPARD_API_SECRET: z.string().optional(),
-  // The approved sender name; SMS_Leopard is their shared test sender until yours is approved.
-  SMSLEOPARD_SENDER_ID: z.string().regex(/^[A-Za-z0-9_ .-]{1,11}$/, 'must be the sender ID shown in SMS Leopard (up to 11 letters or digits)').default('SMS_Leopard'),
+  // The approved sender name; SMS_TEST is their shared sender until yours is approved.
+  SMSLEOPARD_SENDER_ID: z.string().regex(/^[A-Za-z0-9_ .-]{1,11}$/, 'must be the sender ID shown in SMS Leopard (up to 11 letters or digits)').default('SMS_TEST'),
   // Or SMS through textbee (sends from your own Android phone). No key = no texts; everything else works.
   TEXTBEE_API_KEY: z.string().optional(),
   // Which phone sends, when the account has more than one. Blank = textbee's default device.

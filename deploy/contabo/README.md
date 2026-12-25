@@ -179,7 +179,7 @@ channel is off until its key is in `.env`; nothing else depends on them.
 1. At app.smsleopard.com → API keys, create a **live** key (sandbox keys send nothing). Copy the key
    and the secret: the secret is shown only once.
 2. Put them in `.env` as `SMSLEOPARD_API_KEY` and `SMSLEOPARD_API_SECRET`. Texts go out as
-   `SMS_Leopard` until your own sender name is approved; then set `SMSLEOPARD_SENDER_ID`.
+   `SMS_TEST` until your own sender name is approved; then set `SMSLEOPARD_SENDER_ID`.
 3. Top up credit in the SMS Leopard dashboard.
 
 **Or SMS with textbee** (sends from an Android phone you own; no sender-ID paperwork):

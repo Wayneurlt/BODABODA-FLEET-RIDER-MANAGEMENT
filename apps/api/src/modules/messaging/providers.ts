@@ -45,7 +45,7 @@ async function failure(provider: string, res: Response): Promise<Error> {
  * SMS Leopard (smsleopard.com): a Kenyan SMS gateway, about KES 0.90 a text on Safaricom.
  * POST /v1/sms/send with HTTP Basic (API key : secret). Answers 201 with one entry per recipient;
  * only a "queued" recipient is actually sent. Until a sender ID of your own is approved, the
- * shared test sender is SMS_Leopard.
+ * shared sender is SMS_TEST (SMS_Leopard is refused).
  */
 export class SmsLeopardSms implements SmsProvider {
   readonly name = 'smsleopard';

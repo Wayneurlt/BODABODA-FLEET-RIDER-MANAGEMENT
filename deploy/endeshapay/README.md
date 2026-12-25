@@ -100,7 +100,7 @@ is in `/srv/bodamanager/.env`; nothing else depends on them. Add, then restart t
 
     SMSLEOPARD_API_KEY=...     # app.smsleopard.com/api-keys → Create API Key (live, not sandbox)
     SMSLEOPARD_API_SECRET=...  # shown once when the key is created
-    SMSLEOPARD_SENDER_ID=SMS_Leopard   # change to your own sender name once SMS Leopard approves it
+    SMSLEOPARD_SENDER_ID=SMS_TEST   # change to your own sender name once SMS Leopard approves it
     # (or TEXTBEE_API_KEY / TEXTBEE_DEVICE_ID to send from an Android phone instead)
     RESEND_API_KEY=re_...      # resend.com → API Keys, after verifying endeshapay.com under Domains
     MAIL_FROM=EndeshaPay <no-reply@endeshapay.com>
