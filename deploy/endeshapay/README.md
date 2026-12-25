@@ -93,6 +93,21 @@ Phone notifications (Web Push) are on when `/srv/bodamanager/.env` has `VAPID_PU
 Keep the pair forever: changing it silently ends every phone's subscription (people have to
 turn alerts on again). iPhones get push only from the app added to the Home Screen (iOS 16.4+).
 
+## Texts (SMS) and e-mails
+
+Reset codes, a new rider's login and optional payment reminders. Each channel is off until its key
+is in `/srv/bodamanager/.env`; nothing else depends on them. Add, then restart the API:
+
+    TEXTBEE_API_KEY=...        # textbee.dev dashboard → API keys
+    TEXTBEE_DEVICE_ID=...      # textbee.dev dashboard → Devices (the linked Android phone)
+    RESEND_API_KEY=re_...      # resend.com → API Keys, after verifying endeshapay.com under Domains
+    MAIL_FROM=EndeshaPay <no-reply@endeshapay.com>
+
+Links in messages default to app./rider./admin.endeshapay.com (override with `OWNER_APP_URL`,
+`RIDER_APP_URL`, `ADMIN_APP_URL`). The textbee phone needs its own SIM with an SMS bundle and
+must stay charged and online. Check both channels and send a test from the admin console →
+**Texts & emails**. Step-by-step: deploy/contabo/README.md §12.
+
 ## Rules for the shared server
 
 - Never publish ports from our containers: 80/443 belong to the book store's nginx.

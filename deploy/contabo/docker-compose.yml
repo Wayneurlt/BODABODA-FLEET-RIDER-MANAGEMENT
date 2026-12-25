@@ -15,6 +15,10 @@ services:
       COOKIE_SECURE: "true"
       STORAGE_DRIVER: local
       STORAGE_LOCAL_DIR: /data/storage
+      # Links in texts and e-mails (reset links, "get the app") use the domains above.
+      OWNER_APP_URL: https://${OWNER_DOMAIN}
+      RIDER_APP_URL: https://${RIDER_DOMAIN}
+      ADMIN_APP_URL: https://${ADMIN_DOMAIN}
     volumes:
       # Receipts, photos and documents. Owned by uid 10001 (the API's non-root user); back it up.
       - /srv/bodamanager/storage:/data/storage

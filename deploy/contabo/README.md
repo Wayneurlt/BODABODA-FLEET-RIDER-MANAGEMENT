@@ -170,7 +170,30 @@ cd deploy/contabo && docker compose up -d --build
 
 Caddy serves the new front-end files immediately; `index.html` and `sw.js` are never cached, so phones pick up the new version on their next visit.
 
-## 12. Backups and monitoring
+## 12. Texts (SMS) and e-mails
+
+Password reset codes, a new rider's login and (if an owner turns it on) payment reminders. Each
+channel is off until its key is in `.env`; nothing else depends on them.
+
+**SMS with textbee** (sends from an Android phone you own; no sender-ID paperwork):
+1. Use a spare Android phone with its **own Safaricom SIM** and an SMS bundle. Keep it charged,
+   on Wi-Fi or data, somewhere safe. If it is off, texts wait and reset codes arrive late.
+2. Sign up at textbee.dev, install the textbee app on the phone and link it (the dashboard shows a QR code).
+3. In the dashboard: create an API key, and copy the phone's id from **Devices**.
+4. Put them in `.env` as `TEXTBEE_API_KEY` and `TEXTBEE_DEVICE_ID`.
+
+Keep it to account messages. Bulk marketing from a personal line can get the SIM blocked.
+
+**E-mail with Resend:**
+1. Sign up at resend.com, add your domain under **Domains** and create the DNS records it lists
+   at your DNS provider. Wait until Resend shows the domain as verified.
+2. Create an API key (sending access is enough) and put it in `.env` as `RESEND_API_KEY`.
+3. Set `MAIL_FROM` to an address on that domain, e.g. `EndeshaPay <no-reply@your-domain>`.
+
+Then restart the API (`docker compose up -d api`), open the admin console → **Texts & emails**,
+check both show **On**, and send yourself a test of each. Failures are listed on the same page.
+
+## 13. Backups and monitoring
 
 - **Database:** Neon keeps point-in-time history (check the retention for your plan in the Neon console).
 - **Uploads:** back up `/srv/bodamanager/storage` daily, for example with Contabo's *Snapshots* or a nightly `rsync`/`restic` to another machine. Without this, a lost VPS means lost receipts.
