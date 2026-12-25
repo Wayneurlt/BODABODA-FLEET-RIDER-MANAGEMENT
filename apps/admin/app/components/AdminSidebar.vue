@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Building2, CreditCard, LayoutDashboard, Layers, ScrollText, Settings, ShieldAlert, Users } from 'lucide-vue-next';
+import { Building2, CreditCard, LayoutDashboard, Layers, MessageSquareText, ScrollText, Settings, ShieldAlert, Users } from 'lucide-vue-next';
 
 /** Console navigation on the shared BmSidebar (fixed aside on laptops, drawer on phones). */
 defineEmits<{ navigate: [] }>();
@@ -28,7 +28,13 @@ const groups = [
       { to: '/security', label: 'Security events', icon: ShieldAlert },
     ],
   },
-  { label: 'System', items: [{ to: '/settings', label: 'Settings', icon: Settings }] },
+  {
+    label: 'System',
+    items: [
+      { to: '/messages', label: 'Texts & emails', icon: MessageSquareText },
+      { to: '/settings', label: 'Settings', icon: Settings },
+    ],
+  },
 ];
 const roleLabel = computed(() => (auth.role === 'SUPER_ADMIN' ? 'Super admin' : auth.role === 'SUPPORT' ? 'Support · read-only' : 'Staff'));
 </script>
