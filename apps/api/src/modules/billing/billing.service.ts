@@ -1,8 +1,17 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import type { z } from 'zod';
-import type { BillingCycle, Subscription, SubscriptionPlan } from '@endeshapay/database';
-import { fromCents, toCents, type BillingCheckoutResult, type BillingOverview, type BillingVerifyResult, type SubscriptionPaymentDto } from '@endeshapay/shared';
+import type { BillingCycle, SubscriptionPlan } from '@endeshapay/database';
+import {
+  fromCents,
+  toCents,
+  type BikeBillingState,
+  type BillingBike,
+  type BillingCheckoutResult,
+  type BillingOverview,
+  type BillingVerifyResult,
+  type SubscriptionPaymentDto,
+} from '@endeshapay/shared';
 import type { billingCheckoutSchema } from '@endeshapay/validation';
 import type { TenantContext } from '../../common/context';
 import { AppException, notFound } from '../../common/errors';
@@ -12,19 +21,70 @@ import { ClockService, PrismaService, type Db } from '../../common/prisma.servic
 import { env } from '../../config/env';
 import { NotificationService } from '../../services/notification.service';
 import { addCycle } from '../../services/org-factory.service';
-import { billableBikesWhere, PAST_DUE_GRACE_DAYS, PER_BIKE_PLAN, perBikePrices, proratedCents, subscriptionLive } from '../../services/plan-limits.service';
+import {
+  BIKE_GRACE_DAYS,
+  bikeBillingState,
+  bikeGraceEnds,
+  billableBikesWhere,
+  PER_BIKE_PLAN,
+  perBikePrices,
+  PlanLimitsService,
+  subscriptionLive,
+} from '../../services/plan-limits.service';
 import { paystackInitialize, PaystackError, paystackSignatureValid, paystackVerify, type PaystackTransaction } from './paystack';
 
-const DAY_MS = 86_400_000;
-type SubWithPlan = Subscription & { plan: SubscriptionPlan };
+/** Which bikes show first: those that need paying, then by the date they run out. */
+const STATE_ORDER: Record<BikeBillingState, number> = { LOCKED: 0, GRACE: 1, DUE_SOON: 2, TRIAL: 3, PAID: 4 };
+
+/**
+ * Gives each bike one more month (or year), from its own date: from the day its paid time ends if
+ * that is still ahead, else from now. In the free trial the time starts when the trial ends, so no
+ * free day is lost. Returns the earliest start and the latest end, for the payment record.
+ */
+export async function extendBikes(
+  db: Db,
+  organizationId: string,
+  motorbikeIds: string[],
+  cycle: BillingCycle,
+  now: Date,
+  trialEndsAt: Date | null,
+): Promise<{ start: Date; end: Date; count: number }> {
+  const bikes = await db.motorbike.findMany({ where: { organizationId, id: { in: motorbikeIds } }, select: { id: true, paidUntil: true } });
+  let start: Date | null = null;
+  let end: Date | null = null;
+  for (const b of bikes) {
+    let from = now;
+    if (trialEndsAt && trialEndsAt > from) from = trialEndsAt;
+    if (b.paidUntil && b.paidUntil > from) from = b.paidUntil;
+    const until = addCycle(from, cycle);
+    await db.motorbike.update({ where: { id: b.id }, data: { paidUntil: until } });
+    if (!start || from < start) start = from;
+    if (!end || until > end) end = until;
+  }
+  return { start: start ?? now, end: end ?? now, count: bikes.length };
+}
+
+/** The `count` bikes that run out first (never paid for first): what a payment for N bikes covers. */
+export async function bikesRunningOutFirst(db: Db, organizationId: string, count: number): Promise<string[]> {
+  if (count <= 0) return [];
+  const rows = await db.motorbike.findMany({
+    where: billableBikesWhere(organizationId),
+    orderBy: [{ paidUntil: { sort: 'asc', nulls: 'first' } }, { createdAt: 'asc' }],
+    take: count,
+    select: { id: true },
+  });
+  return rows.map((r) => r.id);
+}
 
 /**
  * Per-bike billing, paid online through Paystack.
  *
- * Owners pay a price per bike, monthly or yearly. After the free trial they pay for the bikes they
- * have (RENEW). In a paid period, every new bike beyond those paid for is paid for first, for the
- * rest of the period (ADD_BIKES). A payment is applied once, when Paystack confirms it: from the
- * owner's browser coming back (verify) or from Paystack's webhook, whichever is first.
+ * Each bike is paid for on its own, a month or a year at a time, from the day it is paid for: a
+ * bike paid for on 11 December runs to 11 January. The owner pays for a new bike when adding it,
+ * and pays again for whichever bikes they choose, as many at once as they like. A bike whose time
+ * has run out keeps working for a few grace days, then is locked: no rider, no payments. A payment
+ * is applied once, when Paystack confirms it: from the owner's browser coming back (verify) or
+ * from Paystack's webhook, whichever is first.
  */
 @Injectable()
 export class BillingService {
@@ -35,6 +95,7 @@ export class BillingService {
     private readonly clock: ClockService,
     private readonly settings: PlatformSettingsCache,
     private readonly notifications: NotificationService,
+    private readonly limits: PlanLimitsService,
   ) {}
 
   private get secret(): string | undefined {
@@ -53,41 +114,44 @@ export class BillingService {
   }
 
   /** Prices for this owner: their special price where the admin set one, else the per-bike plan's. */
-  private async prices(db: Db, sub: SubWithPlan | null) {
+  private async prices(db: Db, sub: Awaited<ReturnType<BillingService['latest']>>) {
     const plan = sub?.plan.code === PER_BIKE_PLAN ? sub.plan : await this.perBikePlan(db);
     return { ...perBikePrices(sub, plan), currency: plan.currency };
   }
 
   async overview(organizationId: string, db: Db = this.prisma): Promise<BillingOverview> {
-    const now = this.clock.now();
-    const [sub, bikesInUse, platform, payments] = await Promise.all([
+    const [sub, rows, platform, payments, context] = await Promise.all([
       this.latest(db, organizationId),
-      db.motorbike.count({ where: billableBikesWhere(organizationId) }),
+      db.motorbike.findMany({
+        where: billableBikesWhere(organizationId),
+        select: { id: true, registrationNumber: true, make: true, model: true, paidUntil: true },
+        orderBy: { registrationNumber: 'asc' },
+      }),
       this.settings.get(),
       db.subscriptionPayment.findMany({ where: { organizationId }, orderBy: { paidAt: 'desc' }, take: 24 }),
+      this.limits.bikeContext(db, organizationId),
     ]);
     const price = await this.prices(db, sub);
-    const enforced = platform.billingEnforced;
-    const perBike = sub?.plan.code === PER_BIKE_PLAN;
-    const live = !!sub && subscriptionLive(sub, now);
-    const paidPeriod = !!sub && (sub.status === 'ACTIVE' || sub.status === 'PAST_DUE') && sub.currentPeriodEnd > now;
-    const trial = !!sub && sub.status === 'TRIALING' && live;
-    const bikesPaid = perBike && sub.status !== 'TRIALING' ? sub.bikes : 0;
-    const unit = sub?.billingCycle === 'ANNUAL' ? price.annual : price.monthly;
+    const bikes: BillingBike[] = rows
+      .map((b) => {
+        const state = bikeBillingState(b.paidUntil, context);
+        return { id: b.id, registrationNumber: b.registrationNumber, make: b.make, model: b.model, paidUntil: isoOrNull(b.paidUntil), graceEndsAt: isoOrNull(bikeGraceEnds(b.paidUntil, state)), state };
+      })
+      .sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || (a.paidUntil ?? '').localeCompare(b.paidUntil ?? '') || a.registrationNumber.localeCompare(b.registrationNumber));
+    const olderPlanLive = !!sub && sub.plan.code !== PER_BIKE_PLAN && sub.status !== 'TRIALING' && subscriptionLive(sub, context.now);
     return {
-      enforced,
+      enforced: platform.billingEnforced,
       onlinePayments: !!this.secret,
-      status: sub?.status ?? 'NONE',
-      billingCycle: sub?.billingCycle ?? 'MONTHLY',
+      perBike: context.perBike,
+      trial: context.trial,
+      trialEndsAt: isoOrNull(context.trialEndsAt),
+      olderPlan: olderPlanLive ? { name: sub.plan.name, paidUntil: iso(sub.currentPeriodEnd) } : null,
       currency: price.currency,
-      currentPeriodEnd: isoOrNull(sub?.currentPeriodEnd),
-      trialEndsAt: isoOrNull(sub?.trialEndsAt),
-      graceEndsAt: sub && (sub.status === 'ACTIVE' || sub.status === 'PAST_DUE') ? iso(new Date(sub.currentPeriodEnd.getTime() + PAST_DUE_GRACE_DAYS * DAY_MS)) : null,
-      bikesPaid,
-      bikesInUse,
-      canAddBikeFree: !enforced || trial || (live && !perBike) || (live && perBike && bikesInUse < bikesPaid),
       pricePerBike: { monthly: fromCents(price.monthly), annual: fromCents(price.annual) },
-      addBikePrice: paidPeriod && perBike ? fromCents(proratedCents(unit, sub.billingCycle, now, sub.currentPeriodEnd)) : null,
+      customPrice: price.custom,
+      graceDays: BIKE_GRACE_DAYS,
+      bikes,
+      needsPayment: bikes.filter((b) => b.state === 'LOCKED' || b.state === 'GRACE' || b.state === 'DUE_SOON').length,
       payments: payments.map(paymentDto),
     };
   }
@@ -99,52 +163,29 @@ export class BillingService {
       throw new AppException('CONFLICT', 'EndeshaPay is free right now. There is nothing to pay.', HttpStatus.CONFLICT);
     }
     const now = this.clock.now();
-    const [user, org, bikesInUse] = await Promise.all([
+    const [user, org, bikes] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({ where: { id: ctx.userId }, select: { email: true, phone: true } }),
       this.prisma.organization.findUniqueOrThrow({ where: { id: ctx.organizationId }, select: { email: true, name: true } }),
-      this.prisma.motorbike.count({ where: billableBikesWhere(ctx.organizationId) }),
+      this.prisma.motorbike.findMany({ where: { ...billableBikesWhere(ctx.organizationId), id: { in: input.motorbikeIds } }, select: { id: true, registrationNumber: true } }),
     ]);
+    if (bikes.length !== input.motorbikeIds.length) throw notFound('Motorbike');
 
-    // Every owner has a subscription from sign-up; an organisation made without one gets an ended one to pay on.
+    // Every owner has a subscription from sign-up; an organisation made without one gets one to pay on.
     let sub = await this.latest(this.prisma, ctx.organizationId);
+    if (sub && sub.plan.code !== PER_BIKE_PLAN && sub.status !== 'TRIALING' && subscriptionLive(sub, now)) {
+      const until = sub.currentPeriodEnd.toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Nairobi' });
+      throw new AppException('CONFLICT', `Your ${sub.plan.name} plan is paid until ${until}. You pay per bike after that.`, HttpStatus.CONFLICT);
+    }
     if (!sub) {
       const plan = await this.perBikePlan(this.prisma);
       sub = await this.prisma.subscription.create({
-        data: { organizationId: ctx.organizationId, planId: plan.id, status: 'EXPIRED', billingCycle: 'MONTHLY', amount: 0, currency: plan.currency, currentPeriodStart: now, currentPeriodEnd: now, createdAt: now },
+        data: { organizationId: ctx.organizationId, planId: plan.id, status: 'ACTIVE', billingCycle: 'MONTHLY', amount: 0, currency: plan.currency, currentPeriodStart: now, currentPeriodEnd: now, createdAt: now },
         include: { plan: true },
       });
     }
     const price = await this.prices(this.prisma, sub);
-
-    let cycle: BillingCycle;
-    let unit: number;
-    let amount: number;
-    if (input.kind === 'RENEW') {
-      if (input.bikes < bikesInUse) {
-        throw new AppException('VALIDATION_FAILED', `You have ${bikesInUse} bikes. Pay for at least ${bikesInUse}.`, HttpStatus.BAD_REQUEST, {
-          fields: { bikes: `Pay for at least ${bikesInUse} bikes` },
-        });
-      }
-      // Paying early for the next period: the bike count changes now, so more bikes than are paid
-      // for would be free until then. Extra bikes are added (and paid for) first.
-      const inPaidPerBikePeriod = sub.plan.code === PER_BIKE_PLAN && (sub.status === 'ACTIVE' || sub.status === 'PAST_DUE') && sub.currentPeriodEnd > now;
-      if (inPaidPerBikePeriod && input.bikes > sub.bikes) {
-        throw new AppException('VALIDATION_FAILED', `You pay for ${sub.bikes} bikes until your next payment. Add the extra bikes first, then pay ahead.`, HttpStatus.BAD_REQUEST, {
-          fields: { bikes: `At most ${sub.bikes} bikes. Use Add more bikes for more.` },
-        });
-      }
-      cycle = input.billingCycle;
-      unit = cycle === 'ANNUAL' ? price.annual : price.monthly;
-      amount = unit * input.bikes;
-    } else {
-      const paidPeriod = sub.plan.code === PER_BIKE_PLAN && (sub.status === 'ACTIVE' || sub.status === 'PAST_DUE') && sub.currentPeriodEnd > now;
-      if (!paidPeriod) {
-        throw new AppException('INVALID_TRANSITION', 'Pay for your bikes first. Then you can add more.', HttpStatus.CONFLICT);
-      }
-      cycle = sub.billingCycle;
-      unit = cycle === 'ANNUAL' ? price.annual : price.monthly;
-      amount = proratedCents(unit, cycle, now, sub.currentPeriodEnd, input.bikes);
-    }
+    const unit = input.billingCycle === 'ANNUAL' ? price.annual : price.monthly;
+    const amount = unit * bikes.length;
     if (amount <= 0) throw new AppException('CONFLICT', 'There is nothing to pay. Contact EndeshaPay if this looks wrong.', HttpStatus.CONFLICT);
 
     const reference = `EP-${randomBytes(12).toString('base64url')}`;
@@ -153,9 +194,10 @@ export class BillingService {
         organizationId: ctx.organizationId,
         subscriptionId: sub.id,
         reference,
-        kind: input.kind,
-        billingCycle: cycle,
-        bikes: input.bikes,
+        kind: 'BIKES',
+        billingCycle: input.billingCycle,
+        bikes: bikes.length,
+        motorbikeIds: input.motorbikeIds,
         unitPrice: fromCents(unit),
         amount: fromCents(amount),
         currency: price.currency,
@@ -165,7 +207,7 @@ export class BillingService {
     });
 
     const owner = env().OWNER_APP_URL;
-    const back = input.returnTo === 'add-bike' ? `${owner}/motorbikes/new` : `${owner}/billing`;
+    const back = input.returnTo === 'bike' && input.motorbikeIds.length === 1 ? `${owner}/motorbikes/${input.motorbikeIds[0]}` : `${owner}/billing`;
     try {
       const page = await paystackInitialize(secret, {
         // Paystack needs an e-mail. Owners without one get an address on our domain that only labels the payment.
@@ -177,12 +219,11 @@ export class BillingService {
         metadata: {
           checkoutId: checkout.id,
           organizationId: ctx.organizationId,
-          kind: input.kind,
-          bikes: input.bikes,
+          bikes: bikes.length,
           cancel_action: back,
           custom_fields: [
             { display_name: 'Fleet', variable_name: 'fleet', value: org.name },
-            { display_name: 'Bikes', variable_name: 'bikes', value: String(input.bikes) },
+            { display_name: 'Bikes', variable_name: 'bikes', value: bikes.length <= 5 ? bikes.map((b) => b.registrationNumber).join(', ') : `${bikes.length} bikes` },
           ],
         },
       });
@@ -198,8 +239,8 @@ export class BillingService {
   async verify(ctx: TenantContext, reference: string): Promise<BillingVerifyResult> {
     const checkout = await this.prisma.billingCheckout.findUnique({ where: { reference } });
     if (!checkout || checkout.organizationId !== ctx.organizationId) throw notFound('Payment');
-    const kind = checkout.kind as BillingVerifyResult['kind'];
-    if (checkout.status === 'PAID') return { status: 'PAID', kind, billing: await this.overview(ctx.organizationId) };
+    const motorbikeIds = checkout.motorbikeIds;
+    if (checkout.status === 'PAID') return { status: 'PAID', motorbikeIds, billing: await this.overview(ctx.organizationId) };
     const secret = this.secret;
     if (!secret) throw new AppException('PAYMENT_PROVIDER_UNAVAILABLE', 'Paying online is not set up.', HttpStatus.SERVICE_UNAVAILABLE);
     let tx: PaystackTransaction;
@@ -208,10 +249,10 @@ export class BillingService {
     } catch (err) {
       this.logger.warn(`Paystack verify failed for ${reference}: ${(err as Error).message}`);
       // The webhook still applies it. Tell the owner to wait rather than fail.
-      return { status: 'PENDING', kind, billing: await this.overview(ctx.organizationId) };
+      return { status: 'PENDING', motorbikeIds, billing: await this.overview(ctx.organizationId) };
     }
     const status = await this.settle(checkout.id, tx);
-    return { status, kind, billing: await this.overview(ctx.organizationId) };
+    return { status, motorbikeIds, billing: await this.overview(ctx.organizationId) };
   }
 
   /** Paystack's webhook. Only charge.success matters; the payment is re-checked with Paystack before it counts. */
@@ -259,40 +300,15 @@ export class BillingService {
       const now = this.clock.now();
       const paidAt = tx.paidAt ?? now;
       const plan = sub.plan.code === PER_BIKE_PLAN ? sub.plan : await this.perBikePlan(db);
-      let periodStart: Date;
-      let periodEnd: Date;
-      let bikes: number;
-      if (checkout.kind === 'RENEW') {
-        // Paid early: the new period follows the current per-bike period (or the trial). Paid late,
-        // or moving over from an older plan: it starts now. (Following an older plan's paid time
-        // pushed the end a year out, and then an extra bike cost a year of the monthly price.)
-        const fromOlderPaidPlan = sub.plan.code !== PER_BIKE_PLAN && sub.status !== 'TRIALING';
-        const carryOn = !fromOlderPaidPlan && sub.status !== 'EXPIRED' && sub.status !== 'CANCELLED' && sub.currentPeriodEnd > now;
-        periodStart = carryOn ? sub.currentPeriodEnd : now;
-        periodEnd = addCycle(periodStart, checkout.billingCycle);
-        bikes = checkout.bikes;
-        await db.subscription.update({
-          where: { id: sub.id },
-          data: {
-            planId: plan.id,
-            status: 'ACTIVE',
-            billingCycle: checkout.billingCycle,
-            bikes,
-            amount: fromCents(toCents(checkout.unitPrice) * bikes),
-            currency: checkout.currency,
-            currentPeriodEnd: periodEnd,
-            ...(carryOn && sub.status !== 'TRIALING' ? {} : { currentPeriodStart: periodStart }),
-          },
-        });
-      } else {
-        periodStart = now;
-        periodEnd = sub.currentPeriodEnd;
-        bikes = sub.bikes + checkout.bikes;
-        await db.subscription.update({
-          where: { id: sub.id },
-          data: { bikes, amount: fromCents(toCents(sub.amount) + toCents(checkout.unitPrice) * checkout.bikes) },
-        });
-      }
+      const trialing = sub.status === 'TRIALING' && sub.currentPeriodEnd > now;
+      // Payments started before bikes were paid for one by one carry no bike list: they cover the bikes running out first.
+      const ids = checkout.motorbikeIds.length ? checkout.motorbikeIds : await bikesRunningOutFirst(db, checkout.organizationId, checkout.bikes);
+      const period = await extendBikes(db, checkout.organizationId, ids, checkout.billingCycle, now, trialing ? sub.currentPeriodEnd : null);
+      await db.subscription.update({
+        where: { id: sub.id },
+        // On the per-bike price the business itself never runs out; only bikes do.
+        data: { planId: plan.id, billingCycle: checkout.billingCycle, ...(trialing ? {} : { status: 'ACTIVE' }) },
+      });
       await db.subscriptionPayment.create({
         data: {
           subscriptionId: sub.id,
@@ -302,33 +318,39 @@ export class BillingService {
           method: tx.channel === 'mobile_money' ? 'MPESA' : 'OTHER',
           reference: checkout.reference,
           paidAt,
-          periodStart,
-          periodEnd,
+          periodStart: period.start,
+          periodEnd: period.end,
           recordedById: checkout.createdById,
           provider: 'paystack',
-          bikes: checkout.bikes,
+          bikes: period.count,
           createdAt: now,
         },
       });
       await db.organization.updateMany({ where: { id: checkout.organizationId, status: 'TRIAL' }, data: { status: 'ACTIVE' } });
-      return { checkout, periodEnd, bikes };
+      const bikes = await db.motorbike.findMany({ where: { id: { in: ids } }, select: { registrationNumber: true, paidUntil: true }, orderBy: { paidUntil: 'asc' } });
+      return { checkout, bikes };
     });
 
     if (result === 'MISMATCH') return 'FAILED';
     if (result) {
-      const { checkout, periodEnd, bikes } = result;
-      const until = periodEnd.toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Nairobi' });
+      const { checkout, bikes } = result;
+      const date = (d: Date | null) => (d ? d.toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Nairobi' }) : '');
+      const first = bikes[0];
+      const body =
+        bikes.length === 1 && first
+          ? `${first.registrationNumber} is paid until ${date(first.paidUntil)}. Thank you.`
+          : `${bikes.length} bikes paid for. The first runs out on ${date(first?.paidUntil ?? null)}. Thank you.`;
       const managers = await this.notifications.managersOf(checkout.organizationId);
       await this.notifications.notify({
         organizationId: checkout.organizationId,
         userIds: managers,
         type: 'BILLING_PAYMENT_RECEIVED',
         title: `Payment received: ${checkout.currency} ${Number(money(checkout.amount)).toLocaleString('en-KE')}`,
-        body: checkout.kind === 'RENEW' ? `${bikes} ${bikes === 1 ? 'bike' : 'bikes'} paid until ${until}. Thank you.` : `You can now add ${checkout.bikes === 1 ? 'one more bike' : `${checkout.bikes} more bikes`}. ${bikes} bikes paid until ${until}.`,
+        body,
         entityType: 'Billing',
         entityId: checkout.id,
       });
-      this.logger.log(`Paystack payment ${checkout.reference} applied (${checkout.kind}, ${checkout.bikes} bikes)`);
+      this.logger.log(`Paystack payment ${checkout.reference} applied (${bikes.length} bikes, ${checkout.billingCycle})`);
     }
     return 'PAID';
   }

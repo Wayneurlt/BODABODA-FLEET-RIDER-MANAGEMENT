@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { fromCents, toCents, type Cents, type SubscriptionSummary } from '@endeshapay/shared';
+import { fromCents, toCents, type BikeBillingState, type Cents, type SubscriptionSummary } from '@endeshapay/shared';
 import type { BillingCycle } from '@endeshapay/database';
 import { AppException } from '../common/errors';
 import { iso, isoOrNull, money } from '../common/format';
@@ -11,9 +11,6 @@ export const PAST_DUE_GRACE_DAYS = 7;
 
 /** The plan owners pay on: a price per bike, monthly or yearly. */
 export const PER_BIKE_PLAN = 'PER_BIKE';
-
-/** The smallest online charge (KES 10), unless a bike costs less than that. */
-const MIN_CHARGE_CENTS = 1_000;
 
 type DecimalLike = { toString(): string };
 
@@ -29,21 +26,36 @@ export function perBikePrices(
   };
 }
 
-/**
- * What `bikes` more bikes cost from `now` to the end of the paid period: the per-bike price for
- * the cycle times the share of the owner's own month (or year) that is left, rounded up to whole
- * shillings. The month is the real one that ends with the period (28 to 31 days), so a bike added
- * on the first day of a period costs exactly the monthly price.
- */
-export function proratedCents(unitCents: Cents, cycle: BillingCycle, now: Date, periodEnd: Date, bikes = 1): Cents {
-  const left = periodEnd.getTime() - now.getTime();
-  if (left <= 0 || unitCents <= 0) return 0;
-  const cycleStart = new Date(periodEnd.getTime());
-  if (cycle === 'ANNUAL') cycleStart.setUTCFullYear(cycleStart.getUTCFullYear() - 1);
-  else cycleStart.setUTCMonth(cycleStart.getUTCMonth() - 1);
-  const cycleMs = periodEnd.getTime() - cycleStart.getTime();
-  const each = Math.ceil((unitCents * left) / cycleMs / 100) * 100;
-  return Math.max(Math.min(MIN_CHARGE_CENTS, unitCents), each) * bikes;
+/** Days a bike keeps working after its paid time runs out, before it is locked. */
+export const BIKE_GRACE_DAYS = 3;
+/** A paid bike is "due soon" this many days before its time runs out. */
+export const BIKE_DUE_SOON_DAYS = 3;
+const DAY_MS = 86_400_000;
+
+/** How bikes are billed in one business right now. */
+export interface BikeBillingContext {
+  /** Billing switched on by the admin. */
+  enforced: boolean;
+  /** Each bike is paid for on its own: the per-bike price, or an older plan that has run out. */
+  perBike: boolean;
+  /** In the free trial: no bike is locked. */
+  trial: boolean;
+  trialEndsAt: Date | null;
+  now: Date;
+}
+
+/** Where one bike stands: paid, running out, in its grace days, or locked. */
+export function bikeBillingState(paidUntil: Date | null, c: BikeBillingContext): BikeBillingState {
+  const now = c.now.getTime();
+  if (paidUntil && paidUntil.getTime() > now) return paidUntil.getTime() - now <= BIKE_DUE_SOON_DAYS * DAY_MS ? 'DUE_SOON' : 'PAID';
+  if (!c.enforced || !c.perBike || c.trial) return 'TRIAL';
+  if (paidUntil && paidUntil.getTime() + BIKE_GRACE_DAYS * DAY_MS > now) return 'GRACE';
+  return 'LOCKED';
+}
+
+/** When a bike's grace days end, for a bike whose time has run out. */
+export function bikeGraceEnds(paidUntil: Date | null, state: BikeBillingState): Date | null {
+  return state === 'GRACE' && paidUntil ? new Date(paidUntil.getTime() + BIKE_GRACE_DAYS * DAY_MS) : null;
 }
 
 /** Bikes that count for billing: in the fleet, not sold or retired. */
@@ -75,6 +87,38 @@ export class PlanLimitsService {
     });
   }
 
+  /**
+   * How bikes are billed in this business now. On the per-bike price (or once an older plan has
+   * run out) each bike is paid for on its own; while an older plan is paid for, no bike is locked.
+   */
+  async bikeContext(db: Db, organizationId: string): Promise<BikeBillingContext> {
+    const now = this.clock.now();
+    const [sub, platform] = await Promise.all([
+      db.subscription.findFirst({ where: { organizationId, status: { not: 'CANCELLED' } }, orderBy: { createdAt: 'desc' }, include: { plan: true } }),
+      this.settings.get(),
+    ]);
+    const olderPlanLive = !!sub && sub.plan.code !== PER_BIKE_PLAN && sub.status !== 'TRIALING' && subscriptionLive(sub, now);
+    const trial = !!sub && sub.status === 'TRIALING' && sub.currentPeriodEnd > now;
+    return { enforced: platform.billingEnforced, perBike: !olderPlanLive, trial, trialEndsAt: trial ? sub.currentPeriodEnd : null, now };
+  }
+
+  /**
+   * 402 BIKE_NOT_PAID when the bike is locked: never paid for (after the trial), or its time ran
+   * out more than the grace days ago. A locked bike cannot get a rider or take payments.
+   */
+  async assertBikeUsable(db: Db, organizationId: string, bike: { registrationNumber: string; paidUntil: Date | null }, who: 'owner' | 'rider' = 'owner'): Promise<void> {
+    const state = bikeBillingState(bike.paidUntil, await this.bikeContext(db, organizationId));
+    if (state !== 'LOCKED') return;
+    throw new AppException(
+      'BIKE_NOT_PAID',
+      who === 'rider'
+        ? `${bike.registrationNumber} is locked until your boss pays for it on EndeshaPay. Ask them to pay, then send your payment.`
+        : `${bike.registrationNumber} is not paid for. Pay for it in Billing to use it again.`,
+      HttpStatus.PAYMENT_REQUIRED,
+      { registrationNumber: bike.registrationNumber },
+    );
+  }
+
   async usage(db: Db, organizationId: string) {
     const [motorbikes, riders, sub, platform] = await Promise.all([
       db.motorbike.count({ where: billableBikesWhere(organizationId) }),
@@ -82,45 +126,27 @@ export class PlanLimitsService {
       this.currentSubscription(db, organizationId),
       this.settings.get(),
     ]);
-    // While billing is off (EndeshaPay is free for now) nothing expires and plans set no limits.
+    // While billing is off (EndeshaPay is free for now) plans set no limits.
     const enforced = platform.billingEnforced;
-    // Per-bike plan: unlimited in the trial, then as many bikes as are paid for. Riders are never limited.
-    const perBike = sub?.plan.code === PER_BIKE_PLAN;
+    // Per bike: any number of bikes and riders; a bike not paid for is locked, not refused.
+    // An older plan keeps its limits while it is paid for; once it runs out, bikes are billed one by one.
+    const olderPlanLive = enforced && !!sub && sub.plan.code !== PER_BIKE_PLAN && subscriptionLive(sub, this.clock.now());
     return {
       motorbikes,
       riders,
-      live: !enforced || (!!sub && subscriptionLive(sub, this.clock.now())),
-      maxMotorbikes: !enforced ? null : perBike ? (sub.status === 'TRIALING' ? null : sub.bikes) : (sub?.plan.maxMotorbikes ?? null),
-      maxRiders: enforced && !perBike ? (sub?.plan.maxRiders ?? null) : null,
+      live: true,
+      maxMotorbikes: olderPlanLive ? (sub.plan.maxMotorbikes ?? null) : null,
+      maxRiders: olderPlanLive ? (sub.plan.maxRiders ?? null) : null,
       billingEnforced: enforced,
-      perBike,
+      perBike: !olderPlanLive,
     };
   }
 
-  /**
-   * 402 SUBSCRIPTION_INACTIVE when the trial or subscription has ended (existing riders and
-   * motorbikes keep working; nothing new is added), and 402 PLAN_LIMIT_REACHED when adding
-   * one more would exceed the plan.
-   */
+  /** 402 PLAN_LIMIT_REACHED when an older plan, still paid for, allows no more. Per bike, adding is never refused. */
   async assertCanAdd(db: Db, organizationId: string, what: 'riders' | 'motorbikes'): Promise<void> {
     const u = await this.usage(db, organizationId);
-    if (!u.live) {
-      throw new AppException(
-        'SUBSCRIPTION_INACTIVE',
-        `Your subscription has ended. Renew it to add ${what === 'riders' ? 'riders' : 'motorbikes'}.`,
-        HttpStatus.PAYMENT_REQUIRED,
-      );
-    }
     const max = what === 'riders' ? u.maxRiders : u.maxMotorbikes;
     const current = what === 'riders' ? u.riders : u.motorbikes;
-    if (max !== null && current >= max && what === 'motorbikes' && u.perBike) {
-      throw new AppException(
-        'BIKE_NOT_PAID',
-        max === 1 ? 'You have paid for 1 bike. Pay for one more bike to add it.' : `You have paid for ${max} bikes. Pay for one more bike to add it.`,
-        HttpStatus.PAYMENT_REQUIRED,
-        { limit: max, current },
-      );
-    }
     if (max !== null && current >= max) {
       throw new AppException(
         'PLAN_LIMIT_REACHED',

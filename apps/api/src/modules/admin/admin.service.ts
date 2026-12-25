@@ -40,14 +40,14 @@ import type {
   updatePlanSchema,
 } from '@endeshapay/validation';
 import type { PlatformContext } from '../../common/context';
-import { AppException, conflict, forbidden, invalidTransition, notFound } from '../../common/errors';
+import { AppException, conflict, fieldError, forbidden, invalidTransition, notFound } from '../../common/errors';
 import { cents, iso, isoOrNull, money, pageArgs, paged } from '../../common/format';
 import { PlatformSettingsCache } from '../../common/platform-settings.cache';
 import { ClockService, PrismaService } from '../../common/prisma.service';
 import { AuditService } from '../../services/audit.service';
 import { addCycle, hashPassword, OrgFactoryService, temporaryPassword } from '../../services/org-factory.service';
-import { PER_BIKE_PLAN, perBikePrices, subscriptionSummary } from '../../services/plan-limits.service';
-import { paymentDto } from '../billing/billing.service';
+import { billableBikesWhere, PER_BIKE_PLAN, perBikePrices, subscriptionSummary } from '../../services/plan-limits.service';
+import { bikesRunningOutFirst, extendBikes, paymentDto } from '../billing/billing.service';
 import { auditDto } from '../organization/organization.service';
 
 const LIVE_SUBSCRIPTION = ['TRIALING', 'ACTIVE', 'PAST_DUE'] as const;
@@ -528,13 +528,33 @@ export class AdminService {
   /** Records a subscription payment and extends the paid period by one billing cycle. */
   async recordSubscriptionPayment(ctx: PlatformContext, id: string, input: z.output<typeof subscriptionPaymentSchema>): Promise<SubscriptionPaymentDto> {
     return this.prisma.tx(async (tx) => {
-      const sub = await tx.subscription.findUnique({ where: { id } });
+      const sub = await tx.subscription.findUnique({ where: { id }, include: { plan: true } });
       if (!sub) throw notFound('Subscription');
       if (sub.status === 'CANCELLED') throw invalidTransition('This subscription was cancelled. Assign a new plan instead.');
       const paidAt = new Date(input.paidAt);
-      const lapsed = sub.status === 'EXPIRED' || sub.currentPeriodEnd <= paidAt;
-      const periodStart = lapsed ? paidAt : sub.currentPeriodEnd;
-      const periodEnd = addCycle(periodStart, sub.billingCycle);
+      let periodStart: Date;
+      let periodEnd: Date;
+      let bikes: number | null = null;
+      if (sub.plan.code === PER_BIKE_PLAN) {
+        // Per bike: the payment gives a period to that many bikes, the ones running out first.
+        const count = input.bikes ?? (await tx.motorbike.count({ where: billableBikesWhere(sub.organizationId) }));
+        if (count < 1) throw fieldError('bikes', 'Say how many bikes this payment is for');
+        const ids = await bikesRunningOutFirst(tx, sub.organizationId, count);
+        const trialEnds = sub.status === 'TRIALING' && sub.currentPeriodEnd > paidAt ? sub.currentPeriodEnd : null;
+        const period = await extendBikes(tx, sub.organizationId, ids, sub.billingCycle, paidAt, trialEnds);
+        periodStart = period.start;
+        periodEnd = period.end;
+        bikes = period.count;
+        if (sub.status !== 'TRIALING') await tx.subscription.update({ where: { id }, data: { status: 'ACTIVE' } });
+      } else {
+        const lapsed = sub.status === 'EXPIRED' || sub.currentPeriodEnd <= paidAt;
+        periodStart = lapsed ? paidAt : sub.currentPeriodEnd;
+        periodEnd = addCycle(periodStart, sub.billingCycle);
+        await tx.subscription.update({
+          where: { id },
+          data: { status: 'ACTIVE', currentPeriodEnd: periodEnd, ...(lapsed ? { currentPeriodStart: periodStart } : {}) },
+        });
+      }
       const payment = await tx.subscriptionPayment.create({
         data: {
           subscriptionId: sub.id,
@@ -547,24 +567,20 @@ export class AdminService {
           periodStart,
           periodEnd,
           recordedById: ctx.userId,
-          bikes: input.bikes ?? null,
+          bikes,
           createdAt: this.clock.now(),
         },
       });
-      await tx.subscription.update({
-        where: { id },
-        data: { status: 'ACTIVE', currentPeriodEnd: periodEnd, ...(lapsed ? { currentPeriodStart: periodStart } : {}), ...(input.bikes !== undefined ? { bikes: input.bikes } : {}) },
-      });
       await tx.organization.updateMany({ where: { id: sub.organizationId, status: 'TRIAL' }, data: { status: 'ACTIVE' } });
-      await this.audit.record(tx, ctx, { organizationId: null, action: 'admin.subscription.payment', entityType: 'Subscription', entityId: id, after: { amount: money(payment.amount), periodEnd: iso(periodEnd) } });
+      await this.audit.record(tx, ctx, { organizationId: null, action: 'admin.subscription.payment', entityType: 'Subscription', entityId: id, after: { amount: money(payment.amount), bikes, periodEnd: iso(periodEnd) } });
       return subscriptionPaymentDto(payment);
     });
   }
 
   /**
-   * A special price per bike for one owner (null = back to the plan's price), the number of bikes
-   * paid for, and free days added to the current period. A trial stays a trial; an ended period
-   * starts again from today.
+   * A special price per bike for one owner (null = back to the plan's price), and free days. In
+   * the trial the free days lengthen the trial; per bike they are added to every bike (from today
+   * for a bike that has run out); on an older plan they lengthen the paid period.
    */
   async adjustSubscription(ctx: PlatformContext, id: string, input: z.output<typeof adjustSubscriptionSchema>): Promise<AdminOrganizationDetail> {
     const organizationId = await this.prisma.tx(async (tx) => {
@@ -575,27 +591,25 @@ export class AdminService {
       const data: Prisma.SubscriptionUpdateInput = {};
       if (input.customMonthlyPrice !== undefined) data.customMonthlyPrice = input.customMonthlyPrice;
       if (input.customAnnualPrice !== undefined) data.customAnnualPrice = input.customAnnualPrice;
-      if (input.bikes !== undefined) data.bikes = input.bikes;
       if (input.freeDays) {
-        const from = sub.currentPeriodEnd > now ? sub.currentPeriodEnd : now;
-        data.currentPeriodEnd = new Date(from.getTime() + input.freeDays * 86_400_000);
-        if (sub.status === 'TRIALING') data.trialEndsAt = data.currentPeriodEnd;
-        else {
+        const days = input.freeDays * 86_400_000;
+        if (sub.status === 'TRIALING') {
+          const from = sub.currentPeriodEnd > now ? sub.currentPeriodEnd : now;
+          data.currentPeriodEnd = new Date(from.getTime() + days);
+          data.trialEndsAt = data.currentPeriodEnd;
+        } else if (sub.plan.code === PER_BIKE_PLAN) {
+          const bikes = await tx.motorbike.findMany({ where: billableBikesWhere(sub.organizationId), select: { id: true, paidUntil: true } });
+          for (const b of bikes) {
+            const from = b.paidUntil && b.paidUntil > now ? b.paidUntil : now;
+            await tx.motorbike.update({ where: { id: b.id }, data: { paidUntil: new Date(from.getTime() + days) } });
+          }
+          data.status = 'ACTIVE';
+        } else {
+          const from = sub.currentPeriodEnd > now ? sub.currentPeriodEnd : now;
+          data.currentPeriodEnd = new Date(from.getTime() + days);
           data.status = 'ACTIVE';
           if (sub.currentPeriodEnd <= now) data.currentPeriodStart = now;
         }
-      }
-      // Keep the periodic amount in step with the bikes and price, for per-bike subscriptions.
-      if (sub.plan.code === PER_BIKE_PLAN) {
-        const price = perBikePrices(
-          {
-            customMonthlyPrice: input.customMonthlyPrice !== undefined ? input.customMonthlyPrice : sub.customMonthlyPrice,
-            customAnnualPrice: input.customAnnualPrice !== undefined ? input.customAnnualPrice : sub.customAnnualPrice,
-          },
-          sub.plan,
-        );
-        const unit = sub.billingCycle === 'ANNUAL' ? price.annual : price.monthly;
-        data.amount = fromCents(unit * (input.bikes ?? sub.bikes));
       }
       await tx.subscription.update({ where: { id }, data });
       await this.audit.record(tx, ctx, { organizationId: null, action: 'admin.subscription.adjust', entityType: 'Subscription', entityId: id, before: sub, after: input });

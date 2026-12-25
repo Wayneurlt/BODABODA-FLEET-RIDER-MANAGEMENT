@@ -7,7 +7,7 @@ import { PlatformSettingsCache } from '../../common/platform-settings.cache';
 import { ClockService, PrismaService } from '../../common/prisma.service';
 import { LedgerService } from '../../services/ledger.service';
 import { NotificationService } from '../../services/notification.service';
-import { PAST_DUE_GRACE_DAYS } from '../../services/plan-limits.service';
+import { BIKE_GRACE_DAYS, PAST_DUE_GRACE_DAYS, PER_BIKE_PLAN, PlanLimitsService } from '../../services/plan-limits.service';
 import { DashboardService } from '../dashboard/dashboard.service';
 import { LeaveService } from '../leave/leave.service';
 import { MessagingService } from '../messaging/messaging.service';
@@ -35,6 +35,7 @@ export class JobsService {
     private readonly settings: PlatformSettingsCache,
     private readonly tracking: TrackingService,
     private readonly messaging: MessagingService,
+    private readonly limits: PlanLimitsService,
   ) {}
 
   private get enabled(): boolean {
@@ -92,7 +93,11 @@ export class JobsService {
     return checked;
   }
 
-  /** Lapsed paid periods go PAST_DUE for a grace week, then EXPIRED; lapsed trials expire. */
+  /**
+   * Older plans: lapsed paid periods go PAST_DUE for a grace week, then EXPIRED; lapsed trials on
+   * them expire. On the per-bike price the business never runs out (bikes do, one by one): a trial
+   * that ends simply becomes active, and bikes not paid for are locked.
+   */
   @Cron('0 1 * * *', { timeZone: TZ })
   async expireSubscriptions(): Promise<number> {
     if (!this.enabled) return 0;
@@ -100,17 +105,21 @@ export class JobsService {
     if (!(await this.settings.get()).billingEnforced) return 0;
     const now = this.clock.now();
     const graceCutoff = new Date(now.getTime() - PAST_DUE_GRACE_DAYS * 86_400_000);
-    const [pastDue, expired, trials] = await this.prisma.$transaction([
-      this.prisma.subscription.updateMany({ where: { status: 'ACTIVE', currentPeriodEnd: { lt: now, gte: graceCutoff } }, data: { status: 'PAST_DUE' } }),
-      this.prisma.subscription.updateMany({ where: { status: { in: ['ACTIVE', 'PAST_DUE'] }, currentPeriodEnd: { lt: graceCutoff } }, data: { status: 'EXPIRED' } }),
-      this.prisma.subscription.updateMany({ where: { status: 'TRIALING', currentPeriodEnd: { lt: now } }, data: { status: 'EXPIRED' } }),
+    const older = { plan: { code: { not: PER_BIKE_PLAN } } };
+    const [pastDue, expired, trials, perBikeTrials] = await this.prisma.$transaction([
+      this.prisma.subscription.updateMany({ where: { ...older, status: 'ACTIVE', currentPeriodEnd: { lt: now, gte: graceCutoff } }, data: { status: 'PAST_DUE' } }),
+      this.prisma.subscription.updateMany({ where: { ...older, status: { in: ['ACTIVE', 'PAST_DUE'] }, currentPeriodEnd: { lt: graceCutoff } }, data: { status: 'EXPIRED' } }),
+      this.prisma.subscription.updateMany({ where: { ...older, status: 'TRIALING', currentPeriodEnd: { lt: now } }, data: { status: 'EXPIRED' } }),
+      this.prisma.subscription.updateMany({ where: { plan: { code: PER_BIKE_PLAN }, status: 'TRIALING', currentPeriodEnd: { lt: now } }, data: { status: 'ACTIVE' } }),
     ]);
-    return pastDue.count + expired.count + trials.count;
+    return pastDue.count + expired.count + trials.count + perBikeTrials.count;
   }
 
   /**
-   * Billing reminders, 9am: the trial or paid period ends in 3 days or tomorrow, or ended yesterday.
-   * Owners and managers get an alert; the owner also gets a text 3 days before and the day after.
+   * Billing reminders, 9am. The free trial ends in 3 days or tomorrow, or ended yesterday; or
+   * bikes run out in 3 days or tomorrow, or ran out yesterday. One message per business per step,
+   * naming the bikes. Owners and managers get an alert; the owner also gets a text 3 days before
+   * and the day after.
    */
   @Cron('0 9 * * *', { timeZone: TZ })
   async billingReminders(): Promise<number> {
@@ -127,53 +136,80 @@ export class JobsService {
       { from: 2 * DAY, to: 3 * DAY, when: 'in 3 days', text: true },
       { from: 0, to: DAY, when: 'tomorrow', text: false },
       { from: -DAY, to: 0, when: 'ended', text: true },
-    ];
-    const owner = env().OWNER_APP_URL;
+    ] as const;
+    const live = { status: { in: ['TRIAL' as const, 'ACTIVE' as const] } };
     let sent = 0;
     for (const step of steps) {
-      const subs = await this.prisma.subscription.findMany({
-        where: {
-          // EXPIRED too: the 1am job may already have ended a trial that ran out yesterday.
-          status: { in: ['TRIALING', 'ACTIVE', 'PAST_DUE', 'EXPIRED'] },
-          currentPeriodEnd: { gt: new Date(now.getTime() + step.from), lte: new Date(now.getTime() + step.to) },
-          organization: { status: { in: ['TRIAL', 'ACTIVE'] } },
-        },
-        select: { organizationId: true, status: true, currentPeriodEnd: true, trialEndsAt: true, organization: { select: { timezone: true } } },
+      const window = { gt: new Date(now.getTime() + step.from), lte: new Date(now.getTime() + step.to) };
+      // Trials ending (EXPIRED or ACTIVE too: the 1am job may already have ended one that ran out yesterday).
+      const trials = await this.prisma.subscription.findMany({
+        where: { trialEndsAt: window, currentPeriodEnd: window, status: { in: ['TRIALING', 'ACTIVE', 'EXPIRED'] }, organization: live },
+        select: { organizationId: true, currentPeriodEnd: true, organization: { select: { timezone: true } } },
       });
-      for (const s of subs) {
-        const trial = s.status === 'TRIALING' || (s.status === 'EXPIRED' && !!s.trialEndsAt && s.trialEndsAt.getTime() === s.currentPeriodEnd.getTime());
+      for (const s of trials) {
         const date = new Intl.DateTimeFormat('en-KE', { day: 'numeric', month: 'short', timeZone: s.organization.timezone }).format(s.currentPeriodEnd);
-        const what = trial ? 'Your free trial' : 'Your EndeshaPay payment';
-        const title =
-          step.when === 'ended'
-            ? trial
-              ? 'Your free trial has ended'
-              : 'Your EndeshaPay payment is due'
-            : `${what} ${trial ? 'ends' : 'is due'} ${step.when}`;
+        const title = step.when === 'ended' ? 'Your free trial has ended' : `Your free trial ends ${step.when}`;
         const body =
           step.when === 'ended'
-            ? `Pay for your bikes to keep adding riders and bikes. Everything you have keeps working${trial ? '' : ` for ${PAST_DUE_GRACE_DAYS} more days`}.`
-            : `${trial ? 'It ends' : 'It is due'} on ${date}. Pay for your bikes in Billing to keep going.`;
-        const userIds = await this.notifications.managersOf(s.organizationId);
-        await this.notifications.notify({ organizationId: s.organizationId, userIds, type: 'BILLING_REMINDER', title, body, entityType: 'Billing', entityId: s.organizationId });
-        if (step.text && this.messaging.smsEnabled) {
-          const owners = await this.prisma.membership.findMany({
-            where: { organizationId: s.organizationId, role: 'OWNER', status: 'ACTIVE' },
-            select: { user: { select: { id: true, phone: true } } },
-          });
-          for (const m of owners) {
-            if (!m.user.phone) continue;
-            await this.messaging.sendSms(m.user.phone, `EndeshaPay: ${title}. ${body} Pay here: ${owner}/billing`, {
-              purpose: 'BILLING_REMINDER',
-              userId: m.user.id,
-              organizationId: s.organizationId,
-            });
-          }
-        }
+            ? 'Pay for your bikes in Billing. A bike not paid for is locked: no rider and no payments.'
+            : `It ends on ${date}. Pay for your bikes in Billing so they keep working.`;
+        await this.remindOwner(s.organizationId, title, body, step.text);
+        sent++;
+      }
+      // Older plans: the whole business's paid period.
+      const older = await this.prisma.subscription.findMany({
+        where: { plan: { code: { not: PER_BIKE_PLAN } }, status: { in: ['ACTIVE', 'PAST_DUE'] }, currentPeriodEnd: window, organization: live },
+        select: { organizationId: true, currentPeriodEnd: true, organization: { select: { timezone: true } } },
+      });
+      for (const s of older) {
+        const date = new Intl.DateTimeFormat('en-KE', { day: 'numeric', month: 'short', timeZone: s.organization.timezone }).format(s.currentPeriodEnd);
+        const title = step.when === 'ended' ? 'Your EndeshaPay plan has ended' : `Your EndeshaPay plan ends ${step.when}`;
+        const body = step.when === 'ended' ? 'From now on you pay per bike. Pay for your bikes in Billing.' : `It ends on ${date}. After that you pay per bike, in Billing.`;
+        await this.remindOwner(s.organizationId, title, body, step.text);
+        sent++;
+      }
+      // Per bike: the bikes running out in this window, one message per business.
+      const bikes = await this.prisma.motorbike.findMany({
+        where: { archivedAt: null, status: { notIn: ['SOLD', 'RETIRED'] }, paidUntil: window, organization: live },
+        select: { organizationId: true, registrationNumber: true, paidUntil: true },
+        orderBy: { paidUntil: 'asc' },
+      });
+      const byOrg = new Map<string, string[]>();
+      for (const b of bikes) byOrg.set(b.organizationId, [...(byOrg.get(b.organizationId) ?? []), b.registrationNumber]);
+      for (const [organizationId, plates] of byOrg) {
+        const ctx = await this.limits.bikeContext(this.prisma, organizationId);
+        if (!ctx.perBike) continue;
+        const names = plates.length <= 3 ? plates.join(', ') : `${plates.slice(0, 2).join(', ')} and ${plates.length - 2} more`;
+        const many = plates.length > 1;
+        const title = step.when === 'ended' ? `${names} ${many ? 'are' : 'is'} not paid for` : `${names} ${many ? 'run' : 'runs'} out ${step.when}`;
+        const body =
+          step.when === 'ended'
+            ? `Pay in Billing. After ${BIKE_GRACE_DAYS} days ${many ? 'they are' : 'it is'} locked: no rider and no payments.`
+            : `Pay in Billing to keep ${many ? 'them' : 'it'} working.`;
+        await this.remindOwner(organizationId, title, body, step.text);
         sent++;
       }
     }
     return sent;
+  }
+
+  /** An alert to the owner and managers; with `text`, also an SMS to the owner. */
+  private async remindOwner(organizationId: string, title: string, body: string, text: boolean): Promise<void> {
+    const userIds = await this.notifications.managersOf(organizationId);
+    await this.notifications.notify({ organizationId, userIds, type: 'BILLING_REMINDER', title, body, entityType: 'Billing', entityId: organizationId });
+    if (!text || !this.messaging.smsEnabled) return;
+    const owners = await this.prisma.membership.findMany({
+      where: { organizationId, role: 'OWNER', status: 'ACTIVE' },
+      select: { user: { select: { id: true, phone: true } } },
+    });
+    for (const m of owners) {
+      if (!m.user.phone) continue;
+      await this.messaging.sendSms(m.user.phone, `EndeshaPay: ${title}. ${body} Pay here: ${env().OWNER_APP_URL}/billing`, {
+        purpose: 'BILLING_REMINDER',
+        userId: m.user.id,
+        organizationId,
+      });
+    }
   }
 
   /** Reminds owners/managers about documents expiring in exactly N days (N = org setting, 7, 1, 0). */

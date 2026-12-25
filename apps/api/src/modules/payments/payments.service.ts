@@ -30,6 +30,7 @@ import { LedgerService } from '../../services/ledger.service';
 import { LookupService } from '../../services/lookup.service';
 import { PAYMENT_INCLUDE, paymentListItem, type PaymentRow } from '../../services/mappers';
 import { NotificationService } from '../../services/notification.service';
+import { PlanLimitsService } from '../../services/plan-limits.service';
 import { activityItem } from '../riders/riders.service';
 import { RemittanceService } from '../remittance/remittance.service';
 
@@ -46,6 +47,7 @@ export class PaymentsService {
     private readonly lookup: LookupService,
     private readonly notifications: NotificationService,
     private readonly remittance: RemittanceService,
+    private readonly limits: PlanLimitsService,
   ) {}
 
   // ── Reads ───────────────────────────────────────────────
@@ -242,6 +244,7 @@ export class PaymentsService {
       }
     }
     const assignment = await this.prisma.riderAssignment.findFirst({ where: { riderId: ctx.riderId, endsAt: null } });
+    await this.assertBikeUsable(ctx.organizationId, assignment?.motorbikeId, 'rider');
     const now = this.clock.now();
     try {
       const p = await this.prisma.tx(async (tx) => {
@@ -491,6 +494,7 @@ export class PaymentsService {
     if (input.paidOn && input.paidOn > today) throw fieldError('paidOn', 'The payment date cannot be in the future');
     await this.ledger.ensureObligations(ctx.organizationId, { riderId: rider.id, timezone: ctx.timezone });
     const assignment = await this.prisma.riderAssignment.findFirst({ where: { riderId: rider.id, endsAt: null } });
+    await this.assertBikeUsable(ctx.organizationId, assignment?.motorbikeId, 'owner');
     const id = await this.prisma.tx(async (tx) => {
       await this.ledger.lockRider(tx, rider.id);
       await this.assertReferenceFree(tx, ctx.organizationId, input.transactionReference);
@@ -528,6 +532,13 @@ export class PaymentsService {
       entityId: id,
     });
     return this.item(ctx.organizationId, id);
+  }
+
+  /** A bike locked for not being paid for takes no payments (per-bike billing). */
+  private async assertBikeUsable(organizationId: string, motorbikeId: string | null | undefined, who: 'owner' | 'rider'): Promise<void> {
+    if (!motorbikeId) return;
+    const bike = await this.prisma.motorbike.findUnique({ where: { id: motorbikeId }, select: { registrationNumber: true, paidUntil: true } });
+    if (bike) await this.limits.assertBikeUsable(this.prisma, organizationId, bike, who);
   }
 
   async bulkApprove(ctx: TenantContext, ids: string[]): Promise<BulkApproveResult> {

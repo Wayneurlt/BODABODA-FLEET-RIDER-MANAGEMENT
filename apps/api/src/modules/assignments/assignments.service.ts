@@ -10,6 +10,7 @@ import { ClockService, PrismaService } from '../../common/prisma.service';
 import { AuditService } from '../../services/audit.service';
 import { LookupService } from '../../services/lookup.service';
 import { ASSIGNMENT_INCLUDE, assignmentDto } from '../../services/mappers';
+import { PlanLimitsService } from '../../services/plan-limits.service';
 import { RidersService } from '../riders/riders.service';
 
 @Injectable()
@@ -20,6 +21,7 @@ export class AssignmentsService {
     private readonly audit: AuditService,
     private readonly lookup: LookupService,
     private readonly riders: RidersService,
+    private readonly limits: PlanLimitsService,
   ) {}
 
   async list(ctx: TenantContext, q: z.output<typeof assignmentListQuery>): Promise<Paginated<AssignmentDto>> {
@@ -57,6 +59,7 @@ export class AssignmentsService {
         if (!['ACTIVE', 'ON_LEAVE', 'SICK_OFF'].includes(rider.status)) {
           throw new AppException('RIDER_NOT_ELIGIBLE', `${rider.fullName} is ${rider.status.toLowerCase().replace('_', ' ')} and cannot be assigned`, HttpStatus.UNPROCESSABLE_ENTITY);
         }
+        await this.limits.assertBikeUsable(tx, ctx.organizationId, bike);
         if (!ASSIGNABLE_MOTORBIKE_STATUSES.includes(bike.status)) {
           throw new AppException(
             'MOTORBIKE_NOT_ASSIGNABLE',

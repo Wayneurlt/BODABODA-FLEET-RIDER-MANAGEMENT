@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { addManager, bootApp, declare, login, PASSWORD, registerOwner, riderWithSchedule, setBillingEnforced, type Owner, type RiderFixture, type TestApp } from './helpers';
+import { addManager, bootApp, declare, login, PASSWORD, phone, registerOwner, riderWithSchedule, setBillingEnforced, type Owner, type RiderFixture, type TestApp } from './helpers';
 import { hashPassword } from '../src/services/org-factory.service';
 
 describe('tenant isolation', () => {
@@ -145,19 +145,16 @@ describe('permissions', () => {
     expect(res.body.error.code).toBe('PLAN_LIMIT_REACHED');
   });
 
-  it('an ended trial or subscription blocks adding riders and motorbikes (402 SUBSCRIPTION_INACTIVE)', async () => {
+  it('per bike, an ended trial never stops adding bikes; a bike not paid for is locked instead (402 BIKE_NOT_PAID)', async () => {
     const lapsed = await registerOwner(t, 'Lapsed Fleet');
-    // The trial ran out yesterday but the expiry job has not run yet: still blocked.
+    // The trial ran out yesterday but the daily job has not run yet: bikes are billed one by one already.
     await t.prisma.subscription.updateMany({ where: { organizationId: lapsed.orgId }, data: { currentPeriodEnd: new Date(t.clock.now().getTime() - 86_400_000) } });
-    const res = await lapsed.post('/org/motorbikes', { registrationNumber: 'KMZY 001Z', make: 'TVS', model: 'HLX' }).expect(402);
-    expect(res.body.error.code).toBe('SUBSCRIPTION_INACTIVE');
-
-    // A paid subscription within its grace week still works; past it, it does not.
-    // (Per-bike plan: the lapsed period had bikes paid for.)
-    await t.prisma.subscription.updateMany({ where: { organizationId: lapsed.orgId }, data: { status: 'PAST_DUE', bikes: 5 } });
-    await lapsed.post('/org/motorbikes', { registrationNumber: 'KMZY 002Z', make: 'TVS', model: 'HLX' }).expect(201);
-    await t.prisma.subscription.updateMany({ where: { organizationId: lapsed.orgId }, data: { status: 'EXPIRED' } });
-    await lapsed.post('/org/motorbikes', { registrationNumber: 'KMZY 003Z', make: 'TVS', model: 'HLX' }).expect(402);
+    const bike = await lapsed.post('/org/motorbikes', { registrationNumber: 'KMZY 001Z', make: 'TVS', model: 'HLX' }).expect(201);
+    const rider = await lapsed
+      .post('/org/riders', { fullName: 'Lapsed Rider', phone: phone('72'), nationalId: '31415926', emergencyContactName: 'Kin', emergencyContactPhone: phone('79'), employedOn: t.today })
+      .expect(201);
+    const res = await lapsed.post('/org/assignments', { riderId: rider.body.rider.id, motorbikeId: bike.body.id }).expect(402);
+    expect(res.body.error.code).toBe('BIKE_NOT_PAID');
     // Existing data stays readable.
     await lapsed.get('/org/motorbikes').expect(200);
     await setBillingEnforced(t, false);

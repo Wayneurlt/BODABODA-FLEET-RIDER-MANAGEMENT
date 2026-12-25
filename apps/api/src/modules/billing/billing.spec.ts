@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { perBikePrices, proratedCents } from '../../services/plan-limits.service';
+import { bikeBillingState, bikeGraceEnds, perBikePrices } from '../../services/plan-limits.service';
 import { paystackSignatureValid } from './paystack';
 
 const DAY = 86_400_000;
@@ -13,34 +13,28 @@ describe('per-bike pricing', () => {
     expect(perBikePrices(null, plan).custom).toBe(false);
   });
 
-  it('charges for the part of the period that is left, rounded up to whole shillings', () => {
-    // The period ends 31 Jan; its month is the 31 days from 31 Dec.
-    const end = new Date('2027-01-31T00:00:00Z');
-    expect(proratedCents(15_000, 'MONTHLY', new Date('2026-12-31T00:00:00Z'), end)).toBe(15_000);
-    // 15.5 of 31 days left: exactly half, KES 75.
-    expect(proratedCents(15_000, 'MONTHLY', new Date('2027-01-15T12:00:00Z'), end)).toBe(7_500);
-    // 10 of 31 days: KES 48.39 rounds up to KES 49.
-    const ten = proratedCents(15_000, 'MONTHLY', new Date('2027-01-21T00:00:00Z'), end);
-    expect(ten).toBe(4_900);
-    // February's period is 28 days: the first day still costs the full price, never more.
-    expect(proratedCents(15_000, 'MONTHLY', new Date('2027-02-28T00:00:00Z'), new Date('2027-03-28T00:00:00Z'))).toBe(15_000);
-    // Two bikes cost twice as much.
-    expect(proratedCents(15_000, 'MONTHLY', new Date('2027-01-21T00:00:00Z'), end, 2)).toBe(9_800);
+  it('a bike paid for is PAID, then DUE_SOON in its last 3 days', () => {
+    const now = new Date('2026-12-11T09:00:00Z');
+    const c = { enforced: true, perBike: true, trial: false, trialEndsAt: null, now };
+    expect(bikeBillingState(new Date('2027-01-11T09:00:00Z'), c)).toBe('PAID');
+    expect(bikeBillingState(new Date(now.getTime() + 2 * DAY), c)).toBe('DUE_SOON');
   });
 
-  it('never charges less than KES 10, or nothing once the period has ended', () => {
-    const now = new Date('2027-01-01T00:00:00Z');
-    expect(proratedCents(15_000, 'MONTHLY', now, new Date(now.getTime() + 60_000))).toBe(1_000);
-    expect(proratedCents(500, 'MONTHLY', now, new Date(now.getTime() + 60_000))).toBe(500);
-    expect(proratedCents(15_000, 'MONTHLY', now, new Date(now.getTime() - DAY))).toBe(0);
-    expect(proratedCents(0, 'ANNUAL', now, new Date(now.getTime() + 100 * DAY))).toBe(0);
+  it('once its time runs out a bike keeps working for 3 days, then it is locked; never paid for is locked at once', () => {
+    const now = new Date('2027-01-12T09:00:00Z');
+    const c = { enforced: true, perBike: true, trial: false, trialEndsAt: null, now };
+    expect(bikeBillingState(new Date(now.getTime() - DAY), c)).toBe('GRACE');
+    expect(bikeGraceEnds(new Date(now.getTime() - DAY), 'GRACE')).toEqual(new Date(now.getTime() + 2 * DAY));
+    expect(bikeBillingState(new Date(now.getTime() - 4 * DAY), c)).toBe('LOCKED');
+    expect(bikeBillingState(null, c)).toBe('LOCKED');
   });
 
-  it('prices a yearly bike by the share of the year left', () => {
-    const now = new Date('2027-01-01T00:00:00Z');
-    expect(proratedCents(150_000, 'ANNUAL', now, new Date('2028-01-01T00:00:00Z'))).toBe(150_000);
-    // 3 months of a 365-day year (90 days): KES 369.86 rounds up to KES 370.
-    expect(proratedCents(150_000, 'ANNUAL', new Date('2027-10-03T00:00:00Z'), new Date('2028-01-01T00:00:00Z'))).toBe(37_000);
+  it('nothing is locked in the free trial, while billing is off, or while an older plan is paid for', () => {
+    const now = new Date('2027-01-12T09:00:00Z');
+    const base = { enforced: true, perBike: true, trial: false, trialEndsAt: null, now };
+    expect(bikeBillingState(null, { ...base, trial: true })).toBe('TRIAL');
+    expect(bikeBillingState(null, { ...base, enforced: false })).toBe('TRIAL');
+    expect(bikeBillingState(null, { ...base, perBike: false })).toBe('TRIAL');
   });
 });
 
