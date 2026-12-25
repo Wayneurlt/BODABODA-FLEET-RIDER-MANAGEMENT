@@ -81,6 +81,9 @@ const columns = [
             </p>
             <template v-if="status.data.value?.sms.enabled">
               <p class="mt-1 text-small text-ink-muted">Through {{ status.data.value.sms.provider }}<template v-if="status.data.value.sms.device">, phone {{ status.data.value.sms.device.id.slice(-6) }}</template>.</p>
+              <p v-if="status.data.value.sms.balance !== null" class="mt-2 text-small font-semibold" :class="status.data.value.sms.balance < 100 ? 'text-warning' : 'text-success'">
+                Credit left: KES {{ status.data.value.sms.balance.toLocaleString('en-KE', { maximumFractionDigits: 2 }) }}<template v-if="status.data.value.sms.balance < 100"> (top up soon)</template>
+              </p>
               <p v-if="status.data.value.sms.deviceError" class="mt-2 flex gap-1.5 text-small font-semibold text-danger">
                 <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />{{ status.data.value.sms.deviceError }}
               </p>
@@ -93,7 +96,7 @@ const columns = [
                 </span>
               </p>
             </template>
-            <p v-else class="mt-1 text-small text-ink-muted">Add TEXTBEE_API_KEY (and TEXTBEE_DEVICE_ID) to the server's .env, then restart the API.</p>
+            <p v-else class="mt-1 text-small text-ink-muted">Add SMSLEOPARD_API_KEY and SMSLEOPARD_API_SECRET (or TEXTBEE_API_KEY) to the server's .env, then restart the API.</p>
           </div>
         </div>
       </BmCard>
