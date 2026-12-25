@@ -816,6 +816,48 @@ export interface SubscriptionSummary {
   currentPeriodStart: Instant;
   currentPeriodEnd: Instant;
   trialEndsAt: Instant | null;
+  /** Per-bike billing: bikes this period is paid for (0 during the trial). */
+  bikes: number;
+  /** Price per bike: the admin's price for this owner if set, else the plan's. */
+  pricePerBike: { monthly: Money; annual: Money };
+  /** True when the admin set a special price per bike for this owner. */
+  customPrice: boolean;
+}
+
+/** GET /org/billing: everything the owner's Billing page and the add-a-bike check need. */
+export interface BillingOverview {
+  /** Billing switched on by the admin. While false EndeshaPay is free and nothing below is enforced. */
+  enforced: boolean;
+  /** Paying online (Paystack) is set up on this server. */
+  onlinePayments: boolean;
+  status: SubscriptionStatus | 'NONE';
+  billingCycle: BillingCycle;
+  currency: string;
+  currentPeriodEnd: Instant | null;
+  trialEndsAt: Instant | null;
+  /** After the paid period ends the owner keeps going until this date, then adding things stops. */
+  graceEndsAt: Instant | null;
+  bikesPaid: number;
+  bikesInUse: number;
+  /** In the trial or with an unused paid bike: a new bike can be added without paying. */
+  canAddBikeFree: boolean;
+  pricePerBike: { monthly: Money; annual: Money };
+  /** What one more bike costs now, for the rest of the paid period. Null when not in a paid period. */
+  addBikePrice: Money | null;
+  payments: SubscriptionPaymentDto[];
+}
+
+export interface BillingCheckoutResult {
+  reference: string;
+  /** Paystack's payment page. Send the browser here. */
+  authorizationUrl: string;
+  amount: Money;
+}
+
+export interface BillingVerifyResult {
+  status: 'PAID' | 'PENDING' | 'FAILED';
+  kind: 'RENEW' | 'ADD_BIKES';
+  billing: BillingOverview;
 }
 
 export interface AdminDashboard {
@@ -870,6 +912,9 @@ export interface SubscriptionPaymentDto {
   paidAt: Instant;
   periodStart: Instant;
   periodEnd: Instant;
+  /** 'paystack' for online payments; null when recorded by hand. */
+  provider: string | null;
+  bikes: number | null;
 }
 
 export interface AdminSubscriptionListItem extends SubscriptionSummary {

@@ -12,6 +12,10 @@ export const ERROR_CODES = [
   'ORG_REQUIRED',
   'PLAN_LIMIT_REACHED',
   'SUBSCRIPTION_INACTIVE',
+  /** Per-bike billing: every paid bike is in use; pay for one more to add a bike. */
+  'BIKE_NOT_PAID',
+  /** Paying online is not set up, or Paystack could not be reached. */
+  'PAYMENT_PROVIDER_UNAVAILABLE',
   'PAYMENT_ALREADY_PROCESSED',
   'DUPLICATE_REFERENCE',
   'AMOUNT_EXCEEDS_LIMIT',

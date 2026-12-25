@@ -123,7 +123,32 @@ export const subscriptionPaymentSchema = z.object({
   method: z.enum(PAYMENT_METHODS),
   reference: optionalText(60),
   paidAt: isoInstant,
+  /** Per-bike billing: bikes this payment covers. Left out: keep the current number. */
+  bikes: z.coerce.number().int().min(0).max(5000).optional(),
 });
+
+/** Owner pays online. RENEW: a whole period for `bikes` bikes. ADD_BIKES: `bikes` more for the rest of this period. */
+export const billingCheckoutSchema = z.object({
+  kind: z.enum(['RENEW', 'ADD_BIKES']),
+  billingCycle: z.enum(BILLING_CYCLES).default('MONTHLY'),
+  bikes: z.coerce.number().int().min(1, 'At least 1 bike').max(5000, 'Too many bikes'),
+  /** Where Paystack sends the owner back to. */
+  returnTo: z.enum(['billing', 'add-bike']).default('billing'),
+});
+
+export const billingVerifySchema = z.object({
+  reference: z.string().trim().regex(/^[A-Za-z0-9_-]{6,80}$/, 'Invalid payment reference'),
+});
+
+/** Admin: a special price per bike for one owner, bikes paid for, or free days. Null price = use the plan's. */
+export const adjustSubscriptionSchema = z
+  .object({
+    customMonthlyPrice: nonNegativeMoney.nullable().optional(),
+    customAnnualPrice: nonNegativeMoney.nullable().optional(),
+    bikes: z.coerce.number().int().min(0).max(5000).optional(),
+    freeDays: z.coerce.number().int().min(0).max(366).optional(),
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), 'Change at least one thing');
 
 export const subscriptionListQuery = pagination.extend({
   status: z.enum(['TRIALING', 'ACTIVE', 'PAST_DUE', 'EXPIRED', 'CANCELLED']).optional(),
