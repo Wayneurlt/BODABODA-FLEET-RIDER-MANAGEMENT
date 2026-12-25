@@ -15,6 +15,7 @@ import { ClockService, PrismaService } from '../../common/prisma.service';
 import { AuditService } from '../../services/audit.service';
 import { NotificationService } from '../../services/notification.service';
 import { PlanLimitsService, subscriptionSummary } from '../../services/plan-limits.service';
+import { MessagingService } from '../messaging/messaging.service';
 
 @Injectable()
 export class OrganizationService {
@@ -24,6 +25,7 @@ export class OrganizationService {
     private readonly audit: AuditService,
     private readonly notifications: NotificationService,
     private readonly limits: PlanLimitsService,
+    private readonly messaging: MessagingService,
   ) {}
 
   async get(ctx: TenantContext): Promise<OrganizationDto> {
@@ -51,6 +53,8 @@ export class OrganizationService {
         receiptPrefix: settings.receiptPrefix,
         expiryReminderDays: settings.expiryReminderDays,
         hiddenFeatures: settings.hiddenFeatures.filter((f): f is OptionalFeature => (OPTIONAL_FEATURES as readonly string[]).includes(f)),
+        smsReminders: settings.smsReminders,
+        smsAvailable: this.messaging.smsEnabled,
       },
       subscription: sub ? subscriptionSummary(sub) : null,
       usage,

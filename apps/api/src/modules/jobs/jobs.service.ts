@@ -10,6 +10,8 @@ import { NotificationService } from '../../services/notification.service';
 import { PAST_DUE_GRACE_DAYS } from '../../services/plan-limits.service';
 import { DashboardService } from '../dashboard/dashboard.service';
 import { LeaveService } from '../leave/leave.service';
+import { MessagingService } from '../messaging/messaging.service';
+import { sms } from '../messaging/templates';
 import { TrackingService } from '../tracking/tracking.service';
 
 const TZ = 'Africa/Nairobi';
@@ -32,6 +34,7 @@ export class JobsService {
     private readonly notifications: NotificationService,
     private readonly settings: PlatformSettingsCache,
     private readonly tracking: TrackingService,
+    private readonly messaging: MessagingService,
   ) {}
 
   private get enabled(): boolean {
@@ -134,9 +137,15 @@ export class JobsService {
     const now = this.clock.now();
     const soon = new Date(now.getTime() + 60 * 60_000);
     const orgs = new Map(
-      (await this.prisma.organization.findMany({ where: { status: { in: ['TRIAL', 'ACTIVE'] } }, select: { id: true, timezone: true, currency: true } })).map((o) => [o.id, o]),
+      (
+        await this.prisma.organization.findMany({
+          where: { status: { in: ['TRIAL', 'ACTIVE'] } },
+          select: { id: true, timezone: true, currency: true, settings: { select: { smsReminders: true } } },
+        })
+      ).map((o) => [o.id, o]),
     );
     if (!orgs.size) return 0;
+    const texts = this.messaging.smsEnabled;
     const due = await this.prisma.paymentObligation.findMany({
       where: {
         status: { in: ['OPEN', 'PARTIALLY_SETTLED'] },
@@ -152,7 +161,7 @@ export class JobsService {
         amountDue: true,
         amountAdjusted: true,
         amountSettled: true,
-        rider: { select: { userId: true } },
+        rider: { select: { userId: true, phone: true } },
       },
     });
     let sent = 0;
@@ -179,6 +188,14 @@ export class JobsService {
         entityType: 'PaymentObligation',
         entityId: o.id,
       });
+      // Riders without phone alerts would never see the reminder: text it, when the owner wants that.
+      if (texts && org.settings?.smsReminders && !(await this.prisma.pushSubscription.count({ where: { userId: o.rider.userId!, app: 'rider' } }))) {
+        await this.messaging.sendSms(o.rider.phone, sms.paymentReminder({ amount, dueTime: time }), {
+          purpose: 'PAYMENT_REMINDER',
+          userId: o.rider.userId,
+          organizationId: o.organizationId,
+        });
+      }
       sent++;
     }
     return sent;

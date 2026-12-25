@@ -31,6 +31,9 @@ import { LookupService } from '../../services/lookup.service';
 import { ASSIGNMENT_INCLUDE, assignmentDto, documentDto, scheduleDto } from '../../services/mappers';
 import { hashPassword, temporaryPassword } from '../../services/org-factory.service';
 import { PlanLimitsService } from '../../services/plan-limits.service';
+import { MessagingService } from '../messaging/messaging.service';
+import { appUrl } from '../messaging/links';
+import { sms } from '../messaging/templates';
 
 const LIST_INCLUDE = {
   assignments: { where: { endsAt: null }, include: { motorbike: { select: MOTORBIKE_REF_SELECT } }, take: 1 },
@@ -50,7 +53,20 @@ export class RidersService {
     private readonly limits: PlanLimitsService,
     private readonly lookup: LookupService,
     private readonly files: FilesService,
+    private readonly messaging: MessagingService,
   ) {}
+
+  /**
+   * Texts a rider the app link and their one-time login, when texts are set up. Reports whether
+   * a text was queued so the owner knows not to send it again by hand.
+   */
+  private async textLogin(ctx: TenantContext, rider: { fullName: string; phone: string; userId: string | null }, password: string): Promise<boolean> {
+    if (!this.messaging.smsEnabled) return false;
+    const org = await this.prisma.organization.findUnique({ where: { id: ctx.organizationId }, select: { name: true } });
+    const text = sms.riderLogin({ riderName: rider.fullName, orgName: org?.name ?? 'Your boss', appUrl: appUrl('rider'), phone: rider.phone, password });
+    this.messaging.sendSmsLater(rider.phone, text, { purpose: 'RIDER_LOGIN', userId: rider.userId, organizationId: ctx.organizationId });
+    return true;
+  }
 
   /** Load a rider inside the tenant or 404. */
   async find(ctx: { organizationId: string }, id: string, db: Tx | PrismaService = this.prisma) {
@@ -184,7 +200,7 @@ export class RidersService {
   async create(ctx: TenantContext, input: z.output<typeof createRiderSchema>): Promise<{ rider: RiderDetail; credentials: RiderCredentials | null }> {
     const password = input.createLogin ? temporaryPassword() : null;
     const passwordHash = password ? await hashPassword(password) : null;
-    const id = await this.prisma.tx(async (tx) => {
+    const created = await this.prisma.tx(async (tx) => {
       await this.limits.assertCanAdd(tx, ctx.organizationId, 'riders');
       await this.assertUnique(tx, ctx.organizationId, { phone: input.phone, nationalId: input.nationalId });
       let userId: string | null = null;
@@ -215,9 +231,10 @@ export class RidersService {
         },
       });
       await this.audit.record(tx, ctx, { action: 'rider.create', entityType: 'Rider', entityId: rider.id, after: { ...rider, nationalId: maskNationalId(rider.nationalId) } });
-      return rider.id;
+      return { id: rider.id, userId };
     });
-    return { rider: await this.detail(ctx, id), credentials: password ? { phone: input.phone, temporaryPassword: password } : null };
+    const textSent = password ? await this.textLogin(ctx, { fullName: input.fullName, phone: input.phone, userId: created.userId }, password) : false;
+    return { rider: await this.detail(ctx, created.id), credentials: password ? { phone: input.phone, temporaryPassword: password, textSent } : null };
   }
 
   private async createLogin(tx: Tx, fullName: string, phone: string, email: string | null | undefined, passwordHash: string): Promise<string> {
@@ -339,21 +356,24 @@ export class RidersService {
     }
   }
 
-  async resetPassword(ctx: TenantContext, id: string): Promise<{ temporaryPassword: string; phone: string }> {
+  async resetPassword(ctx: TenantContext, id: string): Promise<RiderCredentials> {
     const rider = await this.find(ctx, id);
     const password = temporaryPassword();
     const passwordHash = await hashPassword(password);
-    await this.prisma.tx(async (tx) => {
+    const userId = await this.prisma.tx(async (tx) => {
+      let userId = rider.userId;
       if (rider.userId) {
         await tx.user.update({ where: { id: rider.userId }, data: { passwordHash, mustChangePassword: true, status: 'ACTIVE' } });
         await tx.session.updateMany({ where: { userId: rider.userId, revokedAt: null }, data: { revokedAt: this.clock.now() } });
       } else {
-        const userId = await this.createLogin(tx, rider.fullName, rider.phone, rider.email, passwordHash);
+        userId = await this.createLogin(tx, rider.fullName, rider.phone, rider.email, passwordHash);
         await tx.rider.update({ where: { id }, data: { userId } });
       }
       await this.audit.record(tx, ctx, { action: 'rider.reset_password', entityType: 'Rider', entityId: id });
+      return userId;
     });
-    return { temporaryPassword: password, phone: rider.phone };
+    const textSent = await this.textLogin(ctx, { fullName: rider.fullName, phone: rider.phone, userId }, password);
+    return { temporaryPassword: password, phone: rider.phone, textSent };
   }
 
   async setPhoto(ctx: TenantContext, id: string, file: IncomingFile | undefined): Promise<RiderDetail> {
