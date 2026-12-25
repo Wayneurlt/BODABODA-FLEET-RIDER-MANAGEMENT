@@ -125,6 +125,14 @@ export class BillingService {
           fields: { bikes: `Pay for at least ${bikesInUse} bikes` },
         });
       }
+      // Paying early for the next period: the bike count changes now, so more bikes than are paid
+      // for would be free until then. Extra bikes are added (and paid for) first.
+      const inPaidPerBikePeriod = sub.plan.code === PER_BIKE_PLAN && (sub.status === 'ACTIVE' || sub.status === 'PAST_DUE') && sub.currentPeriodEnd > now;
+      if (inPaidPerBikePeriod && input.bikes > sub.bikes) {
+        throw new AppException('VALIDATION_FAILED', `You pay for ${sub.bikes} bikes until your next payment. Add the extra bikes first, then pay ahead.`, HttpStatus.BAD_REQUEST, {
+          fields: { bikes: `At most ${sub.bikes} bikes. Use Add more bikes for more.` },
+        });
+      }
       cycle = input.billingCycle;
       unit = cycle === 'ANNUAL' ? price.annual : price.monthly;
       amount = unit * input.bikes;

@@ -20,13 +20,15 @@ const cycle = ref<'MONTHLY' | 'ANNUAL'>('MONTHLY');
 const bikes = ref(1);
 const extra = ref(1);
 const minBikes = computed(() => Math.max(1, b.value?.bikesInUse ?? 1));
+/** Paying ahead in a per-bike period: no more bikes than are paid for now (extra ones are added first). */
+const maxBikes = computed(() => (paidPeriod.value && b.value?.bikesPaid ? Math.max(minBikes.value, b.value.bikesPaid) : Infinity));
 
 async function refresh() {
   try {
     error.value = null;
     const data = await load();
     cycle.value = data.billingCycle;
-    bikes.value = Math.max(minBikes.value, data.bikesPaid);
+    bikes.value = Math.min(maxBikes.value, Math.max(minBikes.value, data.bikesPaid));
   } catch (e) {
     error.value = errorMessage(e);
   } finally {
@@ -209,11 +211,14 @@ const methodLabel = (m: string, provider: string | null) => (m === 'MPESA' ? 'M-
                   <Minus :size="18" />
                 </button>
                 <p class="min-w-[5.5rem] text-center text-body-lg font-bold bm-tabular" aria-live="polite">{{ bikes }} {{ bikes === 1 ? 'bike' : 'bikes' }}</p>
-                <button type="button" class="flex size-11 items-center justify-center rounded-full bg-field text-ink" aria-label="One bike more" @click="bikes++">
+                <button type="button" class="flex size-11 items-center justify-center rounded-full bg-field text-ink disabled:opacity-40" :disabled="bikes >= maxBikes" aria-label="One bike more" @click="bikes++">
                   <Plus :size="18" />
                 </button>
               </div>
-              <p class="mt-2 text-small text-ink-muted">At least {{ minBikes }}: you have {{ b.bikesInUse }} {{ b.bikesInUse === 1 ? 'bike' : 'bikes' }}. Pay for more now if you plan to add bikes.</p>
+              <p v-if="maxBikes !== Infinity" class="mt-2 text-small text-ink-muted">
+                This pays for the next {{ cycle === 'ANNUAL' ? 'year' : 'month' }}, after {{ f.date(b.currentPeriodEnd) }}. To have more bikes, use Add more bikes above first.
+              </p>
+              <p v-else class="mt-2 text-small text-ink-muted">At least {{ minBikes }}: you have {{ b.bikesInUse }} {{ b.bikesInUse === 1 ? 'bike' : 'bikes' }}. Pay for more now if you plan to add bikes.</p>
             </div>
 
             <div class="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">

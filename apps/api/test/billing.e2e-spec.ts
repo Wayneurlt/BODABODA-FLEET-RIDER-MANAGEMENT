@@ -122,6 +122,12 @@ describe('Per-bike billing with Paystack', () => {
     await bike(owner, 'KMBA 004A').expect(402);
   });
 
+  it('paying ahead covers the bikes already paid for; more bikes are added first, never free until the next period', async () => {
+    const more = await owner.post('/org/billing/checkout', { kind: 'RENEW', billingCycle: 'MONTHLY', bikes: 4 }).expect(400);
+    expect(more.body.error.code).toBe('VALIDATION_FAILED');
+    await owner.post('/org/billing/checkout', { kind: 'RENEW', billingCycle: 'MONTHLY', bikes: 3 }).expect(201);
+  });
+
   it('an owner on an older plan paid a year ahead who moves to per-bike starts a fresh month, so an extra bike costs at most a month', async () => {
     const older = await registerOwner(t, 'Older Plan Fleet');
     const growth = await t.prisma.subscriptionPlan.findUniqueOrThrow({ where: { code: 'GROWTH' } });
