@@ -66,6 +66,19 @@ const planName = computed(() =>
   usage.value && !usage.value.billingEnforced ? 'Free' : (org.value?.subscription?.plan.name ?? (org.value?.status === 'TRIAL' ? 'Trial' : 'No plan')),
 );
 const usagePct = (used: number, max: number | null) => (max ? Math.min(1, used / max) : 0);
+
+/** Payment reminder on every page (not on Billing itself): trial ending soon, payment due, or not paid. */
+const billingNotice = computed(() => {
+  const s = org.value?.subscription;
+  if (!usage.value?.billingEnforced || route.path === '/billing') return null;
+  if (!s) return { tone: 'danger', text: 'Pay for your bikes to keep adding bikes and riders.' };
+  const end = new Date(s.currentPeriodEnd).getTime();
+  const days = Math.ceil((end - Date.now()) / 86_400_000);
+  if (s.status === 'TRIALING') return days <= 3 ? { tone: 'info', text: days <= 0 ? 'Your free trial ends today.' : `Your free trial ends in ${days} ${days === 1 ? 'day' : 'days'}.` } : null;
+  if (s.status === 'EXPIRED') return { tone: 'danger', text: 'Your EndeshaPay payment has not been made. Adding bikes and riders is paused.' };
+  if (s.status === 'PAST_DUE' || days <= 0) return { tone: 'warning', text: 'Your EndeshaPay payment is due.' };
+  return days <= 3 ? { tone: 'info', text: `Your next EndeshaPay payment is due in ${days} ${days === 1 ? 'day' : 'days'}.` } : null;
+});
 const trialDaysLeft = computed(() => {
   const end = org.value?.subscription?.trialEndsAt ?? org.value?.trialEndsAt;
   if (!usage.value?.billingEnforced) return null;
@@ -131,7 +144,7 @@ onBeforeUnmount(() => {
 
         <!-- Plan usage: hidden on short screens so navigation keeps the room -->
         <template #footer>
-          <NuxtLink v-if="usage" to="/settings" class="block rounded-2xl border border-line bg-canvas px-3 py-2.5 transition hover:bg-field [@media(max-height:800px)]:hidden">
+          <NuxtLink v-if="usage" to="/billing" class="block rounded-2xl border border-line bg-canvas px-3 py-2.5 transition hover:bg-field [@media(max-height:800px)]:hidden">
             <div class="flex items-center justify-between gap-2">
               <p class="truncate text-small font-bold text-ink">{{ planName }} plan</p>
               <BmBadge v-if="trialDaysLeft !== null" tone="info" size="sm">{{ trialDaysLeft }}d left</BmBadge>
@@ -204,6 +217,18 @@ onBeforeUnmount(() => {
     <div v-if="org && (org.status === 'SUSPENDED' || org.status === 'DEACTIVATED')" class="border-b border-danger/30 bg-danger-bg px-4 py-2.5 text-center text-small font-semibold text-danger sm:px-8">
       This organisation is {{ org.status.toLowerCase() }}. Records are read-only — contact EndeshaPay support.
     </div>
+
+    <NuxtLink
+      v-if="billingNotice"
+      to="/billing"
+      :class="[
+        'flex items-center justify-center gap-2 border-b px-4 py-2.5 text-center text-small font-semibold sm:px-8',
+        billingNotice.tone === 'danger' ? 'border-danger/30 bg-danger-bg text-danger' : billingNotice.tone === 'warning' ? 'border-warning/30 bg-warning-bg text-warning' : 'border-info/30 bg-info-bg text-info',
+      ]"
+    >
+      <span>{{ billingNotice.text }}</span>
+      <span class="shrink-0 underline underline-offset-2">{{ auth.role === 'OWNER' ? 'Pay now' : 'See billing' }}</span>
+    </NuxtLink>
 
     <main class="mx-auto w-full max-w-[1600px] px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-8 lg:px-8 lg:pb-8">
       <OwnerSectionSwitcher />

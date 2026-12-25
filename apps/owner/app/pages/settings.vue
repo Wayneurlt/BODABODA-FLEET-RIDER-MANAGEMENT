@@ -214,7 +214,7 @@ const timezones = ['Africa/Nairobi', 'Africa/Kampala', 'Africa/Dar_es_Salaam', '
                 <BmProgress v-if="usage.maxRiders" :value="pctOf(usage.riders, usage.maxRiders)" label="Rider limit used" />
               </div>
             </div>
-            <p v-if="org.usage.billingEnforced" class="mt-5 text-small text-ink-faint">To change plan, contact EndeshaPay support.</p>
+            <BmButton v-if="org.usage.billingEnforced" to="/billing" variant="secondary" size="sm" class="mt-5">Open billing</BmButton>
           </template>
         </BmCard>
 
