@@ -70,7 +70,12 @@ const summary = computed(() => {
   if (!x) return { title: '', text: '', tone: 'info' as const };
   if (x.status === 'TRIALING') return { title: 'Free trial', text: `Free until ${f.date(x.trialEndsAt ?? x.currentPeriodEnd)}. Add as many bikes as you like.`, tone: 'info' as const };
   if (x.status === 'ACTIVE' && paidPeriod.value)
-    return { title: 'Paid', text: `${x.bikesPaid} ${x.bikesPaid === 1 ? 'bike' : 'bikes'} paid until ${f.date(x.currentPeriodEnd)}.`, tone: 'success' as const };
+    return {
+      title: 'Paid',
+      // Owners still on an older fixed-price plan have no bike count: their whole fleet is paid for.
+      text: x.bikesPaid ? `${x.bikesPaid} ${x.bikesPaid === 1 ? 'bike' : 'bikes'} paid until ${f.date(x.currentPeriodEnd)}.` : `Paid until ${f.date(x.currentPeriodEnd)}.`,
+      tone: 'success' as const,
+    };
   if (x.status === 'ACTIVE' || x.status === 'PAST_DUE')
     return { title: 'Payment due', text: `Your paid time ended on ${f.date(x.currentPeriodEnd)}. Pay by ${f.date(x.graceEndsAt)} to keep adding bikes and riders.`, tone: 'warning' as const };
   return { title: 'Not paid', text: 'Pay for your bikes to add bikes and riders again. Everything you have keeps working.', tone: 'danger' as const };
@@ -144,7 +149,7 @@ const methodLabel = (m: string, provider: string | null) => (m === 'MPESA' ? 'M-
             </div>
             <div class="rounded-control bg-surface/70 px-3 py-2.5">
               <p class="bm-eyebrow">Bikes paid for</p>
-              <p class="text-h2 font-extrabold bm-tabular">{{ b.status === 'TRIALING' ? 'All' : b.bikesPaid }}</p>
+              <p class="text-h2 font-extrabold bm-tabular">{{ b.status === 'TRIALING' || (paidPeriod && !b.bikesPaid) ? 'All' : b.bikesPaid }}</p>
             </div>
           </div>
         </section>
