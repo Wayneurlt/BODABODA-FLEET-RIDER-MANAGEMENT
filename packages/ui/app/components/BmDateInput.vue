@@ -12,12 +12,13 @@ const inputId = computed(() => props.id ?? autoId);
   <BmField :label="label" :hint="hint" :error="error" :for-id="inputId" :required="required">
     <div
       :class="[
-        'flex items-center gap-3 rounded-full bg-field px-5 ring-2 ring-transparent transition focus-within:bg-surface focus-within:ring-brand-400',
+        'flex items-center gap-3 rounded-full bg-field px-4 ring-2 sm:px-5 ring-transparent transition focus-within:bg-surface focus-within:ring-brand-400',
         size === 'sm' ? 'h-11 sm:h-10' : 'h-[52px]',
         error ? 'ring-danger/70!' : '',
       ]"
     >
-      <CalendarDays :size="18" class="shrink-0 text-ink-faint" aria-hidden="true" />
+      <!-- The browser draws its own calendar button; on phones ours would take the room the date needs. -->
+      <CalendarDays :size="18" class="shrink-0 text-ink-faint max-sm:hidden" aria-hidden="true" />
       <input
         :aria-label="($attrs['aria-label'] as string | undefined)"
         :id="inputId"
