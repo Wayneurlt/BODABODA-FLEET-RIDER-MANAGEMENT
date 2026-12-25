@@ -175,7 +175,14 @@ Caddy serves the new front-end files immediately; `index.html` and `sw.js` are n
 Password reset codes, a new rider's login and (if an owner turns it on) payment reminders. Each
 channel is off until its key is in `.env`; nothing else depends on them.
 
-**SMS with textbee** (sends from an Android phone you own; no sender-ID paperwork):
+**SMS with SMS Leopard** (recommended):
+1. At app.smsleopard.com → API keys, create a **live** key (sandbox keys send nothing). Copy the key
+   and the secret: the secret is shown only once.
+2. Put them in `.env` as `SMSLEOPARD_API_KEY` and `SMSLEOPARD_API_SECRET`. Texts go out as
+   `SMS_Leopard` until your own sender name is approved; then set `SMSLEOPARD_SENDER_ID`.
+3. Top up credit in the SMS Leopard dashboard.
+
+**Or SMS with textbee** (sends from an Android phone you own; no sender-ID paperwork):
 1. Use a spare Android phone with its **own Safaricom SIM** and an SMS bundle. Keep it charged,
    on Wi-Fi or data, somewhere safe. If it is off, texts wait and reset codes arrive late.
 2. Sign up at textbee.dev, install the textbee app on the phone and link it (the dashboard shows a QR code).

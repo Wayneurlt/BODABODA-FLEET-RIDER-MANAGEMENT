@@ -98,14 +98,16 @@ turn alerts on again). iPhones get push only from the app added to the Home Scre
 Reset codes, a new rider's login and optional payment reminders. Each channel is off until its key
 is in `/srv/bodamanager/.env`; nothing else depends on them. Add, then restart the API:
 
-    TEXTBEE_API_KEY=...        # textbee.dev dashboard → API keys
-    TEXTBEE_DEVICE_ID=...      # textbee.dev dashboard → Devices (the linked Android phone)
+    SMSLEOPARD_API_KEY=...     # app.smsleopard.com/api-keys → Create API Key (live, not sandbox)
+    SMSLEOPARD_API_SECRET=...  # shown once when the key is created
+    SMSLEOPARD_SENDER_ID=SMS_Leopard   # change to your own sender name once SMS Leopard approves it
+    # (or TEXTBEE_API_KEY / TEXTBEE_DEVICE_ID to send from an Android phone instead)
     RESEND_API_KEY=re_...      # resend.com → API Keys, after verifying endeshapay.com under Domains
     MAIL_FROM=EndeshaPay <no-reply@endeshapay.com>
 
 Links in messages default to app./rider./admin.endeshapay.com (override with `OWNER_APP_URL`,
-`RIDER_APP_URL`, `ADMIN_APP_URL`). The textbee phone needs its own SIM with an SMS bundle and
-must stay charged and online. Check both channels and send a test from the admin console →
+`RIDER_APP_URL`, `ADMIN_APP_URL`). SMS Leopard is used when both its keys are set; keep credit on
+the account (the admin page shows what is left). Check both channels and send a test from the admin console →
 **Texts & emails**. Step-by-step: deploy/contabo/README.md §12.
 
 ## Rules for the shared server
