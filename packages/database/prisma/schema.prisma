@@ -333,6 +333,8 @@ model UserToken {
   tokenHash String        @unique
   expiresAt DateTime
   usedAt    DateTime?
+  /// Wrong guesses of an SMS reset code; the code stops working after a few.
+  attempts  Int           @default(0)
   createdAt DateTime      @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -409,6 +411,8 @@ model OrganizationSettings {
   trackingZoneRadiusKm    Float?
   /// Alert when a sharing rider has not moved for this many hours (null = off).
   idleAlertHours          Int?
+  /// Text the payment reminder to riders who have not turned on phone alerts (costs an SMS each).
+  smsReminders            Boolean  @default(false)
   updatedAt               DateTime @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -1217,6 +1221,26 @@ model LocationPing {
   @@index([organizationId, riderId, recordedAt])
   @@index([organizationId, motorbikeId, recordedAt])
   @@index([recordedAt])
+}
+
+/// Every SMS and email the platform tried to send. The text itself is not kept: it can hold codes and passwords.
+model OutboundMessage {
+  id                String              @id @default(cuid())
+  channel           NotificationChannel // SMS or EMAIL
+  purpose           String // PASSWORD_RESET, RIDER_LOGIN, PAYMENT_REMINDER, WELCOME, TEST
+  recipient         String // E.164 phone or e-mail address
+  userId            String?
+  organizationId    String?
+  status            DeliveryStatus      @default(QUEUED)
+  provider          String?
+  providerMessageId String?
+  error             String?
+  createdAt         DateTime            @default(now())
+  sentAt            DateTime?
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@index([userId, purpose, createdAt])
 }
 
 /// A browser/phone that agreed to receive Web Push notifications (one row per browser).
