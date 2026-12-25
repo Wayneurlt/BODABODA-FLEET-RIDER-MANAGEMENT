@@ -110,6 +110,29 @@ Links in messages default to app./rider./admin.endeshapay.com (override with `OW
 the account (the admin page shows what is left). Check both channels and send a test from the admin console →
 **Texts & emails**. Step-by-step: deploy/contabo/README.md §12.
 
+## Billing: owners pay per bike (Paystack)
+
+Owners pay a price per bike, monthly or yearly, by M-Pesa or card through Paystack. After the free
+trial they pay for the bikes they have; in a paid period each extra bike is paid for (for the rest
+of the period) before it can be added. Nothing is charged while billing is off.
+
+1. Paystack dashboard → **Settings → API Keys & Webhooks**. Copy the **secret key** into
+   `/srv/bodamanager/.env`, then restart the API:
+
+       PAYSTACK_SECRET_KEY=sk_live_...   # sk_test_... to try it first; test payments move no money
+
+2. On the same Paystack page set the **Webhook URL** to
+   `https://app.endeshapay.com/api/v1/billing/paystack/webhook`. Payments then count even when an
+   owner closes the payment page before coming back to the app.
+3. Admin console → **Pricing**: set the price per bike a month and a year, and the free trial.
+   One owner's special price, bikes paid for or free days: **Organisations → (owner) → Price and bikes**.
+4. Admin console → **Settings → Billing → Charge owners per bike**. Owners whose trial already
+   ended must pay straight away, so give them free days first.
+
+Every Paystack payment is checked with Paystack before it counts, and is applied once (verify and
+webhook can both arrive). Reminders go out at 9am, 3 days and 1 day before a trial or paid period
+ends and the day after; the owner also gets a text if texts are set up.
+
 ## Rules for the shared server
 
 - Never publish ports from our containers: 80/443 belong to the book store's nginx.
