@@ -255,8 +255,11 @@ export class BillingService {
       let periodEnd: Date;
       let bikes: number;
       if (checkout.kind === 'RENEW') {
-        // Paid early: the new period follows the current one (or the trial). Paid late: it starts now.
-        const carryOn = sub.status !== 'EXPIRED' && sub.status !== 'CANCELLED' && sub.currentPeriodEnd > now;
+        // Paid early: the new period follows the current per-bike period (or the trial). Paid late,
+        // or moving over from an older plan: it starts now. (Following an older plan's paid time
+        // pushed the end a year out, and then an extra bike cost a year of the monthly price.)
+        const fromOlderPaidPlan = sub.plan.code !== PER_BIKE_PLAN && sub.status !== 'TRIALING';
+        const carryOn = !fromOlderPaidPlan && sub.status !== 'EXPIRED' && sub.status !== 'CANCELLED' && sub.currentPeriodEnd > now;
         periodStart = carryOn ? sub.currentPeriodEnd : now;
         periodEnd = addCycle(periodStart, checkout.billingCycle);
         bikes = checkout.bikes;

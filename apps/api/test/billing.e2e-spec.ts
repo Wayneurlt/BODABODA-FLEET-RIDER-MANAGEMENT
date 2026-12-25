@@ -122,6 +122,23 @@ describe('Per-bike billing with Paystack', () => {
     await bike(owner, 'KMBA 004A').expect(402);
   });
 
+  it('an owner on an older plan paid a year ahead who moves to per-bike starts a fresh month, so an extra bike costs at most a month', async () => {
+    const older = await registerOwner(t, 'Older Plan Fleet');
+    const growth = await t.prisma.subscriptionPlan.findUniqueOrThrow({ where: { code: 'GROWTH' } });
+    const yearOut = new Date(t.clock.now().getTime() + 355 * DAY);
+    await t.prisma.subscription.updateMany({ where: { organizationId: older.orgId }, data: { planId: growth.id, status: 'ACTIVE', billingCycle: 'ANNUAL', currentPeriodEnd: yearOut } });
+    await bike(older, 'KOLD 001A').expect(201);
+
+    const res = await older.post('/org/billing/checkout', { kind: 'RENEW', billingCycle: 'MONTHLY', bikes: 1 }).expect(201);
+    paystack.set(res.body.reference, { status: 'success', amount: 15_000 });
+    const paid = await older.post('/org/billing/verify', { reference: res.body.reference }).expect(200);
+    expect(paid.body.status).toBe('PAID');
+    const days = (new Date(paid.body.billing.currentPeriodEnd).getTime() - t.clock.now().getTime()) / DAY;
+    expect(days).toBeGreaterThanOrEqual(27);
+    expect(days).toBeLessThanOrEqual(32);
+    expect(Number(paid.body.billing.addBikePrice)).toBeLessThanOrEqual(150);
+  });
+
   it('rejects a forged webhook and never applies a payment for the wrong amount', async () => {
     const res = await owner.post('/org/billing/checkout', { kind: 'ADD_BIKES', bikes: 1 }).expect(201);
     await webhook(t, { event: 'charge.success', data: { reference: res.body.reference } }, 'sk_test_someone_else').expect(401);
