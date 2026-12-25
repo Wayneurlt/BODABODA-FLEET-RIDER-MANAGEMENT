@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { DeliveryStatus } from '@endeshapay/database';
 import { env } from '../../config/env';
 import { ClockService, PrismaService } from '../../common/prisma.service';
-import { ResendEmail, TextbeeSms, type EmailMessage, type EmailProvider, type SmsProvider } from './providers';
+import { ResendEmail, SmsLeopardSms, TextbeeSms, type EmailMessage, type EmailProvider, type SmsProvider } from './providers';
 
 export type MessagePurpose = 'PASSWORD_RESET' | 'RIDER_LOGIN' | 'PAYMENT_REMINDER' | 'WELCOME' | 'TEST';
 
@@ -39,6 +39,8 @@ export class MessagingService {
   get sms(): SmsProvider | null {
     if (this.override.sms !== undefined) return this.override.sms;
     const e = env();
+    // SMS Leopard when its keys are set; otherwise textbee.
+    if (e.SMSLEOPARD_API_KEY && e.SMSLEOPARD_API_SECRET) return new SmsLeopardSms(e.SMSLEOPARD_API_KEY, e.SMSLEOPARD_API_SECRET, e.SMSLEOPARD_SENDER_ID);
     return e.TEXTBEE_API_KEY ? new TextbeeSms(e.TEXTBEE_API_KEY, e.TEXTBEE_BASE_URL, e.TEXTBEE_DEVICE_ID) : null;
   }
 

@@ -32,13 +32,64 @@ const TIMEOUT_MS = 15_000;
 async function failure(provider: string, res: Response): Promise<Error> {
   let reason = '';
   try {
-    const body = (await res.json()) as { error?: unknown; message?: unknown; name?: unknown };
-    const pick = [body.error, body.message, body.name].find((v) => typeof v === 'string' && v.trim());
+    const body = (await res.json()) as { error?: unknown; error_message?: unknown; message?: unknown; name?: unknown };
+    const pick = [body.error_message, body.error, body.message, body.name].find((v) => typeof v === 'string' && v.trim());
     reason = typeof pick === 'string' ? pick : '';
   } catch {
     /* not JSON */
   }
   return new Error(`${provider} answered ${res.status}${reason ? `: ${reason.slice(0, 200)}` : ''}`);
+}
+
+/**
+ * SMS Leopard (smsleopard.com): a Kenyan SMS gateway, about KES 0.90 a text on Safaricom.
+ * POST /v1/sms/send with HTTP Basic (API key : secret). Answers 201 with one entry per recipient;
+ * only a "queued" recipient is actually sent. Until a sender ID of your own is approved, the
+ * shared test sender is SMS_Leopard.
+ */
+export class SmsLeopardSms implements SmsProvider {
+  readonly name = 'smsleopard';
+  private static readonly BASE = 'https://api.smsleopard.com/v1';
+
+  constructor(
+    private readonly apiKey: string,
+    private readonly apiSecret: string,
+    private readonly senderId: string,
+  ) {}
+
+  private get auth(): string {
+    return `Basic ${Buffer.from(`${this.apiKey}:${this.apiSecret}`).toString('base64')}`;
+  }
+
+  async send(to: string, text: string): Promise<SentMessage> {
+    const res = await fetch(`${SmsLeopardSms.BASE}/sms/send`, {
+      method: 'POST',
+      headers: { authorization: this.auth, 'content-type': 'application/json' },
+      // 2547XXXXXXXX: the international form without the plus.
+      body: JSON.stringify({ source: this.senderId, message: text, destination: [{ number: to.replace(/^\+/, '') }] }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    type Body = { success?: boolean; message?: string; recipients?: Array<{ id?: string; status?: string }> };
+    if (!res.ok) {
+      // A 400 with a recipient status says why better than the generic message ("invalid_phone").
+      const body = (await res.clone().json().catch(() => null)) as Body | null;
+      const status = body?.recipients?.[0]?.status;
+      if (status && status !== 'queued') throw new Error(`smsleopard did not send it: ${status.replace(/_/g, ' ')}`);
+      throw await failure('smsleopard', res);
+    }
+    const body = (await res.json().catch(() => ({}))) as Body;
+    const r = body.recipients?.[0];
+    if (r?.status && r.status !== 'queued') throw new Error(`smsleopard did not send it: ${r.status.replace(/_/g, ' ')}`);
+    return { providerMessageId: r?.id };
+  }
+
+  /** Credit left, in KES. */
+  async balance(): Promise<number | null> {
+    const res = await fetch(`${SmsLeopardSms.BASE}/balance`, { headers: { authorization: this.auth }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!res.ok) throw await failure('smsleopard', res);
+    const body = (await res.json()) as { balance?: unknown };
+    return typeof body.balance === 'number' ? body.balance : null;
+  }
 }
 
 /**

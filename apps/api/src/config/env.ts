@@ -77,7 +77,12 @@ export const envSchema = z.object({
   OWNER_APP_URL: appUrl('https://app.endeshapay.com'),
   RIDER_APP_URL: appUrl('https://rider.endeshapay.com'),
   ADMIN_APP_URL: appUrl('https://admin.endeshapay.com'),
-  // SMS through textbee (sends from your own Android phone). No key = no texts; everything else works.
+  // SMS through SMS Leopard (used when both are set). Dashboard → API keys.
+  SMSLEOPARD_API_KEY: z.string().optional(),
+  SMSLEOPARD_API_SECRET: z.string().optional(),
+  // The approved sender name; SMS_Leopard is their shared test sender until yours is approved.
+  SMSLEOPARD_SENDER_ID: z.string().regex(/^[A-Za-z0-9_ .-]{1,11}$/, 'must be the sender ID shown in SMS Leopard (up to 11 letters or digits)').default('SMS_Leopard'),
+  // Or SMS through textbee (sends from your own Android phone). No key = no texts; everything else works.
   TEXTBEE_API_KEY: z.string().optional(),
   // Which phone sends, when the account has more than one. Blank = textbee's default device.
   TEXTBEE_DEVICE_ID: z.string().regex(/^[A-Za-z0-9_-]+$/, 'must be the device id from the textbee dashboard').optional(),
@@ -102,6 +107,9 @@ export type Env = z.infer<typeof envSchema>;
 function crossChecks(e: Partial<Env>, problem: (key: string, message: string) => void): void {
   if (!!e.VAPID_PUBLIC_KEY !== !!e.VAPID_PRIVATE_KEY) {
     problem(e.VAPID_PUBLIC_KEY ? 'VAPID_PRIVATE_KEY' : 'VAPID_PUBLIC_KEY', 'set both VAPID keys, or neither to leave push off');
+  }
+  if (!!e.SMSLEOPARD_API_KEY !== !!e.SMSLEOPARD_API_SECRET) {
+    problem(e.SMSLEOPARD_API_KEY ? 'SMSLEOPARD_API_SECRET' : 'SMSLEOPARD_API_KEY', 'set both the SMS Leopard API key and secret, or neither');
   }
   if (e.VAPID_PUBLIC_KEY) {
     const pub = e.VAPID_PUBLIC_KEY;

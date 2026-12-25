@@ -1007,8 +1007,10 @@ export interface MessagingStatusDto {
     provider: string | null;
     /** The sending phone as the provider last saw it; null when unknown. */
     device: { id: string; enabled: boolean; lastSeenAt: string | null; network: string | null } | null;
-    /** Why the phone could not be checked (bad key, provider down). */
+    /** Why the phone or account could not be checked (bad key, provider down). */
     deviceError: string | null;
+    /** Credit left with the SMS provider, in KES, when it reports one. */
+    balance: number | null;
   };
   email: { enabled: boolean; provider: string | null; from: string };
   /** The last 24 hours, by outcome. */

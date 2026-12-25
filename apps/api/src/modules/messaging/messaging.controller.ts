@@ -9,7 +9,7 @@ import { ClockService, PrismaService } from '../../common/prisma.service';
 import { ZBody, ZQuery } from '../../common/zod';
 import { AuditService } from '../../services/audit.service';
 import { MessagingService } from './messaging.service';
-import { TextbeeSms } from './providers';
+import { SmsLeopardSms, TextbeeSms } from './providers';
 import { email, sms } from './templates';
 
 /** Admin console: is sending set up, what failed, and a test message to prove it. */
@@ -28,6 +28,14 @@ export class MessagingController {
     const smsProvider = this.messaging.sms;
     let device: MessagingStatusDto['sms']['device'] = null;
     let deviceError: string | null = null;
+    let balance: number | null = null;
+    if (smsProvider instanceof SmsLeopardSms) {
+      try {
+        balance = await smsProvider.balance();
+      } catch (err) {
+        deviceError = (err as Error).name === 'TimeoutError' ? 'SMS Leopard did not answer in time' : (err as Error).message;
+      }
+    }
     if (smsProvider instanceof TextbeeSms) {
       try {
         device = await smsProvider.device();
@@ -40,7 +48,7 @@ export class MessagingController {
     const counts = await this.prisma.outboundMessage.groupBy({ by: ['status'], where: { createdAt: { gte: since } }, _count: true });
     const n = (s: MessageStatus[]) => counts.filter((c) => s.includes(c.status)).reduce((a, c) => a + c._count, 0);
     return {
-      sms: { enabled: !!smsProvider, provider: smsProvider?.name ?? null, device, deviceError },
+      sms: { enabled: !!smsProvider, provider: smsProvider?.name ?? null, device, deviceError, balance },
       email: { enabled: this.messaging.emailEnabled, provider: this.messaging.email?.name ?? null, from: env().MAIL_FROM },
       last24h: { sent: n(['SENT', 'DELIVERED']), failed: n(['FAILED']), skipped: n(['SKIPPED']) },
     };
