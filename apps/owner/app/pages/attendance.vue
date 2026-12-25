@@ -153,14 +153,14 @@ onBeforeRouteLeave(() => confirmDiscard());
       <BmSegmented
         v-model="view"
         aria-label="Show"
-        class="col-span-2"
+        class="col-span-full"
         :options="[
           { value: 'all', label: 'Everyone', tone: 'neutral' },
           { value: 'unmarked', label: 'Not saved yet', short: 'Unsaved', tone: 'warning' },
           { value: 'absent', label: 'Absent', tone: 'danger' },
         ]"
       />
-      <BmButton v-if="unmarked.length" variant="secondary" :icon="CheckCheck" class="col-span-2 sm:ml-auto" @click="markAllPresent">Mark {{ unmarked.length }} unmarked present</BmButton>
+      <BmButton v-if="unmarked.length" variant="secondary" :icon="CheckCheck" class="col-span-full sm:ml-auto" @click="markAllPresent">Mark {{ unmarked.length }} unmarked present</BmButton>
     </BmFilterBar>
 
     <!-- States -->
@@ -182,15 +182,16 @@ onBeforeRouteLeave(() => confirmDiscard());
     </BmCard>
 
     <!-- Register -->
-    <ul v-else :class="['grid gap-3 xl:grid-cols-2', register.pending.value ? 'opacity-60 transition-opacity' : '']">
+    <ul v-else :class="['grid gap-3 xl:grid-cols-2 [&>*]:min-w-0', register.pending.value ? 'opacity-60 transition-opacity' : '']">
       <li
         v-for="r in visible"
         :key="r.rider.id"
-        :class="['bm-card flex flex-col gap-3 p-4', local[r.rider.id] !== baseline(r) ? 'ring-2 ring-brand-300' : '']"
+        :class="['bm-card flex flex-col gap-3 p-3 min-[400px]:p-4', local[r.rider.id] !== baseline(r) ? 'ring-2 ring-brand-300' : '']"
       >
-        <div class="flex items-center gap-3">
+        <!-- The badge drops under the name when both don't fit, so the name is never cut to a few letters. -->
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
           <BmAvatar :name="r.rider.fullName" :src="r.rider.photoUrl" />
-          <div class="min-w-0 flex-1">
+          <div class="min-w-0 flex-[1_1_8rem]">
             <NuxtLink :to="`/riders/${r.rider.id}`" class="block truncate text-body font-bold text-ink hover:underline">{{ r.rider.fullName }}</NuxtLink>
             <p class="truncate text-small text-ink-faint">{{ r.motorbike?.registrationNumber ?? 'No bike' }} · {{ r.rider.riderCode }}</p>
           </div>
@@ -205,7 +206,7 @@ onBeforeRouteLeave(() => confirmDiscard());
           v-model="local[r.rider.id]"
           :options="options"
           :aria-label="`Attendance for ${r.rider.fullName}`"
-          class="grid! grid-cols-3 gap-1.5 sm:grid-cols-5 [&>button]:justify-center [&>button]:px-2"
+          class="grid! grid-cols-[repeat(auto-fit,minmax(min(100%,5rem),1fr))] gap-1.5 sm:grid-cols-5 [&>button]:min-w-0 [&>button]:justify-center [&>button]:px-2 max-[399px]:[&>button>svg]:hidden"
         />
 
         <div v-if="r.riderStatus !== 'SUSPENDED'">

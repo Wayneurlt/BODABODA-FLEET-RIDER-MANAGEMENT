@@ -289,7 +289,8 @@ function whatsapp(n: NotPaidItem) {
           </NuxtLink>
         </section>
 
-        <BmButton variant="ghost" to="/reports" :icon-right="ArrowRight" class="self-start">Charts and totals in Reports</BmButton>
+        <!-- Wraps instead of running off narrow phones when text is enlarged. -->
+        <BmButton variant="ghost" to="/reports" :icon-right="ArrowRight" class="h-auto! min-h-11 max-w-full self-start py-2 text-left whitespace-normal!">Charts and totals in Reports</BmButton>
       </div>
     </div>
 

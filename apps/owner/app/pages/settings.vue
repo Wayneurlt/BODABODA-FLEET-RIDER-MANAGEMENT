@@ -158,7 +158,7 @@ const timezones = ['Africa/Nairobi', 'Africa/Kampala', 'Africa/Dar_es_Salaam', '
               <BmCheckbox v-model="settings.values.waiveOnApprovedSickOff" label="Waive the target on approved sick-off days" />
               <BmCheckbox v-model="settings.values.allowCustomAmounts" label="Let riders declare any amount" description="When off, riders can only pick the suggested amounts." />
             </div>
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
               <BmInput v-model="settings.values.defaultDueTime" type="time" label="Daily deadline" :error="settings.errors.defaultDueTime" hint="Payments after this time count as late." />
               <BmInput v-model="(settings.values as Record<string, any>).expiryReminderDays" inputmode="numeric" label="Remind me before documents expire (days)" :error="settings.errors.expiryReminderDays" />
             </div>
@@ -190,7 +190,7 @@ const timezones = ['Africa/Nairobi', 'Africa/Kampala', 'Africa/Dar_es_Salaam', '
         </form>
       </BmCard>
 
-      <div class="grid gap-6 md:grid-cols-2">
+      <div class="grid gap-6 md:grid-cols-2 [&>*]:min-w-0">
         <!-- Plan -->
         <BmCard title="Plan">
           <div v-if="!org" class="bm-skeleton h-28" />
@@ -234,7 +234,7 @@ const timezones = ['Africa/Nairobi', 'Africa/Kampala', 'Africa/Dar_es_Salaam', '
               :key="o.key"
               type="button"
               :aria-pressed="theme.preference.value === o.key"
-              :class="['flex h-10 items-center justify-center gap-1.5 rounded-full text-small font-semibold', theme.preference.value === o.key ? 'bg-surface text-ink shadow-card' : 'text-ink-muted']"
+              :class="['flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full text-small font-semibold [&>svg]:shrink-0 max-[399px]:[&>svg]:hidden', theme.preference.value === o.key ? 'bg-surface text-ink shadow-card' : 'text-ink-muted']"
               @click="theme.set(o.key, $event)"
             >
               <component :is="o.icon" :size="15" /> {{ o.label }}

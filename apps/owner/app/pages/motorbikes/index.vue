@@ -48,7 +48,7 @@ function expiryWarning(m: MotorbikeListItem) {
 
     <BmFilterBar>
       <BmSearchInput v-model="filters.q" placeholder="Plate, make or model" class="w-full sm:w-72" />
-      <BmSelect v-model="filters.status" size="sm" class="col-span-2 w-full sm:w-52" aria-label="Status" :options="[{ label: 'All statuses', value: '' }, ...motorbikeStatusOptions]" />
+      <BmSelect v-model="filters.status" size="sm" class="col-span-full w-full sm:w-52" aria-label="Status" :options="[{ label: 'All statuses', value: '' }, ...motorbikeStatusOptions]" />
     </BmFilterBar>
 
     <BmCard v-if="list.error.value && !list.data.value">

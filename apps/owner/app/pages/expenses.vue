@@ -93,7 +93,7 @@ onMounted(() => void lookups.loadMotorbikes().catch(() => undefined));
       <BmSelect v-model="filters.motorbikeId" size="sm" class="sm:w-56" :options="[{ label: 'All motorbikes', value: '' }, ...lookups.motorbikeOptions.value]" aria-label="Motorbike" />
       <BmDateInput v-model="filters.from" size="sm" class="sm:w-44" :max="filters.to" aria-label="From" />
       <BmDateInput v-model="filters.to" size="sm" class="sm:w-44" :min="filters.from" :max="today" aria-label="To" />
-      <BmCheckbox v-model="filters.includeVoided" label="Show voided" class="col-span-2 min-h-11 items-center sm:min-h-10" />
+      <BmCheckbox v-model="filters.includeVoided" label="Show voided" class="col-span-full min-h-11 items-center sm:min-h-10" />
     </BmFilterBar>
 
     <div class="mb-6 grid gap-4 lg:grid-cols-[1fr_2fr] [&>*]:min-w-0">
